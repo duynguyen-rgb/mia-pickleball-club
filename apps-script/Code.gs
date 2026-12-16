@@ -86,7 +86,7 @@ function rows_(name, extra) {
   const sh = sheet_(name), last = sh.getLastRow();
   if (last < 2) return [];
   const vals = sh.getRange(2, 1, last - 1, cols.length).getValues();
-  return vals.filter((r) => r.some((c) => c !== '' && c !== null)).map((r) => {
+  return vals.filter((r) => r.some((c) => c !== '' && c !== null && c !== false)).map((r) => {
     const o = {};
     cols.forEach((c, i) => {
       const kind = /_time$/.test(c) ? 'time' : (c === 'date' || c === 'joined_date') ? 'date' : 'datetime';
