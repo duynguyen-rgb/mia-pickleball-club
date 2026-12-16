@@ -1,0 +1,292 @@
+/* MIA Pickleball Club — dữ liệu dùng chung cho mọi trang.
+ * Đọc từ cổng Apps Script (Google Sheet "MIA Pickleball Club - Database").
+ * Cách hiện nhanh: có bản lưu trên máy thì hiện ngay, tải bản mới ngầm rồi vẽ lại.
+ * Điểm trình độ lấy từ tab ratings (máy chủ tính khi admin chốt buổi); trang chỉ dựng lại để hiển thị.
+ */
+(function (root) {
+  const API = 'https://script.google.com/macros/s/AKfycbxGBuw1j28jVstfN4s9F2sYvmKycI0i2_niU0q6aQet_6yndw_MsTdesWP68lpLbo8i/exec';
+  const CACHE = 'pb_cache_v1';
+
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* ---------- luật MIA Rating v1.0 ---------- */
+  const E = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
+  const core = (ra, rb, sa, sb, C) => {
+    const e = E(ra, rb), w = sa > sb ? 1 : 0;
+    return 0.5 * (w - e) + (sa / (sa + sb) - (0.5 + C * (e - 0.5)));
+  };
+  function validScore(a, b) {
+    if (a === '' || b === '' || a === null || b === null || a === undefined || b === undefined) return false;
+    a = Number(a); b = Number(b);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
+    const w = Math.max(a, b), l = Math.min(a, b);
+    if (w < 11) return false;
+    return w === 11 ? l <= 9 : w - l === 2;
+  }
+  /* Điểm hiệu suất mùa X: tổng Lõi (không chặn) các trận trong mùa + các trận ảo hoà = 0. */
+  function seasonX(games, rSkill, C, nVirtual) {
+    const f = (X) => {
+      let s = 0;
+      for (const g of games) s += core((X + g.mate) / 2, g.opp, g.my, g.their, C);
+      return s + nVirtual * (0.5 + C) * (0.5 - E(X, rSkill));
+    };
+    let lo = 400, hi = 1600;
+    for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+
+  /* ---------- ngày ---------- */
+  const pad = (n) => String(n).padStart(2, '0');
+  const sidOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const dateOf = (sid) => { const [y, m, d] = String(sid).split('-').map(Number); return new Date(y, m - 1, d); };
+  const seasonOf = (sid) => sid.slice(0, 4) + '-Q' + Math.ceil(Number(sid.slice(5, 7)) / 3);
+  const hourOf = (t, d) => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? +m[1] + +m[2] / 60 : d; };
+  const dayDiff = (a, b) => Math.round((dateOf(b) - dateOf(a)) / 864e5);
+
+  /* Buổi kế tiếp theo lịch cố định. grace = số giờ sau giờ kết thúc vẫn tính là "buổi hôm nay". */
+  function nextSession(P, now, grace) {
+    now = now || new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate()), h = now.getHours() + now.getMinutes() / 60;
+    for (let d = 0; d < 8; d++) {
+      const x = new Date(base); x.setDate(base.getDate() + d);
+      if (P.days.includes(x.getDay()) && (d > 0 || h < P.end + (grace || 0))) {
+        const live = d === 0 && h >= P.start && h < P.end;
+        return { date: x, sid: sidOf(x), live, today: d === 0 };
+      }
+    }
+    return { date: base, sid: sidOf(base), live: false, today: true };
+  }
+
+  /* ---------- dựng mô hình dữ liệu ---------- */
+  function build(raw) {
+    raw = raw || {};
+    const cfg = raw.config || {};
+    const num = (k, d) => { const v = parseFloat(cfg[k]); return isFinite(v) ? v : d; };
+    const P = {
+      C: num('c_coef', NaN), kStd: num('k_std', 12), kNew: num('k_new', 24), nNew: num('n_new', 10),
+      tier: { A: num('tier_a_start', 1100), B: num('tier_b_start', 1000), C: num('tier_c_start', 900) },
+      trialTarget: num('trial_target_matches', 50), trialMinMatches: num('trial_min_matches_member', 8),
+      trialMinPartners: num('trial_min_partners', 4), seasonMin: num('season_min_matches', 60),
+      virtual: num('season_virtual_matches', 2), near: num('near_level_gap', 30), awayDays: num('away_days', 30),
+      officialStart: /^\d{4}-\d{2}-\d{2}$/.test(cfg.official_start || '') ? cfg.official_start : '2027-01-04',
+      season1End: /^\d{4}-\d{2}-\d{2}$/.test(cfg.season1_end || '') ? cfg.season1_end : '2027-03-31',
+      days: String(cfg.schedule_days || '2,4,6').split(',').map((x) => parseInt(x, 10)).filter((x) => x >= 2 && x <= 8).map((x) => (x - 1) % 7),
+      start: hourOf(cfg.schedule_start, 18), end: hourOf(cfg.schedule_end, 20)
+    };
+    if (!P.days.length) P.days = [1, 3, 5];
+    const today = sidOf(new Date());
+
+    /* thành viên */
+    const members = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active !== false)
+      .map((m) => ({ name: String(m.nickname).trim(), tier: ['A', 'B', 'C'].includes(m.tier) ? m.tier : 'B', photo: m.photo_url || '', joined: m.joined_date || '' }));
+    const byName = Object.fromEntries(members.map((m) => [m.name, m]));
+    const names = members.map((m) => m.name);
+
+    /* buổi */
+    const sessions = {};
+    const sess = (sid) => (sessions[sid] = sessions[sid] || {
+      sid, date: dateOf(sid), phase: sid >= P.officialStart ? 'official' : 'trial', status: 'open', courts: '', closedAt: '',
+      matches: [], attendance: {}
+    });
+    (raw.sessions || []).forEach((s) => {
+      const sid = String(s.session_id || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(sid)) return;
+      const x = sess(sid);
+      if (s.phase === 'trial' || s.phase === 'official') x.phase = s.phase;
+      x.status = s.status === 'closed' ? 'closed' : 'open';
+      x.courts = s.courts; x.closedAt = s.closed_at || '';
+    });
+    (raw.attendance || []).forEach((a) => {
+      const sid = String(a.session_id || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(sid) || !a.nickname) return;
+      sess(sid).attendance[a.nickname] = a.status;
+    });
+
+    /* trận */
+    const toNum = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+    const matches = (raw.matches || []).filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(String(m.session_id || ''))).map((m) => {
+      const x = {
+        id: String(m.match_id || ''), sid: String(m.session_id), round: Number(m.round_no) || 0, court: Number(m.court_no) || 0,
+        A: [m.a1, m.a2].map((s) => String(s || '').trim()), B: [m.b1, m.b2].map((s) => String(s || '').trim()),
+        sa: toNum(m.score_a), sb: toNum(m.score_b), status: m.status || 'planned'
+      };
+      x.played = x.status === 'played' && validScore(x.sa, x.sb) && new Set([...x.A, ...x.B]).size === 4 && [...x.A, ...x.B].every(Boolean);
+      return x;
+    }).sort((a, b) => (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0) || a.round - b.round || a.court - b.court || (a.id < b.id ? -1 : 1));
+    matches.forEach((m) => sess(m.sid).matches.push(m));
+
+    /* điểm từ tab ratings */
+    const rows = (raw.ratings || []).filter((r) => r.nickname && /^\d{4}-\d{2}-\d{2}$/.test(String(r.session_id || '')))
+      .map((r) => ({ sid: String(r.session_id), name: r.nickname, phase: r.phase, before: +r.rating_before, after: +r.rating_after, delta: +r.delta, gamesTotal: +r.games_total || 0 }))
+      .sort((a, b) => (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0));
+    const rowsBySid = {};
+    rows.forEach((r) => { (rowsBySid[r.sid] = rowsBySid[r.sid] || {})[r.name] = r; });
+    const officialClosed = Object.values(sessions).filter((s) => s.phase === 'official' && s.status === 'closed' && rowsBySid[s.sid]).map((s) => s.sid).sort();
+    const published = officialClosed.length > 0;
+
+    /* dựng lại diễn biến từng trận chơi thật (khớp cách máy chủ tính) */
+    const matchDelta = new Map(), matchRatings = new Map();
+    if (isFinite(P.C)) officialClosed.forEach((sid) => {
+      const R = {}, G = {}, list = sessions[sid].matches.filter((m) => m.played);
+      const cnt = {}; list.forEach((m) => [...m.A, ...m.B].forEach((p) => { cnt[p] = (cnt[p] || 0) + 1; }));
+      Object.values(rowsBySid[sid]).forEach((r) => { R[r.name] = r.before; G[r.name] = r.gamesTotal - (cnt[r.name] || 0); });
+      list.forEach((m) => {
+        const get = (p) => (R[p] !== undefined ? R[p] : P.tier[(byName[p] || {}).tier] || 1000);
+        const at = Object.fromEntries([...m.A, ...m.B].map((p) => [p, get(p)]));
+        const ra = (at[m.A[0]] + at[m.A[1]]) / 2, rb = (at[m.B[0]] + at[m.B[1]]) / 2;
+        let d = core(ra, rb, m.sa, m.sb, P.C);
+        if (m.sa > m.sb && d < 0) d = 0;
+        if (m.sb > m.sa && d > 0) d = 0;
+        const ch = {};
+        m.A.forEach((p) => { ch[p] = ((G[p] || 0) < P.nNew ? P.kNew : P.kStd) * d; });
+        m.B.forEach((p) => { ch[p] = -((G[p] || 0) < P.nNew ? P.kNew : P.kStd) * d; });
+        Object.keys(ch).forEach((p) => { R[p] = get(p) + ch[p]; G[p] = (G[p] || 0) + 1; });
+        matchDelta.set(m, ch); matchRatings.set(m, at);
+      });
+    });
+
+    /* thống kê từng người: chỉ tính trận hợp lệ của buổi đã chốt */
+    const counted = matches.filter((m) => m.played && sessions[m.sid].status === 'closed');
+    const st = {};
+    const S = (p) => (st[p] = st[p] || { games: 0, wins: 0, partners: new Set(), log: [], trialGames: 0, trialPartners: new Set(), last: '' });
+    counted.forEach((m) => {
+      const aw = m.sa > m.sb, ph = sessions[m.sid].phase, ch = matchDelta.get(m);
+      [[m.A, m.B, m.sa, m.sb, aw], [m.B, m.A, m.sb, m.sa, !aw]].forEach(([mine, opp, my, their, win]) => {
+        mine.forEach((p, i) => {
+          const s = S(p), partner = mine[1 - i];
+          s.games++; if (win) s.wins++; s.partners.add(partner); s.last = m.sid;
+          if (ph === 'trial') { s.trialGames++; s.trialPartners.add(partner); }
+          s.log.push({ sid: m.sid, round: m.round, phase: ph, partner, opp, my, their, win, d: ch ? ch[p] : null, m });
+        });
+      });
+    });
+
+    /* trình độ */
+    const lastRow = {};
+    rows.forEach((r) => { lastRow[r.name] = r; });
+    const lastOfficial = officialClosed[officialClosed.length - 1] || '';
+    const ratingOf = (p) => (lastRow[p] ? lastRow[p].after : P.tier[(byName[p] || {}).tier] || 1000);
+    const player = (p) => {
+      const s = st[p] || S(p), lr = lastRow[p];
+      const offRows = rows.filter((r) => r.name === p && r.phase === 'official');
+      const lastOff = offRows[offRows.length - 1];
+      return {
+        name: p, tier: (byName[p] || {}).tier || 'B', photo: (byName[p] || {}).photo || '',
+        rating: Math.round(ratingOf(p)), exact: ratingOf(p), games: s.games, wins: s.wins, partners: s.partners.size,
+        change: lastOff ? Math.round(lastOff.delta) : 0, changeExact: lastOff ? lastOff.delta : 0,
+        prevRating: lr && lr.sid === lastOfficial ? lr.before : ratingOf(p),
+        form: s.log.slice(-5).map((x) => (x.win ? 'T' : 'B')).join(''),
+        last: s.last, away: !!s.last && dayDiff(s.last, today) > P.awayDays,
+        trialGames: s.trialGames, trialPartners: s.trialPartners.size, log: s.log
+      };
+    };
+    const players = Object.fromEntries(names.map((p) => [p, player(p)]));
+    const rankBy = (list, key) => list.slice().sort((a, b) => b[key] - a[key] || b.games - a.games).map((p, i) => ({ ...p, rank: i + 1 }));
+    const skillRanked = rankBy(names.map((p) => players[p]).filter((p) => p.games >= P.nNew), 'exact');
+    const prevRank = Object.fromEntries(rankBy(skillRanked, 'prevRating').map((p) => [p.name, p.rank]));
+    skillRanked.forEach((p) => { p.rankChange = published ? prevRank[p.name] - p.rank : 0; });
+    const skill = {
+      ranked: skillRanked,
+      prov: names.map((p) => players[p]).filter((p) => p.games < P.nNew).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name, 'vi')),
+      need: P.nNew
+    };
+
+    /* mùa */
+    const nowSeasonSid = lastOfficial || (today >= P.officialStart ? today : P.officialStart);
+    const seasonKey = seasonOf(nowSeasonSid);
+    const qStart = (() => { const y = +seasonKey.slice(0, 4), q = +seasonKey.slice(-1); return sidOf(new Date(y, (q - 1) * 3, 1)); })();
+    const qEnd = (() => { const y = +seasonKey.slice(0, 4), q = +seasonKey.slice(-1); return sidOf(new Date(y, q * 3, 0)); })();
+    const sStart = qStart < P.officialStart ? P.officialStart : qStart;
+    const sEnd = seasonOf(P.officialStart) === seasonKey && P.season1End < qEnd ? P.season1End : qEnd;
+    const seasonNo = (() => { const a = seasonOf(P.officialStart), y = +seasonKey.slice(0, 4) - +a.slice(0, 4); return y * 4 + (+seasonKey.slice(-1) - +a.slice(-1)) + 1; })();
+    const weeks = Math.max(1, Math.ceil((dayDiff(sStart, sEnd) + 1) / 7));
+    const week = today < sStart ? 0 : Math.min(weeks, Math.floor(dayDiff(sStart, today) / 7) + 1);
+    const seasonSids = officialClosed.filter((sid) => sid >= sStart && sid <= sEnd);
+    const xFor = (p, upto) => {
+      const g = [];
+      (st[p] ? st[p].log : []).forEach((x) => {
+        if (x.phase !== 'official' || !seasonSids.includes(x.sid) || (upto && x.sid > upto)) return;
+        const at = matchRatings.get(x.m); if (!at) return;
+        g.push({ mate: at[x.partner], opp: (at[x.opp[0]] + at[x.opp[1]]) / 2, my: x.my, their: x.their, win: x.win });
+      });
+      return { g, X: isFinite(P.C) ? seasonX(g, ratingOf(p), P.C, P.virtual) : ratingOf(p) };
+    };
+    const prevSeasonSid = seasonSids[seasonSids.length - 2] || '';
+    const seasonPlayers = names.map((p) => {
+      const { g, X } = xFor(p), prev = seasonSids.length > 1 ? xFor(p, prevSeasonSid).X : X;
+      const partners = new Set(), log = (st[p] ? st[p].log : []).filter((x) => x.phase === 'official' && seasonSids.includes(x.sid));
+      log.forEach((x) => partners.add(x.partner));
+      return { ...players[p], rating: Math.round(X), exact: X, prevRating: prev, change: Math.round(X - prev), games: g.length,
+        wins: g.filter((x) => x.win).length, partners: partners.size, form: log.slice(-5).map((x) => (x.win ? 'T' : 'B')).join('') };
+    });
+    const seasonRanked = rankBy(seasonPlayers.filter((p) => p.games >= P.seasonMin), 'exact');
+    const sPrev = Object.fromEntries(rankBy(seasonRanked, 'prevRating').map((p) => [p.name, p.rank]));
+    seasonRanked.forEach((p) => { p.rankChange = sPrev[p.name] - p.rank; });
+    if (seasonRanked[0]) seasonRanked[0].label = 'Dẫn đầu mùa';
+    const season = {
+      key: seasonKey, no: seasonNo, start: sStart, end: sEnd, week, weeks, started: today >= sStart,
+      ranked: seasonRanked, prov: seasonPlayers.filter((p) => p.games > 0 && p.games < P.seasonMin).sort((a, b) => b.games - a.games),
+      need: P.seasonMin
+    };
+
+    /* ghi thử */
+    const trialSids = Object.values(sessions).filter((s) => s.phase === 'trial' && s.status === 'closed').map((s) => s.sid);
+    const trialMatches = counted.filter((m) => sessions[m.sid].phase === 'trial').length;
+    const trialMembers = names.map((p) => players[p]).sort((a, b) => b.trialGames - a.trialGames || b.trialPartners - a.trialPartners || a.name.localeCompare(b.name, 'vi'));
+    const okMembers = trialMembers.filter((p) => p.trialGames >= P.trialMinMatches && p.trialPartners >= P.trialMinPartners).length;
+    const trial = {
+      sessions: trialSids.length, matches: trialMatches, target: P.trialTarget, members: trialMembers, okMembers,
+      done: trialMatches >= P.trialTarget && names.length > 0 && okMembers * 2 > names.length
+    };
+
+    /* lịch sử điểm cho biểu đồ hồ sơ */
+    const history = (p) => {
+      const pts = [];
+      (st[p] ? st[p].log : []).forEach((x) => {
+        if (x.d === null || x.d === undefined) return;
+        const at = matchRatings.get(x.m); if (!at) return;
+        if (!pts.length) pts.push({ x: 0, y: at[p] });
+        pts.push({ x: pts.length, y: at[p] + x.d });
+      });
+      return pts;
+    };
+
+    return {
+      P, today, members, names, byName, players, sessions, matches, rowsBySid, published, phaseNow: today >= P.officialStart ? 'official' : 'trial',
+      skill, season, trial, history, generatedAt: raw.generated_at || ''
+    };
+  }
+
+  /* ---------- tải / gửi ---------- */
+  let inflight = null;
+  async function fetchAll() {
+    const r = await fetch(API + '?action=all&t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Không đọc được dữ liệu');
+    ls.set(CACHE, JSON.stringify(j));
+    return j;
+  }
+  /* onData(model, {stale}) gọi tối đa 2 lần: bản lưu trên máy (nếu có), rồi bản mới. */
+  function load(onData, onError) {
+    let cached = null;
+    try { cached = JSON.parse(ls.get(CACHE)); } catch (e) {}
+    if (cached && cached.ok) { try { onData(build(cached), { stale: true }); } catch (e) { console.error(e); } }
+    inflight = inflight || fetchAll().finally(() => { inflight = null; });
+    return inflight.then((j) => onData(build(j), { stale: false })).catch((e) => { if (onError) onError(e, !!cached); });
+  }
+  async function post(body) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Lỗi không rõ');
+    return j;
+  }
+
+  const me = () => ls.get('pb_me') || '';
+  const setMe = (n) => ls.set('pb_me', n);
+
+  root.PB = { API, ls, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  if (typeof module !== 'undefined') module.exports = root.PB;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -110,54 +110,148 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 <div class="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
+<script src="pb.js"></script>
 <script>
-/* ==== DỮ LIỆU MẪU — khi dùng thật lấy từ danh sách thành viên và dữ liệu trận thật ==== */
-const SCHEDULE = { days: [1, 3, 5], start: 18, end: 20 };
-const MEMBERS = {   // tên: [bậc, điểm trình độ mẫu, số trận ghi thử mẫu]
-  'Sấm': ['A', 1186, 6], 'Bin': ['A', 1152, 5], 'Tèo': ['A', 1131, 6], 'Khoai': ['B', 1064, 4], 'Bơ': ['B', 1041, 5],
-  'Sóc': ['B', 1022, 6], 'Tôm': ['B', 998, 4], 'Mít': ['B', 987, 3], 'Kem': ['C', 951, 5], 'Bắp': ['C', 930, 4],
-  'Na': ['C', 912, 2], 'Cốm': ['C', 884, 3], 'Su': ['B', 1018, 2], 'Gạo': ['C', 905, 1]
-};
-const TRIAL_DONE = 31, TRIAL_TARGET = 50;        // tổng trận ghi thử mẫu đã có trước buổi này
-const C = 0.72, K_STD = 12, K_NEW = 24, N_NEW = 10; // hệ số mẫu; số thật đo sau ghi thử
-/* ==== HẾT DỮ LIỆU MẪU ==== */
+/* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
+let M = null, loadErr = '';
+let NAMES = [], MEMBERS = {};                    // tên: [bậc, điểm, số trận đã có trước buổi này]
+let PIN = PB.ls.get('pb_admin_pin') || '';
+let SESSION = null, SID = '', KEY = '', S = null, choices = [];
+let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null;
 
 const TIER = { A: 1100, B: 1000, C: 900 };
 const W_PT = 40, W_PH = 8, W_OT = 6, W_OH = 1, W_BAL = 1 / 25;
-const NAMES = Object.keys(MEMBERS);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const pad = (n) => String(n).padStart(2, '0');
-const dkey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const store = PB.ls;
+const pad = PB.pad;
 const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const phaseOf = (sid) => (sid >= M.P.officialStart ? 'official' : 'trial');
 
-/* ---- buổi đang làm: buổi hôm nay (nếu chưa qua 20h) hoặc buổi kế tiếp ---- */
-function currentSession() {
-  const now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  for (let d = 0; d < 8; d++) {
-    const x = new Date(base); x.setDate(base.getDate() + d);
-    if (SCHEDULE.days.includes(x.getDay()) && (d > 0 || now.getHours() < SCHEDULE.end + 2)) return x;
+/* ---- các buổi admin chọn được: buổi đang làm (tới 2 giờ sau giờ kết thúc) + 4 buổi trước ---- */
+function sessionChoices() {
+  const cur = PB.nextSession(M.P, new Date(), 2), out = [cur.date];
+  const d = new Date(cur.date);
+  while (out.length < 5) { d.setDate(d.getDate() - 1); if (M.P.days.includes(d.getDay())) out.push(new Date(d)); }
+  Object.values(M.sessions).filter((s) => s.status !== 'closed' && s.matches.length && s.sid < PB.sidOf(out[out.length - 1])).forEach((s) => out.push(s.date));
+  return out;
+}
+
+/* ---- dựng trạng thái 1 buổi từ máy chủ ---- */
+function fromServer(sid) {
+  const s = M.sessions[sid];
+  const going = s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : [];
+  const ms = s ? s.matches : [];
+  const present = NAMES.filter((n) => going.includes(n) || ms.some((m) => [...m.A, ...m.B].includes(n)));
+  const str = (v) => (v === null || v === undefined ? '' : String(v));
+  const byCourt = ms.some((m) => m.court);
+  const st = { mode: ms.length ? (byCourt ? 'trial' : 'real') : (phaseOf(sid) === 'trial' ? 'trial' : 'real'), present, removed: [], courts: 0, nRounds: 6, rounds: [], real: [], closed: !!s && s.status === 'closed', dirty: false };
+  if (byCourt) {
+    const g = {};
+    ms.forEach((m) => { (g[m.round] ||= []).push({ court: m.court, A: m.A.slice(), B: m.B.slice(), sa: str(m.sa), sb: str(m.sb) }); });
+    st.rounds = Object.keys(g).map(Number).sort((a, b) => a - b).map((no, i) => {
+      const matches = g[no].sort((a, b) => a.court - b.court), inR = new Set(matches.flatMap((m) => [...m.A, ...m.B]));
+      return { no: i + 1, matches, sitting: present.filter((p) => !inR.has(p)), edited: true };
+    });
+    st.nRounds = Math.max(st.nRounds, st.rounds.length);
+  } else st.real = ms.map((m) => ({ A: m.A.slice(), B: m.B.slice(), sa: str(m.sa), sb: str(m.sb) }));
+  return st;
+}
+function pickSession(date) {
+  SESSION = date; SID = PB.sidOf(date); KEY = 'pb_admin_' + SID.replace(/-/g, '');
+  const before = M.matches.filter((m) => m.played && m.sid < SID && M.sessions[m.sid].status === 'closed');
+  MEMBERS = {};
+  NAMES.forEach((n) => { MEMBERS[n] = [M.byName[n].tier, M.players[n].exact, 0]; });
+  before.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (MEMBERS[p]) MEMBERS[p][2]++; }));
+  const srv = fromServer(SID);
+  let local = null;
+  try { local = JSON.parse(store.get(KEY)); } catch (e) {}
+  if (local && local.dirty && !srv.closed) S = local;
+  else if (local && !srv.closed && !srv.rounds.length && !srv.real.length) {
+    S = local; S.closed = false;
+    srv.present.forEach((n) => { if (!S.present.includes(n) && !(S.removed || []).includes(n)) S.present.push(n); });
+  } else {
+    S = srv;
+    if (local && !srv.closed) srv.present = Array.from(new Set([...srv.present.filter((n) => !(local.removed || []).includes(n)), ...(local.present || [])]));
+    if (local) { S.courts = local.courts || 0; S.nRounds = Math.max(S.nRounds, local.nRounds || 6); }
   }
-  return base;
-}
-const SESSION = currentSession(), KEY = 'pb_admin_' + dkey(SESSION);
-
-/* ---- danh sách đăng ký "Tôi đi" (cùng cách sinh mẫu với trang Buổi chơi) ---- */
-function registered() {
-  let me = store.get('pb_me'); if (!MEMBERS[me]) me = 'Tôm';
-  const others = shuffle(NAMES.filter((n) => n !== me), rng(+dkey(SESSION) + 7)).slice(0, 9);
-  return store.get('pb_going_' + dkey(SESSION)) === '1' ? [me, ...others] : others;
+  S.present = (S.present || []).filter((n) => MEMBERS[n]);
+  S.removed = S.removed || [];
+  store.set(KEY, JSON.stringify(S));
+  sync = { st: S.dirty ? 'pending' : 'idle', msg: '' };
 }
 
-/* ---- trạng thái ---- */
-let S = null;
-try { S = JSON.parse(store.get(KEY)); } catch (e) {}
-if (!S) S = { mode: 'trial', present: registered(), courts: 0, nRounds: 6, rounds: [], real: [], closed: false };
-const save = () => store.set(KEY, JSON.stringify(S));
+/* ---- lưu: nháp trên máy ngay, lên hệ thống sau 1,5 giây ---- */
+const save = () => {
+  S.dirty = true; store.set(KEY, JSON.stringify(S));
+  sync = { st: 'pending', msg: '' }; showSync();
+  clearTimeout(saveTimer); saveTimer = setTimeout(pushNow, 1500);
+};
+function payload() {
+  const row = (m, round, court) => {
+    const ok = check(m.sa, m.sb).s === 'ok';
+    return { round_no: round, court_no: court, a1: m.A[0], a2: m.A[1], b1: m.B[0], b2: m.B[1], score_a: ok ? +m.sa : '', score_b: ok ? +m.sb : '', status: ok ? 'played' : 'planned' };
+  };
+  const matches = S.mode === 'trial' ? S.rounds.flatMap((r) => r.matches.map((m) => row(m, r.no, m.court))) : S.real.map((m, i) => row(m, i + 1, ''));
+  return { action: 'save_matches', pin: PIN, session: { session_id: SID, phase: phaseOf(SID), courts: courts() || '' }, matches };
+}
+async function pushNow() {
+  clearTimeout(saveTimer);
+  if (!S || S.closed || !S.dirty) return true;
+  if (saving) { await saving.catch(() => {}); if (!S.dirty) return true; }
+  if (allMatches().some((m) => check(m.sa, m.sb).s === 'bad')) { sync = { st: 'blocked', msg: 'Còn trận sai luật nên chưa lưu lên hệ thống' }; showSync(); return false; }
+  sync = { st: 'saving', msg: '' }; showSync();
+  const snap = JSON.stringify(S), body = payload();
+  saving = PB.post(body);
+  try {
+    await saving;
+    if (JSON.stringify(S) === snap) { S.dirty = false; store.set(KEY, JSON.stringify(S)); }
+    sync = { st: S.dirty ? 'pending' : 'saved', msg: '' }; showSync();
+    if (S.dirty) saveTimer = setTimeout(pushNow, 800);
+    return !S.dirty;
+  } catch (e) {
+    const msg = String(e.message || e);
+    if (/PIN/.test(msg)) { PIN = ''; store.set('pb_admin_pin', null); }
+    sync = { st: 'error', msg }; showSync();
+    if (!PIN) askPin();
+    return false;
+  } finally { saving = null; }
+}
+function showSync() {
+  const el = $('#sync'); if (!el) return;
+  const t = { idle: '', pending: 'Có thay đổi, sắp lưu…', saving: 'Đang lưu lên hệ thống…', saved: '✓ Đã lưu lên hệ thống', blocked: sync.msg, error: 'Chưa lưu được: ' + sync.msg }[sync.st] || '';
+  el.textContent = t;
+  el.style.color = sync.st === 'saved' ? 'var(--ok)' : sync.st === 'error' || sync.st === 'blocked' ? 'var(--bad)' : 'var(--sub)';
+  if (sync.st === 'error') el.innerHTML = esc(t) + ' · <button type="button" id="retry" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:4px">thử lại</button>';
+  const rb = $('#retry'); if (rb) rb.onclick = () => { S.dirty = true; pushNow(); };
+}
+addEventListener('beforeunload', (e) => { if (S && S.dirty && sync.st !== 'blocked') { pushNow(); e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- mã PIN admin (lưu trên máy này) ---- */
+function askPin(first) {
+  openSheet(`<h2>Mã PIN admin</h2><p>${first ? 'Trang này chỉ dành cho admin CLB.' : 'Mã PIN đã đổi hoặc chưa nhập.'} Nhập một lần, máy này sẽ nhớ.</p>
+    <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã PIN admin" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
+    <div class="err" id="pinErr" style="text-align:center"></div>
+    <button class="primary" id="pinGo" type="button">Vào trang admin</button>
+    <a class="backlink" href="buoi.html" style="display:block;text-align:center;margin-top:12px">‹ Về trang thành viên</a>`, true);
+  const inp = $('#pinIn'), go = $('#pinGo'), er = $('#pinErr');
+  inp.focus();
+  const run = async () => {
+    if (!inp.value.trim()) return;
+    go.disabled = true; go.textContent = 'Đang kiểm tra…'; er.textContent = '';
+    try {
+      await PB.post({ action: 'check_pin', pin: inp.value.trim() });
+      PIN = inp.value.trim(); store.set('pb_admin_pin', PIN);
+      closeSheet(true); render(); if (S && S.dirty) pushNow();
+    } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Vào trang admin'; }
+  };
+  go.onclick = run; inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
+}
+
 const autoCourts = () => Math.min(3, Math.floor(S.present.length / 4));
 const courts = () => Math.min(S.courts || autoCourts(), Math.floor(S.present.length / 4));
 
@@ -234,25 +328,6 @@ function plan(keep) {
   return out;
 }
 
-/* ---- tính điểm khi chơi thật (đúng luật MIA Rating) ---- */
-const E = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
-function settle(list) {
-  const R = {}, n = {}, sum = {};
-  NAMES.forEach((p) => { R[p] = MEMBERS[p][1]; n[p] = MEMBERS[p][2] + 12; sum[p] = { d: 0, w: 0, l: 0 }; });
-  ['Su', 'Gạo'].forEach((p) => { n[p] = MEMBERS[p][2]; });
-  list.forEach((m) => {
-    const a = +m.sa, b = +m.sb, ra = (R[m.A[0]] + R[m.A[1]]) / 2, rb = (R[m.B[0]] + R[m.B[1]]) / 2, e = E(ra, rb);
-    let d = 0.5 * ((a > b ? 1 : 0) - e) + (a / (a + b) - (0.5 + C * (e - 0.5)));
-    if (a > b && d < 0) d = 0; if (a < b && d > 0) d = 0;
-    const ch = {};
-    m.A.forEach((p) => { ch[p] = (n[p] < N_NEW ? K_NEW : K_STD) * d; });
-    m.B.forEach((p) => { ch[p] = -(n[p] < N_NEW ? K_NEW : K_STD) * d; });
-    Object.entries(ch).forEach(([p, v]) => { R[p] += v; n[p]++; sum[p].d += v; });
-    m.A.forEach((p) => (a > b ? sum[p].w++ : sum[p].l++));
-    m.B.forEach((p) => (b > a ? sum[p].w++ : sum[p].l++));
-  });
-  return Object.entries(sum).filter(([, v]) => v.w + v.l > 0).sort((x, y) => y[1].d - x[1].d);
-}
 const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
 
 /* ---- danh sách trận theo chế độ ---- */
@@ -277,6 +352,14 @@ function rowHtml(m, ref, label) {
   </div>`;
 }
 function render() {
+  if (!M || !PIN || !S || !NAMES.length) {
+    const msg = !M ? (loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…')
+      : !NAMES.length ? 'Chưa có thành viên. Thêm danh sách vào tab members của Google Sheet trước.' : 'Nhập mã PIN admin để tiếp tục.';
+    $('#app').innerHTML = `<div class="top"><a class="backlink" href="buoi.html">‹ Trang thành viên</a><span class="badge">ADMIN</span></div><div class="empty" style="margin:18px 16px">${msg}</div>`;
+    $('#err').textContent = ''; $('#closeBtn').style.display = 'none';
+    return;
+  }
+  $('#closeBtn').style.display = '';
   const nC = courts(), entered = allMatches().filter((m) => check(m.sa, m.sb).s === 'ok').length;
   const absentInPlan = S.mode === 'trial' && S.rounds.some((r) => r.matches.every((m) => m.sa === '' && m.sb === '') && r.matches.some((m) => [...m.A, ...m.B].some((p) => !S.present.includes(p))));
   const newcomers = S.mode === 'trial' && S.rounds.length && S.present.some((p) => !S.rounds.some((r) => r.sitting.includes(p) || r.matches.some((m) => [...m.A, ...m.B].includes(p))));
@@ -297,12 +380,14 @@ function render() {
     <div class="top"><a class="backlink" href="buoi.html">‹ Trang thành viên</a><span class="badge">ADMIN</span></div>
     <header>
       <div><h1>${DOW_LONG[SESSION.getDay()]} ${pad(SESSION.getDate())}/${pad(SESSION.getMonth() + 1)}</h1>
-        <div class="meta">${S.mode === 'trial' ? 'Ghi thử' : 'Chơi thật'} · ${nC} sân · ${entered}/${allMatches().length} trận đã nhập${S.closed ? ' · <b style="color:var(--ok)">Đã chốt</b>' : ''}</div></div>
+        <div class="meta">${phaseOf(SID) === 'trial' ? 'Ghi thử' : 'Chơi thật'} · ${nC} sân · ${entered}/${allMatches().length} trận đã nhập${S.closed ? ' · <b style="color:var(--ok)">Đã chốt</b>' : ''}</div></div>
       ${S.mode === 'trial' && !S.closed ? `<button class="btn" type="button" id="planBtn">${S.rounds.length ? 'Xếp lại trận' : 'Xếp trận'}</button>` : ''}
     </header>
-    <div class="mode" role="group" aria-label="Giai đoạn">
-      <button type="button" aria-pressed="${S.mode === 'trial'}" data-mode="trial" ${S.closed ? 'disabled' : ''}>Ghi thử · máy xếp</button>
-      <button type="button" aria-pressed="${S.mode === 'real'}" data-mode="real" ${S.closed ? 'disabled' : ''}>Chơi thật · tự chọn</button>
+    <div class="opts" style="flex-wrap:wrap">Buổi <span class="grp">${choices.map((d) => `<button type="button" class="${PB.sidOf(d) === SID ? 'on' : ''}" data-day="${PB.sidOf(d)}">${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</button>`).join('')}</span></div>
+    <div class="meta" id="sync" style="margin:8px 16px 0;min-height:16px"></div>
+    <div class="mode" role="group" aria-label="Cách nhập trận">
+      <button type="button" aria-pressed="${S.mode === 'trial'}" data-mode="trial" ${S.closed ? 'disabled' : ''}>Máy xếp trận</button>
+      <button type="button" aria-pressed="${S.mode === 'real'}" data-mode="real" ${S.closed ? 'disabled' : ''}>Tự chọn · ghi từng trận</button>
     </div>
     <div class="lbl"><span>Có mặt (<b>${S.present.length}</b>) · chạm để bỏ</span><span>${S.present.length < 4 ? 'Cần ít nhất 4 người' : ''}</span></div>
     <div class="people">
@@ -317,6 +402,7 @@ function render() {
     <div class="rounds${S.mode === 'real' ? ' real' : ''}">${body}</div>`;
   bind();
   dock();
+  showSync();
 }
 function dock() {
   const list = allMatches(), bad = [], todo = [];
@@ -370,7 +456,15 @@ function bind() {
       const n = b.dataset.p;
       S._shown = Array.from(new Set([...(S._shown || []), ...S.present]));
       S.present = S.present.includes(n) ? S.present.filter((x) => x !== n) : [...S.present, n];
+      S.removed = S.present.includes(n) ? (S.removed || []).filter((x) => x !== n) : Array.from(new Set([...(S.removed || []), n]));
       save(); render();
+    };
+  });
+  document.querySelectorAll('[data-day]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.dataset.day === SID) return;
+      if (S.dirty) { const ok = await pushNow(); if (!ok && !confirm('Buổi đang làm chưa lưu lên hệ thống (nháp vẫn giữ trên máy). Vẫn chuyển buổi?')) return; }
+      pickSession(choices.find((d) => PB.sidOf(d) === b.dataset.day)); render(); showSync();
     };
   });
   document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { S.courts = +b.dataset.c; save(); render(); }; });
@@ -471,8 +565,9 @@ function openSwap(key) {
 }
 
 /* ---- bảng trượt ---- */
-function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
-function closeSheet() { $('#shade').classList.remove('open'); }
+let locked = false;
+function openSheet(html, lock) { locked = !!lock; $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
+function closeSheet(force) { if (locked && force !== true) return; locked = false; $('#shade').classList.remove('open'); }
 $('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
@@ -519,30 +614,57 @@ function openAdd() {
   draw();
 }
 
-$('#closeBtn').onclick = () => {
-  if (S.closed) { S.closed = false; save(); render(); return; }
+$('#closeBtn').onclick = async () => {
+  const btn = $('#closeBtn');
+  if (S.closed) {
+    if (!confirm('Mở lại buổi này để sửa? ' + (phaseOf(SID) === 'official' ? 'Điểm của buổi sẽ bị gỡ, chốt lại sẽ tính lại.' : ''))) return;
+    btn.disabled = true; btn.textContent = 'Đang mở lại…';
+    try { await PB.post({ action: 'reopen_session', pin: PIN, session_id: SID }); S.closed = false; S.dirty = false; store.set(KEY, JSON.stringify(S)); toast('Đã mở lại buổi'); reload(); }
+    catch (e) { toast('Chưa mở lại được: ' + (e.message || e)); render(); }
+    return;
+  }
   const list = allMatches(), done = list.filter((m) => check(m.sa, m.sb).s === 'ok'), todo = list.length - done.length;
   if (todo && !confirm(`${todo} trận chưa nhập sẽ được tính là không đánh. Chốt buổi?`)) return;
-  S.closed = true; save(); render();
-  if (S.mode === 'trial') {
-    const total = TRIAL_DONE + done.length, per = {};
-    done.forEach((m) => [...m.A, ...m.B].forEach((p) => { per[p] = (per[p] || 0) + 1; }));
-    openSheet(`<h2>Đã chốt buổi ghi thử</h2><p>Ghi thử chưa tính điểm từng trận. Điểm khởi đầu tính một lần khi kết thúc ghi thử.</p>
-      <div class="big3"><div><b>${done.length}</b><small>trận buổi này</small></div><div><b>${total}</b><small>tổng trận ghi thử</small></div><div><b>${Math.max(0, TRIAL_TARGET - total)}</b><small>còn thiếu tới ${TRIAL_TARGET}</small></div></div>
-      <div class="bar"><span style="width:${Math.min(100, total / TRIAL_TARGET * 100)}%"></span></div>
-      <div class="sum">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<div class="srow"><span class="n">${esc(n)}<small>tổng ghi thử: ${MEMBERS[n][2] + c} trận</small></span><span class="d">${c} trận</span></div>`).join('')}</div>
-      <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
-  } else {
-    const res = settle(done);
-    openSheet(`<h2>Đã chốt buổi</h2><p>Điểm trình độ sau buổi (tính theo luật MIA Rating, hệ số mẫu).</p>
-      <div class="sum">${res.map(([n, v], i) => `<div class="srow"><span class="n">${i === 0 ? '⭐ ' : ''}${esc(n)}<small>${v.w}T–${v.l}B</small></span><span class="d" style="color:${v.d > 0.05 ? 'var(--ok)' : v.d < -0.05 ? 'var(--bad)' : 'var(--sub)'}">${fmt(v.d)}</span></div>`).join('')}</div>
-      <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
-  }
+  btn.disabled = true; btn.textContent = 'Đang lưu và chốt…';
+  S.dirty = true;
+  const ok = await pushNow();
+  if (!ok) { toast('Chưa lưu được nên chưa chốt. ' + (sync.msg || '')); render(); return; }
+  try {
+    await PB.post({ action: 'close_session', pin: PIN, session_id: SID });
+  } catch (e) { toast('Chưa chốt được: ' + (e.message || e)); render(); return; }
+  S.closed = true; S.dirty = false; store.set(KEY, JSON.stringify(S));
+  PB.load((m) => { if (!m) return; M = m; NAMES = M.names; render(); }, () => {}).then(() => {
+    if (phaseOf(SID) === 'trial') {
+      const T = M.trial, per = {};
+      done.forEach((m) => [...m.A, ...m.B].forEach((p) => { per[p] = (per[p] || 0) + 1; }));
+      openSheet(`<h2>Đã chốt buổi ghi thử</h2><p>Ghi thử chưa tính điểm từng trận. Điểm khởi đầu tính một lần khi kết thúc ghi thử.</p>
+        <div class="big3"><div><b>${done.length}</b><small>trận buổi này</small></div><div><b>${T.matches}</b><small>tổng trận ghi thử</small></div><div><b>${Math.max(0, T.target - T.matches)}</b><small>còn thiếu tới ${T.target}</small></div></div>
+        <div class="bar"><span style="width:${Math.min(100, T.matches / T.target * 100)}%"></span></div>
+        <div class="sum">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<div class="srow"><span class="n">${esc(n)}<small>tổng ghi thử: ${M.players[n] ? M.players[n].trialGames : c} trận · ${M.players[n] ? M.players[n].trialPartners : '–'} đồng đội</small></span><span class="d">${c} trận</span></div>`).join('')}</div>
+        <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
+    } else {
+      const rows = Object.values(M.rowsBySid[SID] || {}).sort((a, b) => b.delta - a.delta);
+      openSheet(`<h2>Đã chốt buổi</h2><p>Điểm trình độ sau buổi, máy chủ tính theo luật MIA Rating.</p>
+        <div class="sum">${rows.map((r, i) => `<div class="srow"><span class="n">${i === 0 ? '⭐ ' : ''}${esc(r.name)}<small>${Math.round(r.before)} → ${Math.round(r.after)}</small></span><span class="d" style="color:${r.delta > 0.05 ? 'var(--ok)' : r.delta < -0.05 ? 'var(--bad)' : 'var(--sub)'}">${fmt(r.delta)}</span></div>`).join('')}</div>
+        <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
+    }
+  });
 };
 
 let tt;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+function reload() { PB.load((m) => { M = m; loadErr = ''; NAMES = M.names; if (!choices.length) choices = sessionChoices(); if (SID) pickSession(SESSION); render(); showSync(); }, (e) => { toast('Chưa tải được: ' + (e.message || e)); }); }
+let first = true;
 render();
+PB.load((m) => {
+  M = m; loadErr = ''; NAMES = M.names;
+  if (S && S.dirty) { render(); showSync(); return; }   // đang sửa dở: giữ nguyên, không đè
+  choices = sessionChoices();
+  const want = SID ? choices.find((d) => PB.sidOf(d) === SID) || SESSION : choices[0];
+  if (NAMES.length) pickSession(want);
+  render(); showSync();
+  if (first && !PIN && NAMES.length) { first = false; askPin(true); }
+}, (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang dùng bản lưu trên máy'); });
 </script>
 </body>
 </html>

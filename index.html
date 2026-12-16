@@ -120,6 +120,13 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 .closebtn{margin-top:12px;width:100%;min-height:46px;border-radius:23px;border:0;background:var(--tabOn);color:var(--tabOnText);font-weight:800}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+.notice{position:relative;z-index:1;margin:6px 4px 18px;padding:18px 16px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:6px;text-align:center;color:#fff;width:100%}
+.notice b{font-size:18px;font-weight:800}
+.notice span{font-size:13px;line-height:1.45;color:var(--sub)}
+.tprog{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.tprog .tbar{height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+.tprog .tbar span{display:block;height:100%;background:#C6F432;border-radius:5px;color:inherit}
+.tprog small{font-size:12px;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -152,80 +159,22 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="pb.js"></script>
 <script>
-/* ==== DỮ LIỆU MẪU — khi dùng thật thay toàn bộ khối DATA này bằng số thật ==== */
-const DATA = {
-  updatedAt: 'Sau buổi T4 16/12',
-  season: { name: 'Mùa 1', week: 6, weeks: 13 },
-  provisionalNeed: 10,               // số trận cần để thoát "tạm tính"
-  members: [
-    // name, tier, photo (link ảnh, để '' nếu chưa có)
-    { name: 'Sấm',   tier: 'A', photo: '' },
-    { name: 'Bin',   tier: 'A', photo: '' },
-    { name: 'Tèo',   tier: 'A', photo: '' },
-    { name: 'Khoai', tier: 'B', photo: '' },
-    { name: 'Bơ',    tier: 'B', photo: '' },
-    { name: 'Sóc',   tier: 'B', photo: '' },
-    { name: 'Tôm',   tier: 'B', photo: '' },
-    { name: 'Mít',   tier: 'B', photo: '' },
-    { name: 'Kem',   tier: 'C', photo: '' },
-    { name: 'Bắp',   tier: 'C', photo: '' },
-    { name: 'Na',    tier: 'C', photo: '' },
-    { name: 'Cốm',   tier: 'C', photo: '' },
-    { name: 'Su',    tier: 'B', photo: '' },
-    { name: 'Gạo',   tier: 'C', photo: '' }
-  ],
-  // Bảng trình độ: rating, games, wins, partners, change = đổi điểm buổi gần nhất, rankChange = lên/xuống hạng, form = 5 trận gần nhất (T thắng, B thua), streak = số buổi giữ hạng 1
-  skill: {
-    'Sấm':   { rating: 1186, games: 24, wins: 17, partners: 10, change: +6,  rankChange: 0,  form: 'TTBTT', streak: 3 },
-    'Bin':   { rating: 1152, games: 22, wins: 14, partners: 9,  change: +11, rankChange: 1,  form: 'TTTBT' },
-    'Tèo':   { rating: 1131, games: 20, wins: 12, partners: 9,  change: +14, rankChange: 2,  form: 'BTTTT' },
-    'Khoai': { rating: 1064, games: 20, wins: 12, partners: 8,  change: 0,   rankChange: 0,  form: 'TBBTT' },
-    'Bơ':    { rating: 1041, games: 18, wins: 10, partners: 8,  change: +28, rankChange: 3,  form: 'TTTBT' },
-    'Sóc':   { rating: 1022, games: 23, wins: 12, partners: 10, change: -11, rankChange: -2, form: 'BTBBT' },
-    'Tôm':   { rating: 998,  games: 21, wins: 10, partners: 9,  change: +4,  rankChange: 1,  form: 'BTTBT' },
-    'Mít':   { rating: 987,  games: 16, wins: 7,  partners: 7,  change: -9,  rankChange: -3, form: 'BBTBT' },
-    'Kem':   { rating: 951,  games: 19, wins: 8,  partners: 8,  change: +9,  rankChange: 1,  form: 'TBTTB' },
-    'Bắp':   { rating: 930,  games: 17, wins: 7,  partners: 7,  change: -7,  rankChange: -1, form: 'BBTBB' },
-    'Na':    { rating: 912,  games: 14, wins: 5,  partners: 6,  change: +3,  rankChange: 0,  form: 'BTBBT' },
-    'Cốm':   { rating: 884,  games: 15, wins: 4,  partners: 7,  change: -5,  rankChange: 0,  form: 'BBBTB' },
-    'Su':    { rating: 1018, games: 6,  wins: 4,  partners: 4,  change: +12, rankChange: 0,  form: 'TTBTB' },
-    'Gạo':   { rating: 905,  games: 3,  wins: 1,  partners: 3,  change: -4,  rankChange: 0,  form: 'BTB' }
-  },
-  // Bảng mùa: điểm phong độ trong mùa
-  seasonBoard: {
-    'Bơ':    { rating: 1118, games: 10, wins: 7, partners: 6, change: +22, rankChange: 2,  form: 'TTTBT', label: 'Dẫn đầu mùa' },
-    'Sấm':   { rating: 1102, games: 12, wins: 8, partners: 7, change: -4,  rankChange: -1, form: 'TBTBT' },
-    'Kem':   { rating: 1079, games: 9,  wins: 6, partners: 6, change: +18, rankChange: 4,  form: 'TTBTT' },
-    'Bin':   { rating: 1061, games: 11, wins: 6, partners: 7, change: -6,  rankChange: -1, form: 'TBTBT' },
-    'Khoai': { rating: 1040, games: 8,  wins: 5, partners: 5, change: +15, rankChange: 2,  form: 'TBBTT' },
-    'Tèo':   { rating: 1025, games: 10, wins: 5, partners: 6, change: -9,  rankChange: -2, form: 'BBTBT' },
-    'Sóc':   { rating: 1003, games: 11, wins: 5, partners: 7, change: 0,   rankChange: 0,  form: 'TBTBB' },
-    'Tôm':   { rating: 988,  games: 9,  wins: 4, partners: 6, change: +4,  rankChange: 1,  form: 'BTTBT' },
-    'Mít':   { rating: 972,  games: 7,  wins: 3, partners: 5, change: -3,  rankChange: -1, form: 'BBTBT' },
-    'Bắp':   { rating: 960,  games: 8,  wins: 3, partners: 5, change: -5,  rankChange: -1, form: 'BBTBB' },
-    'Na':    { rating: 941,  games: 6,  wins: 2, partners: 4, change: +2,  rankChange: 0,  form: 'BTBBT' },
-    'Cốm':   { rating: 915,  games: 7,  wins: 2, partners: 5, change: -2,  rankChange: 0,  form: 'BBBTB' },
-    'Su':    { rating: 1018, games: 6,  wins: 4, partners: 4, change: +12, rankChange: 0,  form: 'TTBTB' },
-    'Gạo':   { rating: 905,  games: 3,  wins: 1, partners: 3, change: -4,  rankChange: 0,  form: 'BTB' }
-  }
-};
-/* ==== HẾT DỮ LIỆU MẪU ==== */
+/* Dữ liệu thật: đọc từ Google Sheet qua pb.js. Có bản lưu trên máy thì hiện ngay, bản mới tải ngầm. */
+let M = null, loadErr = '';
 
 const $ = (s) => document.querySelector(s);
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-};
+const store = PB.ls;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tierOf = Object.fromEntries(DATA.members.map((m) => [m.name, m.tier]));
-const photoOf = Object.fromEntries(DATA.members.map((m) => [m.name, m.photo]));
 const initials = (n) => n.slice(0, 2).toUpperCase();
-const avatar = (n) => photoOf[n] ? `<img src="${esc(photoOf[n])}" alt="">` : esc(initials(n));
+const photoOf = (n) => (M && M.byName[n] ? M.byName[n].photo : '');
+const tierOf = (n) => (M && M.byName[n] ? M.byName[n].tier : '');
+const avatar = (n) => photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : esc(initials(n));
+const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
 
 let tab = 'skill';
-let me = store.get('pb_me') || 'Tôm';
-if (!tierOf[me]) me = DATA.members[0].name;
+let me = PB.me();
 
 /* ---- giao diện: một nền Sân đêm neon ---- */
 function applyTheme() {
@@ -235,14 +184,8 @@ function applyTheme() {
 
 /* ---- tính bảng ---- */
 function board() {
-  const src = tab === 'skill' ? DATA.skill : DATA.seasonBoard;
-  const all = Object.entries(src).map(([name, s]) => ({ name, ...s, tier: tierOf[name] }));
-  const ranked = all.filter((p) => tab === 'season' || p.games >= DATA.provisionalNeed)
-    .filter((p) => !(DATA.skill[p.name] && DATA.skill[p.name].games < DATA.provisionalNeed))
-    .sort((a, b) => b.rating - a.rating)
-    .map((p, i) => ({ ...p, rank: i + 1 }));
-  const prov = all.filter((p) => DATA.skill[p.name] && DATA.skill[p.name].games < DATA.provisionalNeed);
-  return { ranked, prov };
+  const src = tab === 'skill' ? M.skill : M.season;
+  return { ranked: src.ranked, prov: src.prov, need: src.need };
 }
 function deltaText(p) {
   if (!p.rankChange && !p.change) return { t: '–', c: 'var(--sub)' };
@@ -253,19 +196,67 @@ function deltaText(p) {
 }
 function badgeOf(p) {
   if (p.label) return p.label;
-  if (p.rank === 1 && p.streak) return `Giữ ngôi ${p.streak} buổi`;
   if (p.rankChange >= 2) return 'Mới lên top';
   if (p.rank === 1) return 'Dẫn đầu';
   return 'Bám đuổi';
 }
 const formDots = (f) => f.split('').map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--win)' : 'var(--loss)'}"></span>`).join('');
+const notice = (title, body, extra) => `<div class="notice"><b>${title}</b><span>${body}</span>${extra || ''}</div>`;
 
 function render() {
-  $('#tabSeason').textContent = `${DATA.season.name} · tuần ${DATA.season.week}/${DATA.season.weeks}`;
+  const S = M ? M.season : null;
+  $('#tabSeason').textContent = S ? (S.started && S.week ? `Mùa ${S.no} · tuần ${S.week}/${S.weeks}` : `Mùa ${S.no}`) : 'Mùa';
   $('#tabSkill').setAttribute('aria-selected', tab === 'skill');
   $('#tabSeason').setAttribute('aria-selected', tab === 'season');
+  const head = document.querySelector('.listhead');
 
-  const { ranked, prov } = board();
+  if (!M) {
+    $('#podium').innerHTML = notice(loadErr ? 'Chưa tải được dữ liệu' : 'Đang tải bảng xếp hạng…', loadErr ? 'Kiểm tra mạng rồi tải lại trang.' : 'Lần đầu mở mất vài giây, lần sau hiện ngay.');
+    $('#list').innerHTML = ''; $('#provWrap').innerHTML = ''; head.style.display = 'none';
+    $('#meBar').style.display = 'none';
+    return;
+  }
+  if (!M.names.length) {
+    $('#podium').innerHTML = notice('Chưa có thành viên', 'Admin CLB thêm danh sách thành viên vào Google Sheet, trang sẽ tự hiện.');
+    $('#list').innerHTML = ''; $('#provWrap').innerHTML = ''; head.style.display = 'none';
+    $('#meBar').style.display = 'none';
+    return;
+  }
+  $('#meBar').style.display = '';
+  if (me && !M.byName[me]) me = '';
+
+  /* giai đoạn ghi thử: chưa công bố điểm */
+  if (tab === 'skill' && !M.published) {
+    const T = M.trial, pct = Math.min(100, Math.round(T.matches / T.target * 100));
+    $('#podium').innerHTML = notice('Đang ghi thử',
+      `Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}. Trong giai đoạn ghi thử, điểm chưa công bố.`,
+      `<div class="tprog"><div class="tbar"><span style="width:${pct}%"></span></div><small>${T.matches}/${T.target} trận hợp lệ · ${T.okMembers}/${M.names.length} người đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội</small></div>`);
+    head.style.display = ''; head.textContent = 'Tiến độ ghi thử từng người';
+    $('#list').innerHTML = T.members.map((p, i) => {
+      const ok = p.trialGames >= M.P.trialMinMatches && p.trialPartners >= M.P.trialMinPartners;
+      return `<li><button class="row${p.name === me ? ' me' : ''}" type="button" data-name="${esc(p.name)}" style="animation-delay:${i * 0.03}s">
+        <span class="rank">${ok ? '✓' : ''}</span>
+        <span class="av">${avatar(p.name)}</span>
+        <span class="mid"><span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span></span>
+          <span class="meta"><small>${p.trialPartners}/${M.P.trialMinPartners} đồng đội</small></span></span>
+        <span class="right"><b>${p.trialGames}</b><i style="color:var(--sub)">/${M.P.trialMinMatches} trận</i></span>
+      </button></li>`;
+    }).join('');
+    $('#provWrap').innerHTML = '';
+    meBar(null, null);
+    bindNames();
+    return;
+  }
+  if (tab === 'season' && !S.ranked.length) {
+    $('#podium').innerHTML = S.started
+      ? notice(`Mùa ${S.no} chưa ai đủ ${S.need} trận`, `Mùa chạy từ ${dm(S.start)} đến ${dm(S.end)}. Đủ ${S.need} trận chơi thật trong mùa là vào bảng.`)
+      : notice(`Mùa ${S.no} bắt đầu ${dm(S.start)}`, `Kết thúc ${dm(S.end)}. Cần tối thiểu ${S.need} trận chơi thật trong mùa để vào bảng mùa.`);
+    $('#list').innerHTML = '';
+    head.style.display = 'none';
+  } else head.style.display = '';
+  head.textContent = 'Các hạng tiếp theo';
+
+  const { ranked, prov, need } = board();
   const mine = ranked.find((p) => p.name === me);
 
   const look = {
@@ -274,7 +265,7 @@ function render() {
     3: { av: 56, h: 46, fs: 38, col: '#5BB8FF', step: '#5BB8FF', d: '.3s', d2: '.65s' }
   };
   const top = [ranked[1], ranked[0], ranked[2]].filter(Boolean);
-  $('#podium').innerHTML = top.map((p) => {
+  if (ranked.length) $('#podium').innerHTML = top.map((p) => {
     const L = look[p.rank];
     return `<button class="pcol r${p.rank}" type="button" data-name="${esc(p.name)}" aria-label="Hạng ${p.rank}: ${esc(p.name)}, ${p.rating} điểm">
       <div class="pav" style="width:${L.av}px;height:${L.av}px;border:4px solid ${L.col};animation-delay:${L.d2}">${avatar(p.name)}</div>
@@ -284,36 +275,42 @@ function render() {
       <div class="step" style="height:${L.h}px;background:${L.step};animation-delay:${L.d}"><span style="font-size:${L.fs}px">${p.rank}</span></div>
     </button>`;
   }).join('');
-
-  $('#list').innerHTML = ranked.slice(3).map((p, i) => {
+  if (ranked.length) $('#list').innerHTML = ranked.slice(3).map((p, i) => {
     const d = deltaText(p);
-    const near = mine && p.name !== me && Math.abs(p.rating - mine.rating) <= 30 ? '<span class="near">ngang trình</span>' : '';
+    const near = mine && p.name !== me && Math.abs(p.exact - mine.exact) < M.P.near ? '<span class="near">ngang trình</span>' : '';
     return `<li><button class="row${p.name === me ? ' me' : ''}" type="button" data-name="${esc(p.name)}" style="animation-delay:${i * 0.03}s">
       <span class="rank">${p.rank}</span>
       <span class="av">${avatar(p.name)}</span>
       <span class="mid">
-        <span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span>${near}</span>
+        <span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span>${near}${p.away ? '<span class="near">lâu không chơi</span>' : ''}</span>
         <span class="meta">${formDots(p.form)}<small>${p.games} trận · ${p.wins}T–${p.games - p.wins}B</small></span>
       </span>
       <span class="right"><b>${p.rating}</b><i style="color:${d.c}">${d.t}</i></span>
     </button></li>`;
   }).join('');
+  if (ranked.length && ranked.length <= 3) head.style.display = 'none';
 
-  $('#provWrap').innerHTML = prov.length ? `<div class="sect">Tạm tính · cần đủ ${DATA.provisionalNeed} trận để vào bảng</div>
+  $('#provWrap').innerHTML = prov.length ? `<div class="sect">Tạm tính · cần đủ ${need} trận để vào bảng</div>
     <div class="prov">${prov.map((p) => `<button class="provrow" type="button" data-name="${esc(p.name)}">
       <span class="av">${avatar(p.name)}</span>
       <span class="mid"><span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span></span></span>
-      <span class="bar"><span style="width:${Math.round(DATA.skill[p.name].games / DATA.provisionalNeed * 100)}%"></span></span>
-      <small style="font-size:12px;color:var(--sub);white-space:nowrap">${DATA.skill[p.name].games}/${DATA.provisionalNeed} trận</small>
+      <span class="bar"><span style="width:${Math.min(100, Math.round(p.games / need * 100))}%"></span></span>
+      <small style="font-size:12px;color:var(--sub);white-space:nowrap">${p.games}/${need} trận</small>
     </button>`).join('')}</div>` : '';
 
-  const meProv = prov.find((p) => p.name === me);
-  $('#meBar').innerHTML = `<span class="chipme">BẠN</span>
-    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : '–'}</span>
-    <span class="pts">${mine ? mine.rating : meProv ? DATA.skill[me].games + '/' + DATA.provisionalNeed : '–'}</span>
+  meBar(mine, prov.find((p) => p.name === me), need);
+  bindNames();
+}
+function meBar(mine, meProv, need) {
+  const tp = M.trial.members.find((p) => p.name === me);
+  $('#meBar').innerHTML = !me ? `<span class="chipme">BẠN</span><span class="who">Bạn là ai? Chạm để chọn tên</span><span class="chg">Chọn</span>`
+    : `<span class="chipme">BẠN</span>
+    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'ghi thử' : '–'}</span>
+    <span class="pts">${mine ? mine.rating : meProv ? meProv.games + '/' + need : tp && !M.published && tab === 'skill' ? tp.trialGames + ' trận' : '–'}</span>
     <span class="chg">Đổi</span>`;
-  $('#meBar').setAttribute('aria-label', `Bạn là ${me}. Bấm để đổi người`);
-
+  $('#meBar').setAttribute('aria-label', me ? `Bạn là ${me}. Bấm để đổi người` : 'Chọn tên của bạn');
+}
+function bindNames() {
   document.querySelectorAll('[data-name]').forEach((el) => { el.onclick = () => openPlayer(el.dataset.name); });
 }
 
@@ -324,45 +321,64 @@ $('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
 function openPlayer(name) {
-  const { ranked } = board();
-  const r = ranked.find((p) => p.name === name);
-  const s = (tab === 'skill' ? DATA.skill : DATA.seasonBoard)[name];
-  const provisional = DATA.skill[name].games < DATA.provisionalNeed;
-  const rate = s.games ? Math.round(s.wins / s.games * 100) : 0;
-  const d = deltaText(s);
+  const base = M.players[name];
+  if (!base) return;
+  const link = `<a class="closebtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="thanhvien.html#tv-${encodeURIComponent(name)}">Xem hồ sơ đầy đủ</a>`;
+  if (tab === 'skill' && !M.published) {
+    openSheet(`<div style="display:flex;align-items:center;gap:12px">
+        <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
+        <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · đang ghi thử</p></div></div>
+      <div class="stats">
+        <div class="stat"><small>Trận ghi thử</small><b>${base.trialGames}/${M.P.trialMinMatches}</b></div>
+        <div class="stat"><small>Đồng đội</small><b>${base.trialPartners}/${M.P.trialMinPartners}</b></div>
+        <div class="stat"><small>Thắng – Thua</small><b>${base.wins}–${base.games - base.wins}</b></div>
+      </div>
+      <p>Điểm trình độ chưa công bố trong giai đoạn ghi thử.</p>${link}
+      <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
+    return;
+  }
+  const { ranked, need } = board();
+  const s = (tab === 'skill' ? M.skill : M.season);
+  const p = ranked.find((x) => x.name === name) || s.prov.find((x) => x.name === name) || (tab === 'season' ? { ...base, games: 0, wins: 0, partners: 0, form: '', change: 0 } : base);
+  const provisional = !ranked.find((x) => x.name === name);
+  const rate = p.games ? Math.round(p.wins / p.games * 100) : 0;
+  const d = deltaText(p);
   openSheet(`<div style="display:flex;align-items:center;gap:12px">
       <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
-      <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${tierOf[name]} · ${provisional ? 'đang tạm tính' : 'hạng ' + (r ? r.rank : '–') + (tab === 'season' ? ' mùa này' : ' trình độ')}</p></div>
+      <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · ${provisional ? `tạm tính ${p.games}/${need} trận` : 'hạng ' + p.rank + (tab === 'season' ? ' mùa này' : ' trình độ')}</p></div>
     </div>
     <div class="stats">
-      <div class="stat"><small>${tab === 'skill' ? 'Điểm trình độ' : 'Điểm mùa'}</small><b>${s.rating}</b></div>
+      <div class="stat"><small>${tab === 'skill' ? 'Điểm trình độ' : 'Điểm mùa'}</small><b>${p.rating}</b></div>
       <div class="stat"><small>Buổi gần nhất</small><b style="color:${d.c};font-size:15px">${d.t}</b></div>
       <div class="stat"><small>Tỷ lệ thắng</small><b>${rate}%</b></div>
-      <div class="stat"><small>Số trận</small><b>${s.games}</b></div>
-      <div class="stat"><small>Thắng – Thua</small><b>${s.wins}–${s.games - s.wins}</b></div>
-      <div class="stat"><small>Số đồng đội</small><b>${s.partners}</b></div>
+      <div class="stat"><small>Số trận</small><b>${p.games}</b></div>
+      <div class="stat"><small>Thắng – Thua</small><b>${p.wins}–${p.games - p.wins}</b></div>
+      <div class="stat"><small>Số đồng đội</small><b>${p.partners}</b></div>
     </div>
-    <p>5 trận gần nhất</p>
-    <div class="meta" style="gap:6px">${s.form.split('').map((c) => `<span style="padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;background:${c === 'T' ? 'var(--win)' : 'var(--loss)'};color:${c === 'T' ? '#1B1446' : '#FFFFFF'}">${c === 'T' ? 'Thắng' : 'Thua'}</span>`).join('')}</div>
-    <p style="margin-top:12px">Hồ sơ đầy đủ (lịch sử trận, đồng đội hợp nhất) sẽ có ở màn Hồ sơ.</p>
+    ${p.form ? `<p>5 trận gần nhất</p>
+    <div class="meta" style="gap:6px">${p.form.split('').map((c) => `<span style="padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;background:${c === 'T' ? 'var(--win)' : 'var(--loss)'};color:${c === 'T' ? '#1B1446' : '#FFFFFF'}">${c === 'T' ? 'Thắng' : 'Thua'}</span>`).join('')}</div>` : ''}
+    ${link}
     <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
 }
 
 $('#meBar').onclick = () => {
+  if (!M || !M.members.length) return;
   openSheet(`<h2>Bạn là ai?</h2><p>Chọn tên để trang tô sáng dòng của bạn. Chỉ lưu trên máy này.</p>
-    <div class="pick">${DATA.members.map((m) => `<button type="button" class="${m.name === me ? 'sel' : ''}" data-pick="${esc(m.name)}">
+    <div class="pick">${M.members.map((m) => `<button type="button" class="${m.name === me ? 'sel' : ''}" data-pick="${esc(m.name)}">
       <span class="av">${avatar(m.name)}</span><span style="flex:1">${esc(m.name)}</span><span class="tier">${m.tier}</span></button>`).join('')}</div>`);
   document.querySelectorAll('[data-pick]').forEach((b) => {
-    b.onclick = () => { me = b.dataset.pick; store.set('pb_me', me); closeSheet(); render(); };
+    b.onclick = () => { me = b.dataset.pick; PB.setMe(me); closeSheet(); render(); };
   });
 };
 
 /* ---- tab, điều hướng ---- */
-$('#tabSkill').onclick = () => { tab = 'skill'; render(); FX.show(2500); };
-$('#tabSeason').onclick = () => { tab = 'season'; render(); FX.show(2500); };
+const celebrate = (ms) => { if (M && (tab === 'skill' ? M.skill : M.season).ranked.length && (tab === 'season' || M.published)) FX.show(ms); };
+$('#tabSkill').onclick = () => { tab = 'skill'; render(); celebrate(2500); };
+$('#tabSeason').onclick = () => { tab = 'season'; render(); celebrate(2500); };
 let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
 document.querySelectorAll('[data-soon]').forEach((b) => {
-  b.onclick = () => { const t = $('#toast'); t.textContent = `Màn "${b.textContent}" đang làm`; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600); };
+  b.onclick = () => toast(`Màn "${b.textContent.trim()}" đang làm`);
 });
 
 /* ---- pháo hoa cụm top 3 ---- */
@@ -432,7 +448,11 @@ const FX = (() => {
 })();
 applyTheme();
 render();
-requestAnimationFrame(() => { FX.size(); FX.show(5000); });
+let shown = false;
+PB.load((model) => {
+  M = model; loadErr = ''; render();
+  if (!shown) { shown = true; requestAnimationFrame(() => { FX.size(); celebrate(5000); }); }
+}, (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });
 </script>
 </body>
 </html>
