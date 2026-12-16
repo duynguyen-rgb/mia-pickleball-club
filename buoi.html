@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIA Pickleball Club · Buổi chơi (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--text:#FFFFFF;--sub:#C3BDEB;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--lime:#C6F432;--mint:#2BD4A4;--sky:#5BB8FF;--orange:#EF4F24;--ink:#1B1446;--up:#3DDC97;--down:#FF8A9A;--avatar:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:radial-gradient(130% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%) fixed #150F3C;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:440px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+header{padding:18px 16px 2px;display:flex;align-items:center;gap:10px}
+header img{height:16px;width:auto}
+.club{flex:1;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
+h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transform:uppercase}
+.sched{margin:6px 16px 0;font-size:13px;color:var(--sub)}
+.sched b{color:var(--text)}
+.next{position:relative;margin:16px 12px 0;padding:16px;border-radius:24px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(198,244,50,.26),transparent 60%),linear-gradient(180deg,#3A2A8C,#1E155A);
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(198,244,50,.30)}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--lime);text-transform:uppercase}
+.nday{margin-top:4px;font-size:28px;font-weight:800;line-height:1.15}
+.ntime{font-size:14px;color:var(--sub);margin-top:2px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:12px;background:var(--orange);color:#fff;margin-left:8px;vertical-align:middle}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stats3 div{border-radius:14px;padding:8px;text-align:center;background:rgba(255,255,255,.07)}
+.stats3 b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.stats3 small{font-size:11px;color:var(--sub)}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:16px;background:rgba(255,255,255,.08);font-size:13px;font-weight:700}
+.chip.me{background:rgba(198,244,50,.18);color:var(--lime)}
+.av{width:26px;height:26px;flex:none;border-radius:50%;background:var(--avatar);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;color:#fff}
+.going{margin-top:14px;width:100%;min-height:52px;border-radius:16px;border:0;font-weight:800;font-size:16px;background:var(--lime);color:var(--ink);box-shadow:0 6px 18px rgba(198,244,50,.35);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
+.going:active{transform:scale(.98)}
+.going.off{background:transparent;color:var(--text);border:1.5px solid var(--line);box-shadow:none}
+.hint{margin-top:8px;font-size:12px;color:var(--sub);text-align:center}
+.listhead{margin:22px 18px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--sub);text-transform:uppercase}
+.sess{display:flex;flex-direction:column;gap:8px;margin:0 12px}
+.scard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);text-align:left}
+.dbox{width:56px;flex:none;text-align:center;border-radius:14px;padding:6px 0;background:rgba(255,255,255,.08)}
+.dbox b{display:block;font-size:20px;line-height:1.1}
+.dbox small{font-size:11px;font-weight:700;color:var(--sub)}
+.smid{flex:1;min-width:0}
+.smid .t{font-weight:800;font-size:15px}
+.smid .m{font-size:12px;color:var(--sub);margin-top:2px}
+.pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.pill.done{background:rgba(61,220,151,.16);color:var(--up)}
+.pill.wait{background:rgba(239,79,36,.22);color:#FFB39B}
+.chev{color:var(--sub);font-size:20px}
+/* chi tiết */
+.back{display:inline-flex;align-items:center;gap:6px;margin:14px 12px 0;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.dhead{margin:12px 16px 0}
+.dhead h2{margin:0;font-size:28px;font-weight:800;line-height:1.15}
+.dhead p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+.star{margin:14px 12px 0;padding:14px;border-radius:22px;display:flex;align-items:center;gap:12px;
+  background:radial-gradient(120% 90% at 0% 0%,rgba(198,244,50,.30),transparent 60%),linear-gradient(135deg,#3A2A8C,#1E155A);box-shadow:inset 0 0 0 1.5px rgba(198,244,50,.35)}
+.star .av{width:56px;height:56px;font-size:16px;box-shadow:0 0 0 4px var(--lime),0 0 24px rgba(198,244,50,.6)}
+.star .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--lime)}
+.star .n{font-size:20px;font-weight:800}
+.star .s{font-size:12px;color:var(--sub)}
+.star .p{margin-left:auto;font-size:26px;font-weight:800;color:var(--lime)}
+.waitnote{margin:14px 12px 0;padding:10px 12px;border-radius:14px;background:rgba(239,79,36,.16);border:1px solid rgba(239,79,36,.45);font-size:13px}
+.seg{display:flex;gap:8px;margin:16px 12px 0}
+.seg button{flex:1;height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:14px}
+.seg button[aria-selected="true"]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.round{margin:14px 12px 0}
+.rtitle{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 6px;font-size:13px;font-weight:800}
+.rtitle small{font-weight:600;color:var(--sub);font-size:12px}
+.match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);margin-bottom:6px}
+.match.mine{border-color:rgba(198,244,50,.55)}
+.court{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:-2px}
+.team{display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:700;min-width:0}
+.team.r{align-items:flex-end;text-align:right}
+.team span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.team.lose{color:var(--sub);font-weight:600}
+.team .meN{color:var(--lime)}
+.sc{display:flex;align-items:center;gap:6px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.sc .w{color:var(--lime)}
+.sc .l{color:var(--sub)}
+.sc i{font-style:normal;font-size:14px;color:var(--sub)}
+.sit{font-size:12px;color:var(--sub);margin:0 4px}
+.tbl{margin:12px 12px 0;display:flex;flex-direction:column;gap:6px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.prow.me{border-color:var(--lime);background:rgba(198,244,50,.10)}
+.prow .rk{width:20px;font-weight:800;color:var(--sub);text-align:center}
+.prow .nm{flex:1;font-weight:700;font-size:14px}
+.prow .nm small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
+.prow .d{font-size:17px;font-weight:800}
+.adminlink{display:flex;justify-content:center;align-items:center;min-height:48px;margin:18px 12px 0;border-radius:16px;border:1.5px dashed rgba(255,255,255,.18);color:#C3BDEB;font-size:13px;font-weight:700;text-decoration:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade{animation:fade .3s ease-out both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px solid rgba(255,255,255,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar .in{display:flex;gap:4px;width:100%;max-width:440px}
+.ti{flex:1;min-width:0;min-height:58px;border:0;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px 'Be Vietnam Pro',system-ui,sans-serif;color:#D6D1F5;text-decoration:none;cursor:pointer;white-space:nowrap}
+.ti svg{width:24px;height:24px}
+.ti.on{background:#C6F432;color:#1B1446;font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
+.ti:active{transform:scale(.96)}
+
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav class="tabbar" aria-label="Điều hướng" style="position:fixed;left:0;right:0;bottom:0;z-index:5"><div class="in"><button type="button" class="ti" data-soon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Trang chủ</span></button><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Xếp hạng</span></a><a class="ti on" href="buoi.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti" href="luat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
+<div class="toast" id="toast"></div>
+<script>
+/* ==== DỮ LIỆU MẪU — khi dùng thật thay bằng dữ liệu buổi chơi thật ==== */
+const SCHEDULE = { days: [1, 3, 5], start: 18, end: 20 };   // Thứ 2, 4, 6 · 18h–20h
+const C = 0.72, K_STD = 12, K_NEW = 24;                      // hệ số mẫu, số thật đo sau ghi thử
+const MEMBERS = {
+  'Sấm': 1186, 'Bin': 1152, 'Tèo': 1131, 'Khoai': 1064, 'Bơ': 1041, 'Sóc': 1022, 'Tôm': 998,
+  'Mít': 987, 'Kem': 951, 'Bắp': 930, 'Na': 912, 'Cốm': 884, 'Su': 1018, 'Gạo': 905
+};
+const NEWBIES = ['Su', 'Gạo'];                               // dưới 10 trận → K = 24
+/* ==== HẾT DỮ LIỆU MẪU ==== */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const NAMES = Object.keys(MEMBERS);
+let me = store.get('pb_me'); if (!MEMBERS[me]) me = 'Tôm';
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const DOW_LONG = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const dshort = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const ini = (n) => n.slice(0, 2).toUpperCase();
+const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+const dcol = (v) => (v > 0.05 ? 'var(--up)' : v < -0.05 ? 'var(--down)' : 'var(--sub)');
+
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---- lịch ---- */
+function sessionDays() {
+  const now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = null;
+  for (let d = 0; d < 8 && !next; d++) {
+    const x = new Date(base); x.setDate(base.getDate() + d);
+    if (SCHEDULE.days.includes(x.getDay()) && (d > 0 || now.getHours() < SCHEDULE.end)) next = x;
+  }
+  const past = [];
+  for (let d = 0; past.length < 6 && d < 30; d++) {
+    const x = new Date(next); x.setDate(next.getDate() - 1 - d);
+    if (SCHEDULE.days.includes(x.getDay())) past.push(x);
+  }
+  const live = next.getTime() === base.getTime() && now.getHours() >= SCHEDULE.start && now.getHours() < SCHEDULE.end;
+  return { next, past, live, now };
+}
+
+/* ---- tính điểm theo luật MIA Rating (để dữ liệu mẫu khớp luật) ---- */
+const E = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
+function core(ra, rb, sa, sb) { const e = E(ra, rb), w = sa > sb ? 1 : 0; return 0.5 * (w - e) + (sa / (sa + sb) - (0.5 + C * (e - 0.5))); }
+
+/* ---- sinh buổi mẫu ---- */
+function buildSession(date, idx) {
+  const r = rng(+dkey(date));
+  const n = [8, 10, 9, 12, 10, 8][idx % 6];
+  const players = shuffle(NAMES, r).slice(0, n);
+  const courts = Math.min(3, Math.floor(n / 4));
+  const R = Object.fromEntries(players.map((p) => [p, MEMBERS[p]]));
+  const games = Object.fromEntries(players.map((p) => [p, 0]));
+  const rounds = [];
+  for (let k = 0; k < 6; k++) {
+    const order = shuffle(players, r).sort((a, b) => games[a] - games[b]);
+    const playing = order.slice(0, courts * 4), sitting = order.slice(courts * 4);
+    const pool = shuffle(playing, r), matches = [];
+    for (let c = 0; c < courts; c++) {
+      const A = pool.slice(c * 4, c * 4 + 2), B = pool.slice(c * 4 + 2, c * 4 + 4);
+      const ra = (R[A[0]] + R[A[1]]) / 2, rb = (R[B[0]] + R[B[1]]) / 2;
+      const aWin = r() < E(ra, rb);
+      const deuce = r() < 0.15, lose = deuce ? 10 + Math.floor(r() * 3) : 2 + Math.floor(r() * 8);
+      const win = deuce ? lose + 2 : 11;
+      const sa = aWin ? win : lose, sb = aWin ? lose : win;
+      let d = core(ra, rb, sa, sb);
+      if (aWin && d < 0) d = 0; if (!aWin && d > 0) d = 0;
+      const delta = {};
+      A.forEach((p) => { delta[p] = (NEWBIES.includes(p) ? K_NEW : K_STD) * d; });
+      B.forEach((p) => { delta[p] = -(NEWBIES.includes(p) ? K_NEW : K_STD) * d; });
+      Object.entries(delta).forEach(([p, v]) => { R[p] += v; games[p]++; });
+      matches.push({ court: c + 1, A, B, sa, sb, delta });
+    }
+    rounds.push({ no: k + 1, matches, sitting });
+  }
+  const sum = Object.fromEntries(players.map((p) => [p, { d: 0, w: 0, l: 0 }]));
+  rounds.forEach((rd) => rd.matches.forEach((m) => {
+    m.A.forEach((p) => { sum[p].d += m.delta[p]; m.sa > m.sb ? sum[p].w++ : sum[p].l++; });
+    m.B.forEach((p) => { sum[p].d += m.delta[p]; m.sb > m.sa ? sum[p].w++ : sum[p].l++; });
+  }));
+  return { date, key: dkey(date), players, courts, rounds, sum, matches: rounds.reduce((t, x) => t + x.matches.length, 0) };
+}
+
+/* ---- trang danh sách ---- */
+function goingKey(d) { return 'pb_going_' + dkey(d); }
+function renderList() {
+  const { next, past, live } = sessionDays();
+  const mineGoing = store.get(goingKey(next)) === '1';
+  const r = rng(+dkey(next) + 7);
+  const others = shuffle(NAMES.filter((n) => n !== me), r).slice(0, 9);
+  const list = mineGoing ? [me, ...others] : others;
+  const courts = Math.min(3, Math.floor(list.length / 4));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((next - today) / 864e5);
+  const label = diff === 0 ? 'Hôm nay' : diff === 1 ? 'Ngày mai' : DOW_LONG[next.getDay()];
+  const sessions = past.map((d, i) => buildSession(d, i));
+  const latest = sessions[0];
+  const latestWaiting = latest && (today - latest.date) / 864e5 <= 1;
+
+  $('#app').innerHTML = `
+    <header><img src="logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>
+    <h1>Buổi chơi</h1>
+    <p class="sched">Lịch cố định: <b>Thứ 2 · Thứ 4 · Thứ 6</b>, <b>18h–20h</b></p>
+    <section class="next fade" aria-label="Buổi kế tiếp">
+      <div class="kicker">Buổi kế tiếp</div>
+      <div class="nday">${label}, ${dshort(next)}${live ? '<span class="live">Đang đánh</span>' : ''}</div>
+      <div class="ntime">${DOW_LONG[next.getDay()]} · ${SCHEDULE.start}:00 – ${SCHEDULE.end}:00</div>
+      <div class="stats3">
+        <div><b>${list.length}</b><small>người đi</small></div>
+        <div><b>${courts || '–'}</b><small>sân dự kiến</small></div>
+        <div><b>${Math.max(0, list.length - courts * 4)}</b><small>ngồi chờ mỗi lượt</small></div>
+      </div>
+      <div class="who">${list.map((n) => `<span class="chip${n === me ? ' me' : ''}"><span class="av">${esc(ini(n))}</span>${esc(n)}</span>`).join('')}</div>
+      <button class="going${mineGoing ? ' off' : ''}" id="goBtn" type="button">${mineGoing ? 'Hủy, tôi không đi' : '✋ Tôi đi buổi này'}</button>
+      <div class="hint">Bạn đang là <b>${esc(me)}</b> · admin ghép cặp dựa trên danh sách này</div>
+    </section>
+    <div class="listhead">Các buổi gần đây</div>
+    <div class="sess">${sessions.map((s, i) => {
+      const waiting = i === 0 && latestWaiting;
+      const mine = s.sum[me];
+      return `<button class="scard fade" type="button" data-key="${s.key}" style="animation-delay:${i * 0.04}s">
+        <span class="dbox"><small>${DOW[s.date.getDay()]}</small><b>${dshort(s.date)}</b></span>
+        <span class="smid"><span class="t">${s.players.length} người · ${s.matches} trận</span>
+          <span class="m">${mine ? `Bạn: ${mine.w}T–${mine.l}B` + (waiting ? '' : ` · <span style="color:${dcol(mine.d)};font-weight:700">${fmt(mine.d)} điểm</span>`) : 'Bạn không đi buổi này'}</span></span>
+        <span class="pill ${waiting ? 'wait' : 'done'}">${waiting ? 'Chờ chốt' : 'Đã chốt'}</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>`;
+    }).join('')}</div>
+    <a class="adminlink" href="admin.html">Dành cho admin CLB · nhập trận ›</a>`;
+
+  $('#goBtn').onclick = () => {
+    store.set(goingKey(next), mineGoing ? null : '1');
+    toast(mineGoing ? 'Đã hủy đăng ký' : 'Đã ghi tên bạn vào buổi này');
+    renderList();
+  };
+  document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { location.hash = 'buoi-' + b.dataset.key; }; });
+}
+
+/* ---- trang chi tiết buổi ---- */
+let view = 'rounds';
+function renderDetail(key) {
+  const { past } = sessionDays();
+  const i = past.findIndex((d) => dkey(d) === key);
+  if (i < 0) { location.hash = ''; return; }
+  const s = buildSession(past[i], i);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const waiting = i === 0 && (today - s.date) / 864e5 <= 1;
+  const ranked = Object.entries(s.sum).sort((a, b) => b[1].d - a[1].d);
+  const [starName, star] = ranked[0];
+
+  const teamHtml = (t, win, right) => `<div class="team${right ? ' r' : ''}${win ? '' : ' lose'}">${t.map((p) => `<span class="${p === me ? 'meN' : ''}">${esc(p)}</span>`).join('')}</div>`;
+  const roundsHtml = s.rounds.map((rd) => `<div class="round fade">
+      <div class="rtitle">Lượt ${rd.no}<small>${rd.matches.length} sân</small></div>
+      ${rd.matches.map((m) => {
+        const aw = m.sa > m.sb, mine = m.A.includes(me) || m.B.includes(me);
+        return `<div class="match${mine ? ' mine' : ''}">
+          <div class="court">Sân ${m.court}</div>
+          ${teamHtml(m.A, aw, false)}
+          <div class="sc"><span class="${aw ? 'w' : 'l'}">${m.sa}</span><i>–</i><span class="${aw ? 'l' : 'w'}">${m.sb}</span></div>
+          ${teamHtml(m.B, !aw, true)}
+        </div>`;
+      }).join('')}
+      ${rd.sitting.length ? `<div class="sit">Ngồi chờ: ${rd.sitting.map(esc).join(', ')}</div>` : ''}
+    </div>`).join('');
+  const tableHtml = `<div class="tbl">${ranked.map(([n, v], k) => `<div class="prow${n === me ? ' me' : ''} fade" style="animation-delay:${k * 0.03}s">
+      <span class="rk">${k + 1}</span><span class="av" style="width:34px;height:34px;font-size:11px">${esc(ini(n))}</span>
+      <span class="nm">${esc(n)}<small>${v.w}T–${v.l}B · ${v.w + v.l} trận</small></span>
+      <span class="d" style="color:${waiting ? 'var(--sub)' : dcol(v.d)}">${waiting ? '…' : fmt(v.d)}</span></div>`).join('')}</div>`;
+
+  $('#app').innerHTML = `
+    <button class="back" type="button" id="backBtn">‹ Các buổi</button>
+    <div class="dhead"><h2>${DOW_LONG[s.date.getDay()]}, ${dshort(s.date)}</h2>
+      <p>${SCHEDULE.start}:00 – ${SCHEDULE.end}:00 · ${s.players.length} người · ${s.courts} sân · ${s.matches} trận</p></div>
+    ${waiting
+      ? `<div class="waitnote"><b>Chờ admin chốt buổi.</b> Tỷ số đã có, điểm sẽ cập nhật sau khi chốt.</div>`
+      : `<div class="star fade"><span class="av">${esc(ini(starName))}</span>
+          <div><div class="k">NGÔI SAO BUỔI</div><div class="n">${esc(starName)}</div><div class="s">${star.w}T–${star.l}B trong buổi</div></div>
+          <div class="p">${fmt(star.d)}</div></div>`}
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" aria-selected="${view === 'rounds'}" data-v="rounds">Theo lượt</button>
+      <button type="button" role="tab" aria-selected="${view === 'table'}" data-v="table">Tổng kết điểm</button>
+    </div>
+    ${view === 'rounds' ? roundsHtml : tableHtml}`;
+  $('#backBtn').onclick = () => { location.hash = ''; };
+  document.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { view = b.dataset.v; renderDetail(key); }; });
+  scrollTo(0, 0);
+}
+
+function route() {
+  const m = location.hash.match(/^#buoi-(\d{8})$/);
+  if (m) renderDetail(m[1]); else { view = 'rounds'; renderList(); }
+}
+addEventListener('hashchange', route);
+
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600); }
+document.querySelectorAll('[data-soon]').forEach((b) => { b.onclick = () => toast(`Màn "${b.textContent.trim()}" đang làm`); });
+route();
+</script>
+</body>
+</html>

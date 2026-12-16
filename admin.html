@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#150F3C">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIA Pickleball Club · Admin buổi chơi (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--text:#FFFFFF;--sub:#C3BDEB;--card:rgba(10,6,30,.38);--chip:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--div:rgba(255,255,255,.10);--edge:rgba(255,255,255,.20);--orange:#EF4F24;--bg:#150F3C;--ok:#3DDC97;--bad:#FF8A9A;--lime:#C6F432;--ink:#1B1446}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(130% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%) fixed #150F3C}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:440px;margin:0 auto;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0}
+.backlink{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;color:var(--sub)}
+.badge{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:8px;background:var(--orange);color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px 10px}
+h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
+.meta{font-size:12px;color:var(--sub);margin-top:2px}
+.btn{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--edge);background:transparent;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.mode{display:flex;gap:4px;margin:0 16px 4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.08)}
+.mode button{flex:1;height:36px;border-radius:9px;border:0;background:transparent;font-weight:600;font-size:13px;color:var(--sub)}
+.mode button[aria-pressed="true"]{background:var(--lime);color:var(--ink);font-weight:800}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;margin:10px 16px 6px;font-size:12px;font-weight:600;color:var(--sub)}
+.lbl b{color:var(--text)}
+.people{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px}
+.pchip{height:32px;padding:0 10px;border-radius:16px;border:1px solid transparent;background:var(--chip);font-weight:500;font-size:13px}
+.pchip.off{background:transparent;border-color:var(--edge);color:var(--sub);text-decoration:line-through}
+.pchip.add{background:transparent;border:1px dashed var(--edge);color:var(--lime)}
+.opts{display:flex;gap:8px;margin:10px 16px 0;align-items:center;font-size:12px;color:var(--sub)}
+.opts .grp{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.opts .grp button{min-width:40px;height:32px;border:0;background:transparent;font-weight:600;font-size:12px;color:var(--sub)}
+.opts .grp button.on{background:rgba(198,244,50,.2);color:var(--lime)}
+.warn{margin:10px 16px 0;padding:10px 12px;border-radius:12px;background:rgba(239,79,36,.12);border:1px solid rgba(239,79,36,.4);font-size:12px}
+.rounds{padding:0 16px}
+.gt{margin-top:14px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--sub);text-transform:uppercase}
+.gt span{color:var(--sub)}
+.row{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--div)}
+.teams{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.teams div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teams .a{font-weight:600}
+.teams .b{color:var(--sub)}
+.court{display:none}
+.real .court{display:block;font-size:11px;color:var(--sub);font-weight:600}
+.sc{width:44px;height:40px;border-radius:10px;border:1px solid var(--edge);background:var(--card);text-align:center;font:700 22px 'Barlow Condensed',sans-serif;padding:0}
+.sc::placeholder{color:var(--sub)}
+.sc:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,244,50,.25)}
+.row.ok .sc{border-color:rgba(61,220,151,.45)}
+.row.bad .sc{border-color:var(--bad)}
+.st{width:56px;font-size:11px;font-weight:700;color:var(--sub)}
+.row.ok .st{color:var(--ok)}
+.row.bad .st{color:var(--bad)}
+.pn{border:0;background:none;padding:2px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px}
+.pn:active{color:var(--lime)}
+.opt h4{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
+.danger{width:100%;height:46px;margin-top:14px;border-radius:12px;border:1px solid var(--bad);background:transparent;color:var(--bad);font-weight:700}
+.del{width:32px;height:32px;border-radius:16px;border:0;background:transparent;color:var(--sub);font-size:16px}
+.addm{margin-top:12px;width:100%;min-height:48px;border-radius:12px;border:1px dashed var(--edge);background:transparent;color:var(--lime);font-weight:600;font-size:14px}
+.empty{margin-top:14px;padding:16px;border-radius:12px;background:rgba(255,255,255,.08);text-align:center;font-size:13px;color:var(--sub)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--div)}
+.dockin{max-width:440px;margin:0 auto;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.err{font-size:12px;color:var(--bad);margin-bottom:8px;min-height:16px}
+.err.okmsg{color:var(--ok)}
+.close{width:100%;height:52px;border-radius:14px;border:0;background:var(--orange);color:var(--ink);font-weight:700;font-size:15px}
+.close:disabled{background:var(--chip);color:var(--sub);cursor:not-allowed}
+.close.reopen{background:transparent;border:1px solid var(--edge);color:var(--text)}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.shade.open{display:flex}
+.sheet{width:100%;max-width:440px;background:#261A6E;border-radius:20px 20px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;border-top:1px solid var(--line)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto 12px}
+.sheet h2{margin:0 0 4px;font-size:18px;font-weight:700}
+.sheet p{margin:0 0 12px;font-size:13px;color:var(--sub)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.slot{border-radius:12px;padding:10px;background:var(--bg);border:1px solid var(--line);min-height:70px}
+.slot small{display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.slot div{font-weight:600;font-size:14px}
+.slot.on{border-color:var(--lime)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid transparent;background:var(--chip);font-weight:500;font-size:14px}
+.pick button.A{background:var(--lime);color:var(--ink)}
+.pick button.B{background:#5BB8FF;color:var(--ink)}
+.scorebox{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
+.scorebox .sc{width:72px;height:56px;font-size:30px}
+.primary{width:100%;height:52px;border-radius:14px;border:0;background:var(--lime);color:var(--ink);font-weight:700;font-size:15px}
+.primary:disabled{background:var(--chip);color:var(--sub)}
+.sum{display:flex;flex-direction:column;margin:8px 0 12px}
+.srow{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--div)}
+.srow .n{flex:1;font-weight:600;font-size:14px}
+.srow .n small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.srow .d{font:700 20px 'Barlow Condensed',sans-serif}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.big3 div{border-radius:12px;padding:10px 6px;text-align:center;background:var(--bg);border:1px solid var(--line)}
+.big3 b{display:block;font:700 28px 'Barlow Condensed',sans-serif}
+.big3 small{font-size:11px;color:var(--sub)}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin:4px 0 12px}
+.bar span{display:block;height:100%;background:var(--lime)}
+.toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
+<div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ==== DỮ LIỆU MẪU — khi dùng thật lấy từ danh sách thành viên và dữ liệu trận thật ==== */
+const SCHEDULE = { days: [1, 3, 5], start: 18, end: 20 };
+const MEMBERS = {   // tên: [bậc, điểm trình độ mẫu, số trận ghi thử mẫu]
+  'Sấm': ['A', 1186, 6], 'Bin': ['A', 1152, 5], 'Tèo': ['A', 1131, 6], 'Khoai': ['B', 1064, 4], 'Bơ': ['B', 1041, 5],
+  'Sóc': ['B', 1022, 6], 'Tôm': ['B', 998, 4], 'Mít': ['B', 987, 3], 'Kem': ['C', 951, 5], 'Bắp': ['C', 930, 4],
+  'Na': ['C', 912, 2], 'Cốm': ['C', 884, 3], 'Su': ['B', 1018, 2], 'Gạo': ['C', 905, 1]
+};
+const TRIAL_DONE = 31, TRIAL_TARGET = 50;        // tổng trận ghi thử mẫu đã có trước buổi này
+const C = 0.72, K_STD = 12, K_NEW = 24, N_NEW = 10; // hệ số mẫu; số thật đo sau ghi thử
+/* ==== HẾT DỮ LIỆU MẪU ==== */
+
+const TIER = { A: 1100, B: 1000, C: 900 };
+const W_PT = 40, W_PH = 8, W_OT = 6, W_OH = 1, W_BAL = 1 / 25;
+const NAMES = Object.keys(MEMBERS);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+
+/* ---- buổi đang làm: buổi hôm nay (nếu chưa qua 20h) hoặc buổi kế tiếp ---- */
+function currentSession() {
+  const now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let d = 0; d < 8; d++) {
+    const x = new Date(base); x.setDate(base.getDate() + d);
+    if (SCHEDULE.days.includes(x.getDay()) && (d > 0 || now.getHours() < SCHEDULE.end + 2)) return x;
+  }
+  return base;
+}
+const SESSION = currentSession(), KEY = 'pb_admin_' + dkey(SESSION);
+
+/* ---- danh sách đăng ký "Tôi đi" (cùng cách sinh mẫu với trang Buổi chơi) ---- */
+function registered() {
+  let me = store.get('pb_me'); if (!MEMBERS[me]) me = 'Tôm';
+  const others = shuffle(NAMES.filter((n) => n !== me), rng(+dkey(SESSION) + 7)).slice(0, 9);
+  return store.get('pb_going_' + dkey(SESSION)) === '1' ? [me, ...others] : others;
+}
+
+/* ---- trạng thái ---- */
+let S = null;
+try { S = JSON.parse(store.get(KEY)); } catch (e) {}
+if (!S) S = { mode: 'trial', present: registered(), courts: 0, nRounds: 6, rounds: [], real: [], closed: false };
+const save = () => store.set(KEY, JSON.stringify(S));
+const autoCourts = () => Math.min(3, Math.floor(S.present.length / 4));
+const courts = () => Math.min(S.courts || autoCourts(), Math.floor(S.present.length / 4));
+
+/* ---- luật tỷ số ---- */
+function check(sa, sb) {
+  if (sa === '' && sb === '') return { s: 'todo' };
+  if (sa === '' || sb === '') return { s: 'todo' };
+  const a = +sa, b = +sb;
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { s: 'bad', why: 'điểm phải là số' };
+  if (a === b) return { s: 'bad', why: 'không có hòa' };
+  const w = Math.max(a, b), l = Math.min(a, b);
+  if (w < 11) return { s: 'bad', why: 'chưa đội nào chạm 11' };
+  if (w === 11 && l > 9) return { s: 'bad', why: `${w}–${l} chưa hợp lệ, phải hơn 2 điểm` };
+  if (w > 11 && w - l !== 2) return { s: 'bad', why: `${w}–${l} sai: quá 11 thì phải cách đúng 2 điểm` };
+  return { s: 'ok' };
+}
+
+/* ---- ghép cặp (chuyển từ thuật toán đã thử: đều trận, tránh lặp đồng đội/đối thủ, cân bậc) ---- */
+function* pairings(p) {
+  if (!p.length) { yield []; return; }
+  const a = p[0];
+  for (let i = 1; i < p.length; i++) {
+    const rest = p.slice(1, i).concat(p.slice(i + 1));
+    for (const x of pairings(rest)) yield [[a, p[i]], ...x];
+  }
+}
+function* matchings(pairs) {
+  if (!pairs.length) { yield []; return; }
+  const a = pairs[0];
+  for (let i = 1; i < pairs.length; i++) {
+    const rest = pairs.slice(1, i).concat(pairs.slice(i + 1));
+    for (const x of matchings(rest)) yield [[a, pairs[i]], ...x];
+  }
+}
+function plan(keep) {
+  const r = rng(Date.now() & 0xffff);
+  const tp = {}, to = {}, tn = {}, hn = {};
+  const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  NAMES.forEach((n) => { hn[n] = MEMBERS[n][2]; });
+  keep.forEach((rd) => rd.matches.forEach((m) => {
+    inc(tp, pk(...m.A)); inc(tp, pk(...m.B));
+    m.A.forEach((x) => m.B.forEach((y) => inc(to, pk(x, y))));
+    [...m.A, ...m.B].forEach((p) => inc(tn, p));
+  }));
+  let order = shuffle(S.present, r);
+  const nC = courts(), out = [];
+  for (let k = keep.length; k < S.nRounds && nC > 0; k++) {
+    const cand = order.slice().sort((a, b) => ((tn[a] || 0) - (tn[b] || 0)) || ((hn[a] + (tn[a] || 0)) - (hn[b] + (tn[b] || 0))) || (order.indexOf(a) - order.indexOf(b)));
+    const playing = cand.slice(0, nC * 4), sitting = cand.slice(nC * 4);
+    let best = null, bestC = Infinity;
+    for (const pairs of pairings(playing)) {
+      const pc = pairs.reduce((t, p) => t + W_PT * (tp[pk(...p)] || 0), 0);
+      if (pc >= bestC) continue;
+      for (const m of matchings(pairs)) {
+        let c = pc;
+        for (const [ta, tb] of m) {
+          for (const x of ta) for (const y of tb) c += W_OT * (to[pk(x, y)] || 0);
+          const sa = TIER[MEMBERS[ta[0]][0]] + TIER[MEMBERS[ta[1]][0]], sb = TIER[MEMBERS[tb[0]][0]] + TIER[MEMBERS[tb[1]][0]];
+          c += W_BAL * Math.abs(sa - sb) / 2;
+        }
+        c += r() * 1e-6;
+        if (c < bestC) { bestC = c; best = m; }
+      }
+    }
+    const matches = best.map(([A, B], i) => {
+      inc(tp, pk(...A)); inc(tp, pk(...B));
+      A.forEach((x) => B.forEach((y) => inc(to, pk(x, y))));
+      [...A, ...B].forEach((p) => inc(tn, p));
+      return { court: i + 1, A, B, sa: '', sb: '' };
+    });
+    out.push({ no: k + 1, matches, sitting });
+    order = sitting.concat(order.filter((p) => !sitting.includes(p)));
+  }
+  return out;
+}
+
+/* ---- tính điểm khi chơi thật (đúng luật MIA Rating) ---- */
+const E = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
+function settle(list) {
+  const R = {}, n = {}, sum = {};
+  NAMES.forEach((p) => { R[p] = MEMBERS[p][1]; n[p] = MEMBERS[p][2] + 12; sum[p] = { d: 0, w: 0, l: 0 }; });
+  ['Su', 'Gạo'].forEach((p) => { n[p] = MEMBERS[p][2]; });
+  list.forEach((m) => {
+    const a = +m.sa, b = +m.sb, ra = (R[m.A[0]] + R[m.A[1]]) / 2, rb = (R[m.B[0]] + R[m.B[1]]) / 2, e = E(ra, rb);
+    let d = 0.5 * ((a > b ? 1 : 0) - e) + (a / (a + b) - (0.5 + C * (e - 0.5)));
+    if (a > b && d < 0) d = 0; if (a < b && d > 0) d = 0;
+    const ch = {};
+    m.A.forEach((p) => { ch[p] = (n[p] < N_NEW ? K_NEW : K_STD) * d; });
+    m.B.forEach((p) => { ch[p] = -(n[p] < N_NEW ? K_NEW : K_STD) * d; });
+    Object.entries(ch).forEach(([p, v]) => { R[p] += v; n[p]++; sum[p].d += v; });
+    m.A.forEach((p) => (a > b ? sum[p].w++ : sum[p].l++));
+    m.B.forEach((p) => (b > a ? sum[p].w++ : sum[p].l++));
+  });
+  return Object.entries(sum).filter(([, v]) => v.w + v.l > 0).sort((x, y) => y[1].d - x[1].d);
+}
+const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+
+/* ---- danh sách trận theo chế độ ---- */
+const allMatches = () => (S.mode === 'trial' ? S.rounds.flatMap((r) => r.matches) : S.real);
+
+/* ---- vẽ ---- */
+function teamLine(t, cls, ref, side) {
+  const names = ref ? t.map((n, i) => `<button class="pn" type="button" data-pn="${ref}|${side}|${i}" aria-label="Đổi ${esc(n)}">${esc(n)}</button>`) : t.map(esc);
+  return `<div class="${cls}">${names.join(' + ')}</div>`;
+}
+const unscored = (m) => m.sa === '' && m.sb === '';
+function rowHtml(m, ref, label) {
+  const editable = S.mode === 'trial' && !S.closed && ref.startsWith('t-');
+  const c = check(m.sa, m.sb), aw = c.s === 'ok' && +m.sa > +m.sb, bw = c.s === 'ok' && +m.sb > +m.sa;
+  const st = c.s === 'ok' ? 'Hợp lệ' : c.s === 'bad' ? 'Sai luật' : 'Chưa nhập';
+  return `<div class="row ${c.s}" data-ref="${ref}">
+    <div class="teams">${label ? `<div class="court">${label}</div>` : ''}${teamLine(m.A, 'a' + (aw ? ' win' : ''), editable && ref, 'A')}${teamLine(m.B, 'b' + (bw ? ' win' : ''), editable && ref, 'B')}</div>
+    <input class="sc" inputmode="numeric" maxlength="2" aria-label="Điểm ${esc(m.A.join(' và '))}" value="${esc(m.sa)}" placeholder="–" data-side="sa" ${S.closed ? 'disabled' : ''}>
+    <input class="sc" inputmode="numeric" maxlength="2" aria-label="Điểm ${esc(m.B.join(' và '))}" value="${esc(m.sb)}" placeholder="–" data-side="sb" ${S.closed ? 'disabled' : ''}>
+    <span class="st">${st}</span>
+    ${!S.closed && (S.mode === 'real' || editable) ? `<button class="del" type="button" data-del="${ref}" aria-label="Xoá trận">✕</button>` : ''}
+  </div>`;
+}
+function render() {
+  const nC = courts(), entered = allMatches().filter((m) => check(m.sa, m.sb).s === 'ok').length;
+  const absentInPlan = S.mode === 'trial' && S.rounds.some((r) => r.matches.every((m) => m.sa === '' && m.sb === '') && r.matches.some((m) => [...m.A, ...m.B].some((p) => !S.present.includes(p))));
+  const newcomers = S.mode === 'trial' && S.rounds.length && S.present.some((p) => !S.rounds.some((r) => r.sitting.includes(p) || r.matches.some((m) => [...m.A, ...m.B].includes(p))));
+  const planWarn = S.mode === 'trial' && !S.closed ? planWarnings() : [];
+  let body = '';
+  if (S.mode === 'trial') {
+    body = S.rounds.length
+      ? S.rounds.map((r, ri) => `<div class="gt">Lượt ${r.no}${r.sitting.length ? ` · nghỉ: <span>${r.sitting.map(esc).join(', ')}</span>` : ''}</div>
+          ${r.matches.map((m, mi) => rowHtml(m, `t-${ri}-${mi}`, `Sân ${m.court}`)).join('')}`).join('')
+      : `<div class="empty">Chưa có lịch trận. Kiểm tra danh sách có mặt rồi bấm <b>Xếp trận</b>.</div>`;
+  } else {
+    body = (S.real.length
+      ? S.real.map((m, i) => rowHtml(m, `r-${i}`, `Trận ${i + 1}`)).join('')
+      : `<div class="empty">Chơi thật: thành viên tự chọn đồng đội. Đánh xong trận nào thì bấm <b>+ Thêm trận</b> để ghi.</div>`)
+      + (S.closed ? '' : `<button class="addm" type="button" id="addBtn">+ Thêm trận</button>`);
+  }
+  $('#app').innerHTML = `
+    <div class="top"><a class="backlink" href="buoi.html">‹ Trang thành viên</a><span class="badge">ADMIN</span></div>
+    <header>
+      <div><h1>${DOW_LONG[SESSION.getDay()]} ${pad(SESSION.getDate())}/${pad(SESSION.getMonth() + 1)}</h1>
+        <div class="meta">${S.mode === 'trial' ? 'Ghi thử' : 'Chơi thật'} · ${nC} sân · ${entered}/${allMatches().length} trận đã nhập${S.closed ? ' · <b style="color:var(--ok)">Đã chốt</b>' : ''}</div></div>
+      ${S.mode === 'trial' && !S.closed ? `<button class="btn" type="button" id="planBtn">${S.rounds.length ? 'Xếp lại trận' : 'Xếp trận'}</button>` : ''}
+    </header>
+    <div class="mode" role="group" aria-label="Giai đoạn">
+      <button type="button" aria-pressed="${S.mode === 'trial'}" data-mode="trial" ${S.closed ? 'disabled' : ''}>Ghi thử · máy xếp</button>
+      <button type="button" aria-pressed="${S.mode === 'real'}" data-mode="real" ${S.closed ? 'disabled' : ''}>Chơi thật · tự chọn</button>
+    </div>
+    <div class="lbl"><span>Có mặt (<b>${S.present.length}</b>) · chạm để bỏ</span><span>${S.present.length < 4 ? 'Cần ít nhất 4 người' : ''}</span></div>
+    <div class="people">
+      ${NAMES.filter((n) => S.present.includes(n) || S._shown?.includes(n)).map((n) => `<button class="pchip${S.present.includes(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${S.present.includes(n)}" ${S.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}
+      ${S.closed ? '' : '<button class="pchip add" type="button" id="addP">+ Thêm người</button>'}
+    </div>
+    ${S.mode === 'trial' && !S.closed ? `<div class="opts">Sân
+      <span class="grp">${[0, 2, 3].map((c) => `<button type="button" class="${S.courts === c ? 'on' : ''}" data-c="${c}">${c ? c : 'Tự động'}</button>`).join('')}</span>
+      Lượt <span class="grp">${[5, 6, 7, 8].map((c) => `<button type="button" class="${S.nRounds === c ? 'on' : ''}" data-r="${c}">${c}</button>`).join('')}</span></div>` : ''}
+    ${planWarn.length ? `<div class="warn">${planWarn.map((w) => `• ${w}`).join('<br>')}</div>` : ''}
+    ${absentInPlan || newcomers ? `<div class="warn">Danh sách có mặt đã đổi so với lịch trận. Bấm <b>Xếp lại trận</b>: các lượt đã nhập điểm được giữ nguyên.</div>` : ''}
+    <div class="rounds${S.mode === 'real' ? ' real' : ''}">${body}</div>`;
+  bind();
+  dock();
+}
+function dock() {
+  const list = allMatches(), bad = [], todo = [];
+  list.forEach((m) => { const c = check(m.sa, m.sb); if (c.s === 'bad') bad.push([m, c]); if (c.s === 'todo') todo.push(m); });
+  const ok = list.length - bad.length - todo.length;
+  const err = $('#err'), btn = $('#closeBtn');
+  err.className = 'err';
+  if (S.closed) {
+    err.className = 'err okmsg'; err.textContent = 'Buổi đã chốt. Bảng xếp hạng sẽ cập nhật theo buổi này.';
+    btn.textContent = 'Mở lại để sửa'; btn.className = 'close reopen'; btn.disabled = false; return;
+  }
+  btn.className = 'close';
+  if (bad.length) {
+    const [m, c] = bad[0];
+    const where = S.mode === 'trial' ? (() => { for (const r of S.rounds) { const i = r.matches.indexOf(m); if (i >= 0) return `Lượt ${r.no} · sân ${m.court}`; } })() : `Trận ${S.real.indexOf(m) + 1}`;
+    err.textContent = `${where}: ${c.why}`;
+  } else err.textContent = list.length ? '' : '';
+  const parts = [];
+  if (bad.length) parts.push(`${bad.length} trận sai`);
+  if (todo.length) parts.push(`${todo.length} chưa nhập`);
+  btn.textContent = parts.length ? `Chốt buổi · ${parts.join(', ')}` : ok ? `Chốt buổi · ${ok} trận` : 'Chốt buổi';
+  btn.disabled = bad.length > 0 || ok === 0;
+}
+function refreshRow(el, m) {
+  const c = check(m.sa, m.sb);
+  el.classList.remove('ok', 'bad', 'todo'); el.classList.add(c.s);
+  el.querySelector('.st').textContent = c.s === 'ok' ? 'Hợp lệ' : c.s === 'bad' ? 'Sai luật' : 'Chưa nhập';
+  const aw = c.s === 'ok' && +m.sa > +m.sb, bw = c.s === 'ok' && +m.sb > +m.sa;
+  el.querySelector('.teams .a').classList.toggle('win', aw);
+  el.querySelector('.teams .b').classList.toggle('win', bw);
+}
+function matchOf(ref) {
+  const [t, a, b] = ref.split('-');
+  return t === 't' ? S.rounds[+a].matches[+b] : S.real[+a];
+}
+function bind() {
+  document.querySelectorAll('.row').forEach((el) => {
+    const m = matchOf(el.dataset.ref);
+    el.querySelectorAll('input').forEach((inp) => {
+      inp.oninput = () => {
+        inp.value = inp.value.replace(/\D/g, '');
+        m[inp.dataset.side] = inp.value; save(); refreshRow(el, m); dock();
+        const meta = document.querySelector('.meta');
+        if (meta) meta.innerHTML = meta.innerHTML.replace(/\d+\/\d+ trận đã nhập/, `${allMatches().filter((x) => check(x.sa, x.sb).s === 'ok').length}/${allMatches().length} trận đã nhập`);
+        if (inp.dataset.side === 'sa' && inp.value.length === 2) inp.nextElementSibling.focus();
+      };
+    });
+  });
+  document.querySelectorAll('[data-p]').forEach((b) => {
+    b.onclick = () => {
+      const n = b.dataset.p;
+      S._shown = Array.from(new Set([...(S._shown || []), ...S.present]));
+      S.present = S.present.includes(n) ? S.present.filter((x) => x !== n) : [...S.present, n];
+      save(); render();
+    };
+  });
+  document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { S.courts = +b.dataset.c; save(); render(); }; });
+  document.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { S.nRounds = +b.dataset.r; save(); render(); }; });
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    b.onclick = () => {
+      if (S.mode === b.dataset.mode) return;
+      if (allMatches().some((m) => m.sa !== '' || m.sb !== '') && !confirm('Đổi giai đoạn sẽ ẩn các trận đã nhập ở giai đoạn kia. Tiếp tục?')) return;
+      S.mode = b.dataset.mode; save(); render();
+    };
+  });
+  document.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => delMatch(b.dataset.del); });
+  document.querySelectorAll('[data-pn]').forEach((b) => { b.onclick = () => openSwap(b.dataset.pn); });
+  const pb = $('#planBtn');
+  if (pb) pb.onclick = () => {
+    if (S.present.length < 4) return toast('Cần ít nhất 4 người có mặt');
+    const keep = [];
+    for (const r of S.rounds) { if (r.edited || r.matches.some((m) => m.sa !== '' || m.sb !== '')) keep.push(r); else break; }
+    S.rounds = keep.concat(plan(keep)); save(); render();
+    toast(keep.length ? `Giữ ${keep.length} lượt đã nhập, xếp lại phần còn lại` : `Đã xếp ${S.rounds.length} lượt cho ${S.present.length} người`);
+  };
+  const ab = $('#addBtn'); if (ab) ab.onclick = openAdd;
+  const ap = $('#addP'); if (ap) ap.onclick = openAddPerson;
+}
+
+
+/* ---- sửa tay lịch đã xếp (chỉ trận chưa có tỷ số) ---- */
+function planWarnings() {
+  const out = [], cnt = {}, part = {};
+  S.rounds.forEach((r) => {
+    const seen = {};
+    r.matches.forEach((m) => {
+      [...m.A, ...m.B].forEach((p) => { cnt[p] = (cnt[p] || 0) + 1; seen[p] = (seen[p] || 0) + 1; });
+      [m.A, m.B].forEach((t) => { const k = pk(...t); part[k] = (part[k] || 0) + 1; });
+    });
+    Object.entries(seen).filter(([, v]) => v > 1).forEach(([p]) => out.push(`Lượt ${r.no}: ${p} bị xếp 2 trận cùng lúc`));
+  });
+  S.rounds.forEach((r) => r.matches.forEach((m) => [...m.A, ...m.B].filter((p) => !S.present.includes(p)).forEach((p) => {
+    if (unscored(m)) out.push(`Lượt ${r.no}: ${p} không có mặt nhưng vẫn trong lịch`);
+  })));
+  const vals = S.present.map((p) => [p, cnt[p] || 0]);
+  if (S.rounds.length && vals.length) {
+    const hi = Math.max(...vals.map((v) => v[1])), lo = Math.min(...vals.map((v) => v[1]));
+    if (hi - lo > 1) out.push(`Số trận lệch: ${vals.filter((v) => v[1] === hi).map((v) => v[0]).join(', ')} ${hi} trận · ${vals.filter((v) => v[1] === lo).map((v) => v[0]).join(', ')} ${lo} trận`);
+  }
+  Object.entries(part).filter(([, v]) => v > 1).forEach(([k, v]) => out.push(`Lặp đồng đội: ${k.replace('|', ' + ')} (${v} lần)`));
+  return Array.from(new Set(out)).slice(0, 5);
+}
+function delMatch(ref) {
+  const [t, a, b] = ref.split('-');
+  if (t === 'r') { S.real.splice(+a, 1); save(); render(); return; }
+  const r = S.rounds[+a], m = r.matches[+b];
+  if (!unscored(m)) return toast('Trận đã có tỷ số. Xoá tỷ số trước nếu muốn xoá trận');
+  if (!confirm(`Xoá trận ${m.A.join(' + ')} gặp ${m.B.join(' + ')}?`)) return;
+  r.matches.splice(+b, 1);
+  [...m.A, ...m.B].filter((p) => S.present.includes(p)).forEach((p) => r.sitting.push(p));
+  r.matches.forEach((x, i) => { x.court = i + 1; });
+  r.edited = true;
+  if (!r.matches.length) { S.rounds.splice(+a, 1); S.rounds.forEach((x, i) => { x.no = i + 1; }); }
+  save(); render(); toast('Đã xoá trận, 4 người chuyển sang nghỉ lượt này');
+}
+function openSwap(key) {
+  const [ref, side, idx] = key.split('|'), [, ri, mi] = ref.split('-');
+  const r = S.rounds[+ri], m = r.matches[+mi], who = m[side][+idx];
+  if (!unscored(m)) return toast('Trận đã có tỷ số. Xoá tỷ số trước khi đổi người');
+  const mate = m[side][1 - idx], opp = side === 'A' ? m.B : m.A;
+  const inRound = new Set(r.matches.flatMap((x) => [...x.A, ...x.B]));
+  const resting = r.sitting.filter((p) => S.present.includes(p));
+  const loose = S.present.filter((p) => !inRound.has(p) && !r.sitting.includes(p));
+  const others = [];
+  r.matches.forEach((x, xi) => { if (xi !== +mi && unscored(x)) [...x.A, ...x.B].forEach((p) => others.push([p, x.court])); });
+  const btns = (list, kind) => list.map((p) => `<button type="button" data-pick="${kind}|${esc(Array.isArray(p) ? p[0] : p)}">${esc(Array.isArray(p) ? `${p[0]} · sân ${p[1]}` : p)}</button>`).join('');
+  openSheet(`<h2>Đổi ${esc(who)}</h2><p>Lượt ${r.no} · Sân ${m.court} · cùng đội ${esc(mate)} · gặp ${opp.map(esc).join(' + ')}</p>
+    <div class="opt">
+      ${resting.length ? `<h4>Đang nghỉ lượt này · thay vào</h4><div class="pick">${btns(resting, 'in')}</div>` : ''}
+      ${loose.length ? `<h4>Có mặt, chưa xếp lượt này · thay vào</h4><div class="pick">${btns(loose, 'in')}</div>` : ''}
+      ${others.length ? `<h4>Đang đánh sân khác · hoán đổi 2 người</h4><div class="pick">${btns(others, 'swap')}</div>` : ''}
+      ${!resting.length && !loose.length && !others.length ? '<p>Không còn ai để đổi trong lượt này.</p>' : ''}
+    </div>
+    <button class="danger" type="button" id="delThis">Xoá trận này</button>`);
+  document.querySelectorAll('[data-pick]').forEach((b) => {
+    b.onclick = () => {
+      const [kind, p] = b.dataset.pick.split('|');
+      if (kind === 'in') {
+        m[side][+idx] = p;
+        r.sitting = r.sitting.filter((x) => x !== p);
+        if (S.present.includes(who)) r.sitting.push(who);
+      } else {
+        const x = r.matches.find((y) => y !== m && (y.A.includes(p) || y.B.includes(p)));
+        const s2 = x.A.includes(p) ? 'A' : 'B';
+        x[s2][x[s2].indexOf(p)] = who;
+        m[side][+idx] = p;
+      }
+      r.edited = true; save(); closeSheet(); render(); toast(`Đã đổi ${who} → ${p}`);
+    };
+  });
+  $('#delThis').onclick = () => { closeSheet(); delMatch(ref); };
+}
+
+/* ---- bảng trượt ---- */
+function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
+function closeSheet() { $('#shade').classList.remove('open'); }
+$('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+function openAddPerson() {
+  const rest = NAMES.filter((n) => !S.present.includes(n));
+  openSheet(`<h2>Thêm người có mặt</h2><p>Người đến mà chưa bấm "Tôi đi".</p>
+    <div class="pick">${rest.length ? rest.map((n) => `<button type="button" data-add="${esc(n)}">${esc(n)}</button>`).join('') : '<span style="color:var(--sub)">Cả CLB đã có mặt.</span>'}</div>`);
+  document.querySelectorAll('[data-add]').forEach((b) => {
+    b.onclick = () => { S.present.push(b.dataset.add); S._shown = Array.from(new Set([...(S._shown || []), b.dataset.add])); save(); closeSheet(); render(); };
+  });
+}
+
+function openAdd() {
+  const sel = { A: [], B: [] };
+  const draw = () => {
+    const full = sel.A.length === 2 && sel.B.length === 2;
+    openSheet(`<h2>Thêm trận</h2><p>Chạm 2 người đội A rồi 2 người đội B, sau đó nhập tỷ số.</p>
+      <div class="slots"><div class="slot${sel.A.length < 2 ? ' on' : ''}"><small>ĐỘI A</small><div>${sel.A.map(esc).join(' + ') || '—'}</div></div>
+        <div class="slot${sel.A.length === 2 && sel.B.length < 2 ? ' on' : ''}"><small>ĐỘI B</small><div>${sel.B.map(esc).join(' + ') || '—'}</div></div></div>
+      <div class="pick">${S.present.map((n) => `<button type="button" data-s="${esc(n)}" class="${sel.A.includes(n) ? 'A' : sel.B.includes(n) ? 'B' : ''}">${esc(n)}</button>`).join('')}</div>
+      <div class="scorebox"><input class="sc" id="sA" inputmode="numeric" maxlength="2" placeholder="A" aria-label="Điểm đội A" ${full ? '' : 'disabled'}><b>–</b><input class="sc" id="sB" inputmode="numeric" maxlength="2" placeholder="B" aria-label="Điểm đội B" ${full ? '' : 'disabled'}></div>
+      <div class="err" id="sErr" style="text-align:center"></div>
+      <button class="primary" id="saveM" type="button" disabled>Lưu trận</button>`);
+    document.querySelectorAll('[data-s]').forEach((b) => {
+      b.onclick = () => {
+        const n = b.dataset.s;
+        if (sel.A.includes(n)) sel.A = sel.A.filter((x) => x !== n);
+        else if (sel.B.includes(n)) sel.B = sel.B.filter((x) => x !== n);
+        else if (sel.A.length < 2) sel.A.push(n);
+        else if (sel.B.length < 2) sel.B.push(n);
+        draw();
+      };
+    });
+    const sA = $('#sA'), sB = $('#sB'), sv = $('#saveM'), se = $('#sErr');
+    const upd = () => {
+      sA.value = sA.value.replace(/\D/g, ''); sB.value = sB.value.replace(/\D/g, '');
+      const c = check(sA.value, sB.value);
+      sv.disabled = c.s !== 'ok'; se.textContent = c.s === 'bad' ? c.why : '';
+    };
+    sA.oninput = upd; sB.oninput = upd;
+    sv.onclick = () => { S.real.push({ A: sel.A, B: sel.B, sa: sA.value, sb: sB.value }); save(); closeSheet(); render(); toast('Đã ghi trận'); };
+    if (full) sA.focus();
+  };
+  draw();
+}
+
+$('#closeBtn').onclick = () => {
+  if (S.closed) { S.closed = false; save(); render(); return; }
+  const list = allMatches(), done = list.filter((m) => check(m.sa, m.sb).s === 'ok'), todo = list.length - done.length;
+  if (todo && !confirm(`${todo} trận chưa nhập sẽ được tính là không đánh. Chốt buổi?`)) return;
+  S.closed = true; save(); render();
+  if (S.mode === 'trial') {
+    const total = TRIAL_DONE + done.length, per = {};
+    done.forEach((m) => [...m.A, ...m.B].forEach((p) => { per[p] = (per[p] || 0) + 1; }));
+    openSheet(`<h2>Đã chốt buổi ghi thử</h2><p>Ghi thử chưa tính điểm từng trận. Điểm khởi đầu tính một lần khi kết thúc ghi thử.</p>
+      <div class="big3"><div><b>${done.length}</b><small>trận buổi này</small></div><div><b>${total}</b><small>tổng trận ghi thử</small></div><div><b>${Math.max(0, TRIAL_TARGET - total)}</b><small>còn thiếu tới ${TRIAL_TARGET}</small></div></div>
+      <div class="bar"><span style="width:${Math.min(100, total / TRIAL_TARGET * 100)}%"></span></div>
+      <div class="sum">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<div class="srow"><span class="n">${esc(n)}<small>tổng ghi thử: ${MEMBERS[n][2] + c} trận</small></span><span class="d">${c} trận</span></div>`).join('')}</div>
+      <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
+  } else {
+    const res = settle(done);
+    openSheet(`<h2>Đã chốt buổi</h2><p>Điểm trình độ sau buổi (tính theo luật MIA Rating, hệ số mẫu).</p>
+      <div class="sum">${res.map(([n, v], i) => `<div class="srow"><span class="n">${i === 0 ? '⭐ ' : ''}${esc(n)}<small>${v.w}T–${v.l}B</small></span><span class="d" style="color:${v.d > 0.05 ? 'var(--ok)' : v.d < -0.05 ? 'var(--bad)' : 'var(--sub)'}">${fmt(v.d)}</span></div>`).join('')}</div>
+      <button class="primary" type="button" onclick="closeSheet()">Xong</button>`);
+  }
+};
+
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+render();
+</script>
+</body>
+</html>
