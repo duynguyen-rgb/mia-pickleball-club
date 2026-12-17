@@ -271,6 +271,28 @@
     };
   }
 
+  /* ---------- menu dưới: đang ghi thử thì ô "Xếp hạng" thành "Ghi thử" ---------- */
+  const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const NAV = {
+    rank: { href: 'index.html', html: SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>') + '<span>Xếp hạng</span>' },
+    trial: { href: 'ghithu.html', html: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/>') + '<span>Ghi thử</span>' }
+  };
+  function navMode(model) {
+    const start = model ? model.P.officialStart : '2027-01-04', closed = model ? !!model.P.trialClosedAt : false;
+    const trial = !closed && sidOf(new Date()) < start;
+    const a = (typeof document !== 'undefined') && document.querySelector('.tabbar a[href="index.html"], .tabbar a[href="ghithu.html"]');
+    if (!a) return trial;
+    const want = NAV[trial ? 'trial' : 'rank'];
+    if (a.getAttribute('href') !== want.href) {
+      a.setAttribute('href', want.href); a.innerHTML = want.html;
+      const here = (location.pathname.split('/').pop() || 'index.html') === want.href;
+      a.classList.toggle('on', here);
+      if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    return trial;
+  }
+  try { navMode(null); } catch (e) {}
+
   /* ---------- tải / gửi ---------- */
   let inflight = null;
   async function fetchAll() {
@@ -284,9 +306,9 @@
   function load(onData, onError) {
     let cached = null;
     try { cached = JSON.parse(ls.get(CACHE)); } catch (e) {}
-    if (cached && cached.ok) { try { onData(build(cached), { stale: true }); } catch (e) { console.error(e); } }
+    if (cached && cached.ok) { try { const m = build(cached); try { navMode(m); } catch (e) {} onData(m, { stale: true }); } catch (e) { console.error(e); } }
     inflight = inflight || fetchAll().finally(() => { inflight = null; });
-    return inflight.then((j) => onData(build(j), { stale: false })).catch((e) => { if (onError) onError(e, !!cached); });
+    return inflight.then((j) => { const m = build(j); try { navMode(m); } catch (e) {} onData(m, { stale: false }); }).catch((e) => { if (onError) onError(e, !!cached); });
   }
   async function post(body) {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
@@ -298,6 +320,6 @@
   const me = () => ls.get('pb_me') || '';
   const setMe = (n) => ls.set('pb_me', n);
 
-  root.PB = { API, ls, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { API, ls, navMode, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

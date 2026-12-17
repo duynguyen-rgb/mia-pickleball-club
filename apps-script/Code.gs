@@ -13,7 +13,7 @@
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const COLS = {
-  members: ['member_id', 'nickname', 'full_name', 'tier', 'photo_url', 'joined_date', 'active', 'note'],
+  members: ['member_id', 'nickname', 'full_name', 'tier', 'photo_url', 'joined_date', 'active', 'note', 'gender'],
   sessions: ['session_id', 'date', 'start_time', 'end_time', 'phase', 'courts', 'status', 'closed_at', 'note'],
   attendance: ['session_id', 'nickname', 'status', 'source', 'updated_at'],
   matches: ['match_id', 'session_id', 'round_no', 'court_no', 'a1', 'a2', 'b1', 'b2', 'score_a', 'score_b', 'status', 'entered_by', 'updated_at'],
@@ -46,6 +46,7 @@ function doPost(e) {
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;
       case 'upsert_member': requirePin_(body); out = upsertMember_(body); break;
+      case 'members_private': requirePin_(body); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender })) }; break;
       case 'save_pool': requirePin_(body); out = savePool_(body); break;
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
@@ -303,6 +304,8 @@ function upsertMember_(b) {
   const nick = String(b.nickname || '').trim();
   if (!nick || nick.length > 30) throw new Error('Tên phải có từ 1 đến 30 ký tự');
   if (!['A', 'B', 'C'].includes(b.tier)) throw new Error('Bậc phải là A, B hoặc C');
+  if (b.gender !== undefined && !['Nam', 'Nữ', ''].includes(b.gender)) throw new Error('Giới tính phải là Nam hoặc Nữ');
+  if (b.full_name !== undefined && String(b.full_name).length > 60) throw new Error('Tên đầy đủ tối đa 60 ký tự');
   const sh = sheet_('members');
   const last = Math.max(sh.getLastRow(), 1);
   const vals = last >= 2 ? sh.getRange(2, 1, last - 1, COLS.members.length).getValues() : [];
@@ -311,6 +314,7 @@ function upsertMember_(b) {
   if (idx >= 0) {
     const r = vals[idx];
     r[3] = b.tier; r[6] = active;
+    if (b.gender !== undefined) r[8] = b.gender;
     if (b.full_name !== undefined) r[2] = String(b.full_name || '');
     sh.getRange(idx + 2, 1, 1, r.length).setValues([r]);
     return { ok: true, updated: nick };
@@ -320,7 +324,7 @@ function upsertMember_(b) {
   const id = 'M' + String((used.length ? Math.max.apply(null, used) : 0) + 1).padStart(3, '0');
   let row = vals.findIndex((r) => !String(r[1]).trim() && !String(r[0]).trim());
   row = row >= 0 ? row + 2 : last + 1;
-  sh.getRange(row, 1, 1, COLS.members.length).setValues([[id, nick, String(b.full_name || ''), b.tier, '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), active, '']]);
+  sh.getRange(row, 1, 1, COLS.members.length).setValues([[id, nick, String(b.full_name || ''), b.tier, '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), active, '', String(b.gender || '')]]);
   return { ok: true, added: nick, member_id: id };
 }
 

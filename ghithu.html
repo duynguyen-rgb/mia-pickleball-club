@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#150F3C">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MIA Pickleball Club · Ghi thử (admin)</title>
+<title>MIA Pickleball Club · Ghi thử</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -129,20 +129,76 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 textarea.bulk{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--edge);background:var(--card);color:var(--text);padding:10px;font:inherit;font-size:14px}
 input.txt{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--edge);background:var(--card);padding:0 10px;font-size:14px}
 .note{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.45}
+.row .t{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.row .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t .a{font-weight:600}
+.row .t .b{color:var(--sub)}
+.row .go{padding:0 10px}
+.num{width:30px;flex:none;font:700 15px 'Barlow Condensed',sans-serif;color:var(--sub)}
+.livetag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:8px;background:var(--orange);color:#fff;font-size:10px;font-weight:800;vertical-align:1px}
+.brand{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+.brand img{height:22px}
+.brand span{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
+header h1{font-size:30px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.lock{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--edge);background:transparent;font-weight:700;font-size:12px;color:var(--sub);white-space:nowrap}
+.lock.on{border-color:var(--lime);color:var(--lime);background:rgba(198,244,50,.12)}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:#150F3C;border-top:1px solid rgba(255,255,255,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar .in{display:flex;gap:4px;width:100%;max-width:440px}
+.ti{flex:1;min-width:0;min-height:58px;border:0;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px 'Be Vietnam Pro',system-ui,sans-serif;color:#D6D1F5;text-decoration:none;cursor:pointer;white-space:nowrap}
+.ti svg{width:24px;height:24px}
+.ti.on{background:#C6F432;color:#1B1446;font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
+.dock{bottom:calc(71px + env(safe-area-inset-bottom))!important}
+.app{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
+.toast{bottom:220px!important}
+.mycard{margin:10px 16px 0;padding:12px;border-radius:14px;background:var(--card);border:1px solid rgba(198,244,50,.45)}
+.mycard .h{display:flex;align-items:center;gap:8px}
+.mycard .h b{font-size:15px}
+.mycard .chg{margin-left:auto;border:0;background:none;color:var(--sub);font-size:12px;text-decoration:underline;padding:6px}
+.tagx{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--sub)}
+.tagx.ok{background:rgba(61,220,151,.18);color:var(--ok)}
+.my3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.my3 div{border-radius:10px;padding:6px;text-align:center;background:rgba(255,255,255,.07)}
+.my3 b{display:block;font:700 22px 'Barlow Condensed',sans-serif}
+.my3 small{font-size:11px;color:var(--sub)}
+.mine{box-shadow:inset 3px 0 0 var(--lime);padding-left:6px}
+.meN{color:var(--lime);font-weight:700}
+.minebtn{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--edge);background:transparent;font-weight:700;font-size:12px;color:var(--sub);margin:0 0 6px}
+.minebtn.on{border-color:var(--lime);color:var(--lime);background:rgba(198,244,50,.12)}
+.tabs4 button{flex:1 1 auto;padding:0 6px;font-size:12px}
+.frm{display:flex;flex-direction:column;gap:8px}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--sub)}
+.frm .txt{width:100%;flex:none;color:var(--text)}
+.two2{display:flex;gap:12px}
+.two2 label{flex:1}
+.tiers.g button{width:auto;padding:0 14px}
+.tierb{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--ink)}
+.tierb.tA{background:#C6F432}.tierb.tB{background:#2BD4A4}.tierb.tC{background:#5BB8FF}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <div class="dock" id="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<nav class="tabbar" aria-label="Điều hướng"><div class="in"><a class="ti on" href="ghithu.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/></svg><span>Ghi thử</span></a><a class="ti" href="buoi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti" href="luat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
 <div class="toast" id="toast"></div>
 <script src="pb.js"></script>
 <script>
-/* Trang Ghi thử (admin): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, chốt ghi thử.
+/* Trang Ghi thử (ai cũng xem, ghi cần mã PIN): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, chốt ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
+const BRAND = '<div class="brand"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
 let PIN = PB.ls.get('pb_admin_pin') || '';
 let tab = PB.ls.get('pb_trial_tab') || 'today';
+let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
+let PRIV = null;   // tên đầy đủ + giới tính: chỉ tải khi có PIN, không lưu trên máy
+const genderOf = (p) => (PRIV && PRIV[p] ? PRIV[p].gender || '' : '');
+async function loadPrivate() {
+  if (!PIN) return;
+  try { const r = await PB.post({ action: 'members_private', pin: PIN }); PRIV = {}; r.members.forEach((m) => { PRIV[m.nickname] = { full_name: m.full_name || '', gender: m.gender || '' }; }); if (tab === 'members') render(); }
+  catch (e) { if (/PIN/.test(String(e.message))) { PIN = ''; store.set('pb_admin_pin', null); } }
+}
+const isMine = (m) => !!me && (m.A.includes(me) || m.B.includes(me));
+const nm = (p) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
 let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null, preview = null;
 
@@ -279,6 +335,7 @@ function generate(n, pool, keep) {
         let c = base + W_PT * ((pc[pk(...A)] || 0) + (pc[pk(...B)] || 0));
         A.forEach((x) => B.forEach((y) => { c += W_OT * (opp[pk(x, y)] || 0); }));
         c += W_BAL * Math.abs(tier(A[0]) + tier(A[1]) - tier(B[0]) - tier(B[1])) / 2;
+        if (PRIV && [...A, ...B].every((p) => genderOf(p))) { const f = (t) => t.filter((p) => genderOf(p) === 'Nữ').length; c += 30 * Math.abs(f(A) - f(B)); }
         [A, B].forEach((t) => { if (part[t[0]].size < M.P.trialMinPartners && !part[t[0]].has(t[1])) c -= 8; if (part[t[1]].size < M.P.trialMinPartners && !part[t[1]].has(t[0])) c -= 8; });
         c += r() * 1e-3;
         if (c < bestC) { bestC = c; best = [A, B]; }
@@ -293,6 +350,10 @@ function generate(n, pool, keep) {
   }
   return out;
 }
+/* số trận cố định = vị trí trong danh sách ghép sẵn, dùng chung cho mọi mục */
+const numOf = (id) => { const i = M.trial.pool.findIndex((x) => x.id === id); return i >= 0 ? i + 1 : 0; };
+const numTag = (id) => { const n = numOf(id); return `<span class="num">${n ? '#' + n : '–'}</span>`; };
+const liveTag = (id) => (T && T.live.some((x) => x.id === id) ? '<span class="livetag">Đang đánh</span>' : '');
 function openPool() { const used = usedIds(); return M.trial.pool.filter((x) => !used.has(x.id) && [...x.A, ...x.B].every((p) => M.byName[p])); }
 function neededMore() {
   const st = trialStats(), P = M.P;
@@ -300,8 +361,12 @@ function neededMore() {
   return Math.max(st.target - st.total, Math.ceil(lack / 4), 0);
 }
 async function savePool(list, msg) {
-  const played = M.trial.pool.filter((x) => usedIds().has(x.id));
-  const all = played.concat(list);
+  if (!PIN) return askPin(() => savePool(list, msg));
+  const used = usedIds(), byId = new Map(list.map((x) => [x.id, x]));
+  const played = M.trial.pool.filter((x) => used.has(x.id));
+  /* giữ nguyên thứ tự cũ để số trận không nhảy; trận mới thêm vào cuối */
+  const all = M.trial.pool.filter((x) => used.has(x.id) || byId.has(x.id)).map((x) => byId.get(x.id) || x)
+    .concat(list.filter((x) => !M.trial.pool.some((y) => y.id === x.id)));
   try {
     await PB.post({ action: 'save_pool', pin: PIN, pool: all.map((x) => ({ pool_id: x.id, a1: x.A[0], a2: x.A[1], b1: x.B[0], b2: x.B[1] })) });
     M.trial.pool = all.map((x) => ({ ...x, played: played.includes(x) }));
@@ -309,27 +374,51 @@ async function savePool(list, msg) {
   } catch (e) { toast('Chưa lưu được: ' + (e.message || e)); if (/PIN/.test(String(e.message))) { PIN = ''; store.set('pb_admin_pin', null); askPin(); } }
 }
 
+/* ================= ô "của tôi" ================= */
+function myCard(st) {
+  if (!M.names.length || M.trial.closedAt) return '';
+  if (me && !M.byName[me]) me = '';
+  if (!me || picking) return `<div class="mycard"><div class="h"><b>Bạn là ai?</b>${me ? '<button class="chg" type="button" id="cancelPick">Thôi</button>' : ''}</div>
+    <div class="note" style="margin:4px 0 8px">Chạm tên để xem tiến độ và trận của bạn. Chỉ lưu trên máy này.</div>
+    <div class="people" style="padding:0">${M.names.map((n) => `<button class="pchip" type="button" data-me="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`;
+  const P = M.P, g = st.games[me], pt = st.partners[me].size, ok = g >= P.trialMinMatches && pt >= P.trialMinPartners;
+  const used = usedIds(), wait = M.trial.pool.filter((x) => !used.has(x.id) && isMine(x)).length;
+  return `<div class="mycard"><div class="h"><b>${esc(me)}</b><span class="tagx">Bậc ${M.byName[me].tier}</span>${ok ? '<span class="tagx ok">✓ Đủ điều kiện</span>' : ''}<button class="chg" type="button" id="changeMe">Đổi</button></div>
+    <div class="my3"><div><b style="color:${g >= P.trialMinMatches ? 'var(--ok)' : 'inherit'}">${g}/${P.trialMinMatches}</b><small>trận đã đánh</small></div>
+      <div><b style="color:${pt >= P.trialMinPartners ? 'var(--ok)' : 'inherit'}">${pt}/${P.trialMinPartners}</b><small>đồng đội</small></div>
+      <div><b>${wait}</b><small>trận đang chờ</small></div></div></div>`;
+}
+
 /* ================= vẽ ================= */
 function render() {
-  if (!M || !PIN) {
-    $('#app').innerHTML = `<div class="top"><a class="backlink" href="buoi.html">‹ Trang thành viên</a><span class="badge">ADMIN</span></div>
-      <div class="empty" style="margin:18px 16px">${!M ? (loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…') : 'Nhập mã PIN admin để tiếp tục.'}</div>`;
+  if (!M) {
+    $('#app').innerHTML = `${BRAND}<div class="empty" style="margin:18px 16px">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…'}</div>`;
     $('#dock').style.display = 'none'; return;
   }
   const st = trialStats(), closedAt = M.trial.closedAt;
   if (!M.names.length && tab !== 'members') tab = 'members';
   $('#app').innerHTML = `
-    <div class="top"><a class="backlink" href="buoi.html">‹ Trang thành viên</a><span class="badge">ADMIN</span></div>
+    ${BRAND}
     <header><div><h1>Ghi thử</h1>
       <div class="meta">${closedAt ? `Đã chốt ghi thử · ${esc(closedAt)}` : `${st.total}/${st.target} trận · ${st.ok}/${st.need} người đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội`}</div></div>
-      <a class="btn" href="luat.html" style="display:flex;align-items:center;text-decoration:none;color:var(--text)">Luật</a></header>
+      <button class="lock${PIN ? ' on' : ''}" type="button" id="lockBtn">${PIN ? '🔓 Đang mở nhập' : '🔒 Chỉ xem'}</button></header>
+    ${myCard(st)}
     <div class="tabs4" role="group" aria-label="Mục">
-      ${[['today', 'Hôm nay'], ['pool', 'Trận ghép sẵn'], ['members', 'Thành viên'], ['close', 'Tiến độ · chốt']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
+      ${[['today', 'Hôm nay'], ['pool', 'Lịch trận'], ['members', 'Danh sách · bậc'], ['close', 'Tiến độ · chốt']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
     </div>
     <div class="meta" id="sync" style="margin:8px 16px 0;min-height:16px"></div>
     <div class="sec" id="body"></div>`;
+  document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; render(); }; });
+  const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; render(); };
+  const cm = $('#changeMe'); if (cm) cm.onclick = () => { picking = true; render(); };
+  $('#lockBtn').onclick = () => {
+    if (!PIN) return askPin(() => render());
+    if (!confirm('Khoá lại? Máy này sẽ phải nhập lại mã PIN khi ghi kết quả.')) return;
+    PIN = ''; PRIV = null; store.set('pb_admin_pin', null); render(); toast('Đã khoá. Chỉ xem.');
+  };
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; store.set('pb_trial_tab', tab); render(); scrollTo(0, 0); }; });
-  ({ today: renderToday, pool: renderPool, members: renderMembers, close: renderClose })[tab]();
+  if (tab === 'history') tab = 'pool';
+  ({ today: renderToday, pool: renderPool, members: renderMembers, close: renderClose }[tab] || renderToday)();
   showSync();
 }
 
@@ -346,7 +435,7 @@ function renderToday() {
   const lack = (p) => Math.max(0, M.P.trialMinMatches - st.games[p]) * 3 + Math.max(0, M.P.trialMinPartners - st.partners[p].size);
   free.sort((a, b) => [...b.A, ...b.B].reduce((t, p) => t + lack(p), 0) - [...a.A, ...a.B].reduce((t, p) => t + lack(p), 0));
   const showAll = renderToday.all;
-  const rowT = (m) => `<div class="t"><div class="a">${m.A.map(esc).join(' + ')}</div><div class="b">${m.B.map(esc).join(' + ')}</div></div>`;
+  const rowT = (m) => `${numTag(m.id)}<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
     <div class="opts" style="margin:6px 0 0;flex-wrap:wrap">Buổi <span class="grp">${choices.map((d) => `<button type="button" class="${PB.sidOf(d) === SID ? 'on' : ''}" data-day="${PB.sidOf(d)}">${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</button>`).join('')}</span></div>
     ${T.closed ? '<div class="warn" style="margin:10px 0 0">Buổi này đã chốt. Muốn sửa thì mở lại ở trang admin.</div>' : ''}
@@ -362,11 +451,11 @@ function renderToday() {
       <div class="err" id="liveErr" style="margin:6px 0 0"></div></div>` : ''}
 
     <div class="card"><h3>Đánh được bây giờ<small>${free.length} trận đủ 4 người có mặt</small></h3>
-      ${T.closed ? '<div class="note">Buổi đã chốt.</div>' : free.length ? (showAll ? free : free.slice(0, 8)).map((m) => `<div class="mrow">${rowT(m)}<button class="go" type="button" data-start="${esc(m.id)}">Vào sân</button></div>`).join('')
+      ${T.closed ? '<div class="note">Buổi đã chốt.</div>' : free.length ? (showAll ? free : free.slice(0, 8)).map((m) => `<div class="mrow${isMine(m) ? ' mine' : ''}">${rowT(m)}<button class="ghost" type="button" data-start="${esc(m.id)}">Vào sân</button><button class="go" type="button" data-enter="${esc(m.id)}">Nhập tỷ số</button></div>`).join('')
         + (free.length > 8 && !showAll ? `<button class="ghost" type="button" id="moreBtn" style="width:100%;margin-top:8px">Xem thêm ${free.length - 8} trận</button>` : '')
-        : `<div class="note">${!M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Trận ghép sẵn</b> để tạo.' : T.present.length < 4 ? 'Cần ít nhất 4 người có mặt.' : busy.size ? 'Các trận còn lại đều có người đang đánh. Chờ sân trống.' : 'Không còn trận ghép sẵn nào đủ 4 người có mặt.'}</div>`}
+        : `<div class="note">${!M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Cần ít nhất 4 người có mặt.' : busy.size ? 'Các trận còn lại đều có người đang đánh. Chờ sân trống.' : 'Không còn trận ghép sẵn nào đủ 4 người có mặt.'}</div>`}
       ${!T.closed && T.present.length >= 4 ? `<button class="addm" type="button" id="extraBtn">+ Ghép thêm 4 trận cho người đang có mặt</button>` : ''}
-      <div class="note">Ưu tiên lên đầu: trận có người đang thiếu trận hoặc thiếu đồng đội. Đánh theo thứ tự nào cũng được.</div></div>
+      <div class="note">Đánh xong trận nào bấm <b>Nhập tỷ số</b> trận đó, không cần theo thứ tự. <b>Vào sân</b> chỉ để đánh dấu trận đang đánh, ẩn tạm các trận trùng người. Ưu tiên lên đầu: trận có người đang thiếu trận hoặc thiếu đồng đội.</div></div>
 
     <div class="card"><h3>Đã đánh buổi này<small>${T.done.length} trận</small></h3>
       ${T.done.length ? T.done.map((m, i) => { const c = check(m.sa, m.sb); return `<div class="mrow">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
@@ -388,6 +477,7 @@ function renderToday() {
       persist(); renderToday();
     };
   });
+  document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterPool(all.find((x) => x.id === b.dataset.enter)); });
   document.querySelectorAll('[data-start]').forEach((b) => {
     b.onclick = () => { const m = all.find((x) => x.id === b.dataset.start); T.live.push({ id: m.id, A: m.A.slice(), B: m.B.slice(), sa: '', sb: '' }); persist(); renderToday(); };
   });
@@ -407,9 +497,11 @@ function renderToday() {
   });
   document.querySelectorAll('[data-save]').forEach((b) => {
     b.onclick = () => {
-      const i = +b.dataset.save, m = T.live[i];
-      if (check(m.sa, m.sb).s !== 'ok') return;
-      T.live.splice(i, 1); T.done.push(m); saveResults(); renderToday(); toast('Đã ghi kết quả');
+      const m = T.live[+b.dataset.save];
+      if (!m || check(m.sa, m.sb).s !== 'ok') return;
+      const go = () => { const i = T.live.indexOf(m); if (i < 0) return; T.live.splice(i, 1); T.done.push(m); saveResults(); render(); toast('Đã ghi kết quả'); };
+      if (!PIN) return askPin(go);
+      go();
       const meta = document.querySelector('header .meta'); const s2 = trialStats();
       if (meta) meta.textContent = `${s2.total}/${s2.target} trận · ${s2.ok}/${s2.need} người đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội`;
     };
@@ -432,6 +524,7 @@ function renderToday() {
   btn.onclick = closeSession;
 }
 function editDone(i) {
+  if (!PIN) return askPin(() => editDone(i));
   const m = T.done[i];
   openSheet(`<h2>Sửa kết quả</h2><p>${m.A.map(esc).join(' + ')} gặp ${m.B.map(esc).join(' + ')}</p>
     <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" value="${esc(m.sa)}" aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" value="${esc(m.sb)}" aria-label="Điểm đội B"></div>
@@ -445,6 +538,7 @@ function editDone(i) {
   $('#eDel').onclick = () => { if (!confirm('Xoá kết quả trận này?')) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); };
 }
 async function closeSession() {
+  if (!PIN) return askPin(closeSession);
   const btn = $('#closeBtn');
   if (T.live.length && !confirm(`Còn ${T.live.length} trận đang đánh chưa lưu, sẽ bị bỏ qua. Chốt buổi?`)) return;
   btn.disabled = true; btn.textContent = 'Đang lưu và chốt…';
@@ -455,31 +549,90 @@ async function closeSession() {
   T.closed = true; T.live = []; persist(); toast(`Đã chốt buổi ${dm(SID)}`); refresh();
 }
 
-/* ---- tab Trận ghép sẵn ---- */
+/* ---- tab Lịch trận: trận ghép sẵn chưa đánh (nhập tỷ số ngay tại chỗ) + trận đã đánh theo buổi ---- */
+const draft = {};   // tỷ số đang gõ dở ở từng trận chưa đánh
+function saveOne(m, sa, sb) {
+  T.live = T.live.filter((x) => x.id !== m.id);
+  T.done.push({ id: m.id, A: m.A.slice(), B: m.B.slice(), sa, sb });
+  [...m.A, ...m.B].forEach((p) => { if (!T.present.includes(p)) T.present.push(p); });
+  T.present = M.names.filter((x) => T.present.includes(x));
+  delete draft[m.id];
+  saveResults();
+}
 function renderPool() {
   $('#dock').style.display = 'none';
   const st = trialStats(), open = openPool(), more = neededMore(), closedAt = M.trial.closedAt;
+  const canEnter = !closedAt && SID && !T.closed;
   const plan = {}; M.names.forEach((p) => { plan[p] = 0; }); open.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (plan[p] !== undefined) plan[p]++; }));
+  const by = {};
+  M.trial.played.forEach((m) => { if (m.sid !== SID) (by[m.sid] ||= []).push({ id: m.id, A: m.A, B: m.B, sa: String(m.sa), sb: String(m.sb) }); });
+  if (T && T.done.length) by[SID] = T.done.slice();
+  const sids = Object.keys(by).sort().reverse();
+  const teams = (m, i, swap) => `<div class="t">
+      <div class="a">${liveTag(m.id)}${m.A.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|A|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div>
+      <div class="b">${m.B.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|B|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
-    <div class="card"><h3>Ngân hàng trận<small>${M.names.length} thành viên</small></h3>
+    ${canEnter ? `<div class="opts" style="margin:6px 0 0;flex-wrap:wrap">Ghi vào buổi <span class="grp">${choices.map((d) => `<button type="button" class="${PB.sidOf(d) === SID ? 'on' : ''}" data-day="${PB.sidOf(d)}">${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</button>`).join('')}</span></div>` : ''}
+    <div class="card"><h3>Tổng quan<small>${M.names.length} thành viên</small></h3>
       <div class="big3" style="margin:0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
-      <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Ước tính cần thêm <b>${more}</b> trận để đủ mục tiêu và để ai cũng đủ ${M.P.trialMinMatches} trận.</div>
-      ${closedAt ? '' : `<button class="primary" type="button" id="genBtn" style="margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>
-      <div class="note">Trận đã đánh giữ nguyên. Ghép lại khi thêm/bớt thành viên hoặc sau mỗi buổi để bù cho người vắng.</div>`}</div>
-    <div class="card"><h3>Số trận dự kiến mỗi người<small>đã đánh + chưa đánh</small></h3>
-      ${M.names.map((p) => `<div class="srow" style="min-height:38px"><span class="n">${esc(p)} <small style="display:inline">· bậc ${M.byName[p].tier}</small></span><span class="prog" style="width:52%"><span class="bar"><span style="width:${Math.min(100, (st.games[p] + plan[p]) / Math.max(1, M.P.trialMinMatches) * 100)}%"></span></span>${st.games[p]} + ${plan[p]}</span></div>`).join('')}</div>
-    <div class="card"><h3>Trận chưa đánh<small>chạm tên để đổi người</small></h3>
-      ${open.length ? open.map((m, i) => `<div class="mrow"><span style="width:26px;color:var(--sub);font-size:12px">${i + 1}</span><div class="t">
-        <div class="a">${m.A.map((p, j) => `<button class="pn" type="button" data-sw="${i}|A|${j}">${esc(p)}</button>`).join(' + ')}</div>
-        <div class="b">${m.B.map((p, j) => `<button class="pn" type="button" data-sw="${i}|B|${j}">${esc(p)}</button>`).join(' + ')}</div></div>
-        <button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn">✕</button></div>`).join('') : '<div class="note">Chưa có.</div>'}</div>`;
+      ${closedAt ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
+      <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận dự kiến mỗi người (đã đánh + chưa đánh)</summary>
+        ${M.names.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· bậc ${M.byName[p].tier}</small></span><span class="prog" style="width:52%"><span class="bar"><span style="width:${Math.min(100, (st.games[p] + plan[p]) / Math.max(1, M.P.trialMinMatches) * 100)}%"></span></span>${st.games[p]} + ${plan[p]}</span></div>`).join('')}
+        <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Ghép lại khi thêm/bớt thành viên hoặc sau mỗi buổi để bù cho người vắng; trận đã đánh giữ nguyên.</div></details></div>
+
+    <div class="card"><h3>Chưa đánh<small>${open.length} trận · chạm tên để đổi người</small></h3>
+      ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
+      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; const d = draft[m.id] || { sa: '', sb: '' }, c = check(d.sa, d.sb); return `<div class="row ${c.s}${isMine(m) ? ' mine' : ''}" data-open="${i}" style="gap:6px">
+        ${numTag(m.id)}${teams(m, i, !closedAt)}
+        ${canEnter ? `<input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.A.join(' và '))}" value="${esc(d.sa)}" data-side="sa">
+        <input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.B.join(' và '))}" value="${esc(d.sb)}" data-side="sb">
+        <button class="go" type="button" data-ok="${i}" ${c.s === 'ok' ? '' : 'disabled style="opacity:.35"'}>Lưu</button>` : ''}
+        ${closedAt ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
+        + (canEnter ? '<div class="err" id="openErr" style="margin:6px 0 0"></div>' : '')
+        : `<div class="note">${closedAt ? 'Ghi thử đã chốt.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
+
+    ${sids.length ? sids.map((sid) => {
+      const s = M.sessions[sid], closed = sid === SID ? T.closed : !!s && s.status === 'closed', dd = PB.dateOf(sid), list = by[sid];
+      return `<div class="card"><h3>Đã đánh · ${DOW_LONG[dd.getDay()]} ${dm(sid)}<small>${list.length} trận · ${closed ? 'đã chốt' : 'chưa chốt'}</small></h3>
+        ${list.filter((m) => !mineOnly || isMine(m)).map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? '' : 'color:var(--text);font-weight:600'}">${m.B.map(nm).join(' + ')}</div></div>
+          <span class="res">${esc(m.sa)}–${esc(m.sb)}</span>${closed || closedAt ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-key="${esc([...m.A, ...m.B].join('~'))}">Sửa</button>`}</div>`; }).join('')}</div>`;
+    }).join('') : ''}`;
+
+  document.querySelectorAll('[data-day]').forEach((b) => {
+    b.onclick = async () => { if (b.dataset.day === SID) return; if (T.dirty) await pushNow(); loadSession(b.dataset.day); render(); };
+  });
   const g = $('#genBtn');
   if (g) g.onclick = () => {
     const n = Math.max(more, 4);
     if (open.length && !confirm(`Bỏ ${open.length} trận chưa đánh và ghép lại ${n} trận mới?`)) return;
     savePool(generate(n), `Đã ghép ${n} trận`);
   };
-  document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { const list = open.slice(); list.splice(+b.dataset.rm, 1); savePool(list, 'Đã xoá trận ghép sẵn'); }; });
+  const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
+  document.querySelectorAll('[data-open]').forEach((el) => {
+    const m = open[+el.dataset.open];
+    el.querySelectorAll('input').forEach((inp) => {
+      inp.oninput = () => {
+        inp.value = inp.value.replace(/\D/g, '');
+        const d = (draft[m.id] ||= { sa: '', sb: '' }); d[inp.dataset.side] = inp.value;
+        const c = check(d.sa, d.sb), ok = el.querySelector('[data-ok]');
+        el.classList.remove('ok', 'bad', 'todo'); el.classList.add(c.s);
+        ok.disabled = c.s !== 'ok'; ok.style.opacity = c.s === 'ok' ? '' : '.35';
+        $('#openErr').textContent = c.s === 'bad' ? `Trận ${+el.dataset.open + 1}: ${c.why}` : '';
+        if (inp.dataset.side === 'sa' && inp.value.length === 2) inp.nextElementSibling.focus();
+      };
+      inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('[data-ok]').click(); };
+    });
+  });
+  document.querySelectorAll('[data-ok]').forEach((b) => {
+    b.onclick = () => {
+      const m = open[+b.dataset.ok], d = draft[m.id];
+      if (!d || check(d.sa, d.sb).s !== 'ok') return;
+      const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, d.sa, d.sb); render(); toast(`Đã ghi ${d.sa}–${d.sb} vào buổi ${dm(SID)}`); };
+      if (!PIN) return askPin(go);
+      go();
+    };
+  });
+  document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { const list = open.slice(); const m = list.splice(+b.dataset.rm, 1)[0]; if (!confirm(`Xoá trận ${m.A.join(' + ')} gặp ${m.B.join(' + ')} khỏi danh sách ghép sẵn?`)) return; savePool(list, 'Đã xoá trận ghép sẵn'); }; });
   document.querySelectorAll('[data-sw]').forEach((b) => {
     b.onclick = () => {
       const [i, side, j] = b.dataset.sw.split('|'), m = open[+i], who = m[side][+j], inM = [...m.A, ...m.B];
@@ -490,6 +643,31 @@ function renderPool() {
       });
     };
   });
+  document.querySelectorAll('[data-hedit]').forEach((b) => {
+    b.onclick = async () => {
+      const sid = b.dataset.hedit, key = b.dataset.key;
+      if (sid !== SID) { if (T.dirty) await pushNow(); if (!choices.some((d) => PB.sidOf(d) === sid)) choices.push(PB.dateOf(sid)); loadSession(sid); }
+      const i = T.done.findIndex((m) => [...m.A, ...m.B].join('~') === key);
+      if (i >= 0) editDone(i);
+    };
+  });
+}
+
+/* ---- nhập tỷ số cho 1 trận ghép sẵn (từ mục Hôm nay) ---- */
+function enterPool(m) {
+  if (!m) return;
+  if (!PIN) return askPin(() => enterPool(m));
+  if (T.closed) return toast('Buổi đã chốt');
+  const d = PB.dateOf(SID);
+  openSheet(`<h2>Nhập tỷ số</h2><p>${m.A.map(esc).join(' + ')} <b>gặp</b> ${m.B.map(esc).join(' + ')}<br>Ghi vào buổi ${DOW_LONG[d.getDay()]} ${dm(SID)}</p>
+    <div class="slots"><div class="slot"><small>ĐỘI A</small><div>${m.A.map(esc).join(' + ')}</div></div><div class="slot"><small>ĐỘI B</small><div>${m.B.map(esc).join(' + ')}</div></div></div>
+    <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" placeholder="A" aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" placeholder="B" aria-label="Điểm đội B"></div>
+    <div class="err" id="eErr" style="text-align:center"></div>
+    <button class="primary" id="eSave" type="button" disabled>Lưu kết quả</button>`);
+  const a = $('#eA'), b = $('#eB'), sv = $('#eSave'), er = $('#eErr');
+  const upd = () => { a.value = a.value.replace(/\D/g, ''); b.value = b.value.replace(/\D/g, ''); const c = check(a.value, b.value); sv.disabled = c.s !== 'ok'; er.textContent = c.s === 'bad' ? c.why : ''; if (a.value.length === 2 && document.activeElement === a) b.focus(); };
+  a.oninput = upd; b.oninput = upd; a.focus();
+  sv.onclick = () => { saveOne(m, a.value, b.value); closeSheet(); render(); toast('Đã ghi kết quả'); };
 }
 
 /* ---- tab Thành viên ---- */
@@ -500,32 +678,47 @@ function renderMembers() {
   if (n && Math.max(cnt.A, cnt.B, cnt.C) / n > 0.7) warn.push('Hơn 70% thành viên cùng một bậc: máy khó cân đội, nên xem lại bậc.');
   if (n && n < 8) warn.push(`Mới có ${n} thành viên. Ghi thử cần tối thiểu 8 người để ghép đa dạng đồng đội.`);
   $('#body').innerHTML = `
-    <div class="card"><h3>Thêm thành viên<small>bậc A mạnh · B trung bình · C yếu</small></h3>
-      <div style="display:flex;gap:8px;align-items:center"><input class="txt" id="nName" maxlength="30" placeholder="Biệt danh (hiện trên bảng)" autocomplete="off">
-        <span class="tiers" id="nTier">${['A', 'B', 'C'].map((t) => `<button type="button" data-nt="${t}" class="${t === 'B' ? 'on' : ''}">${t}</button>`).join('')}</span></div>
-      <button class="primary" type="button" id="addBtn" style="margin-top:10px">Thêm</button>
-      <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Thêm nhiều người một lần</summary>
-        <textarea class="bulk" id="bulk" placeholder="Mỗi dòng một người: Tên, bậc&#10;Sấm, A&#10;Khoai, B&#10;Kem, C"></textarea>
-        <button class="btn" type="button" id="bulkBtn" style="width:100%;margin-top:8px">Thêm danh sách</button></details>
-      <div class="note">Biệt danh là tên hiển thị trên bảng xếp hạng, đặt rồi không nên đổi. Không cần số điện thoại hay thông tin cá nhân.</div></div>
     ${warn.length ? `<div class="warn" style="margin:12px 0 0">${warn.map((w) => '• ' + w).join('<br>')}</div>` : ''}
     <div class="card"><h3>Danh sách<small>${n} người · A ${cnt.A} · B ${cnt.B} · C ${cnt.C}</small></h3>
-      ${n ? M.members.map((m) => `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}</div><small>${M.players[m.name].trialGames} trận ghi thử</small></div>
-        <span class="tiers">${['A', 'B', 'C'].map((t) => `<button type="button" data-mt="${esc(m.name)}|${t}" class="${m.tier === t ? 'on' : ''}" ${M.trial.closedAt ? 'disabled' : ''}>${t}</button>`).join('')}</span>
-        <button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button></div>`).join('') : '<div class="note">Chưa có ai.</div>'}
-      <div class="note">${M.trial.closedAt ? 'Ghi thử đã chốt: đổi bậc không còn tác dụng với điểm khởi đầu.' : 'Đổi bậc trước khi chốt ghi thử. ✕ = cho nghỉ (ẩn khỏi bảng, giữ lịch sử).'}</div></div>`;
-  let tier = 'B';
+      ${n ? M.members.map((m) => { const pv = PRIV && PRIV[m.name]; return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
+        <button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>
+        <span class="tierb t${m.tier}">${m.tier}</span>
+        <button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button></div>`; }).join('') : '<div class="note">Chưa có ai.</div>'}
+      ${PIN ? '' : '<div class="note">Tên đầy đủ và giới tính chỉ hiện khi đã nhập mã PIN.</div>'}
+      <div class="note">${M.trial.closedAt ? 'Ghi thử đã chốt: đổi bậc không còn tác dụng với điểm khởi đầu.' : 'Bấm Sửa để đổi tên đầy đủ, giới tính, bậc. Đổi bậc trước khi chốt ghi thử. ✕ = cho nghỉ (ẩn khỏi bảng, giữ lịch sử).'}</div></div>
+    <div class="card"><h3>Thêm thành viên<small>bậc A mạnh · B trung bình · C yếu</small></h3>
+      <div class="frm">
+        <label>Biệt danh<input class="txt" id="nName" maxlength="30" placeholder="Hiện trên bảng xếp hạng" autocomplete="off"></label>
+        <label>Tên đầy đủ<input class="txt" id="nFull" maxlength="60" placeholder="Chỉ người có PIN mới thấy" autocomplete="off"></label>
+        <div class="two2"><label>Giới tính<span class="tiers g" id="nGender">${['Nam', 'Nữ'].map((g) => `<button type="button" data-ng="${g}">${g}</button>`).join('')}</span></label>
+          <label>Bậc<span class="tiers" id="nTier">${['A', 'B', 'C'].map((t) => `<button type="button" data-nt="${t}" class="${t === 'B' ? 'on' : ''}">${t}</button>`).join('')}</span></label></div>
+      </div>
+      <button class="primary" type="button" id="addBtn" style="margin-top:10px">Thêm</button>
+      <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Thêm nhiều người một lần</summary>
+        <textarea class="bulk" id="bulk" placeholder="Mỗi dòng: Biệt danh, Tên đầy đủ, Nam/Nữ, Bậc&#10;Sấm, Nguyễn Văn A, Nam, A&#10;Kem, Trần Thị B, Nữ, C"></textarea>
+        <button class="btn" type="button" id="bulkBtn" style="width:100%;margin-top:8px">Thêm danh sách</button></details>
+      <div class="note">Biệt danh là tên hiển thị công khai, đặt rồi không nên đổi. Tên đầy đủ và giới tính chỉ người có PIN thấy; giới tính dùng để máy ghép trận tránh đội toàn nam gặp đội toàn nữ. Không cần số điện thoại.</div></div>`;
+  let tier = 'B', gender = '';
   document.querySelectorAll('[data-nt]').forEach((b) => { b.onclick = () => { tier = b.dataset.nt; document.querySelectorAll('[data-nt]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  document.querySelectorAll('[data-ng]').forEach((b) => { b.onclick = () => { gender = b.dataset.ng; document.querySelectorAll('[data-ng]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   $('#addBtn').onclick = async () => {
-    const name = $('#nName').value.trim();
+    const name = $('#nName').value.trim(), full = $('#nFull').value.trim();
     if (!name) return toast('Nhập biệt danh');
-    if (M.byName[name]) return toast('Tên này đã có');
-    await upsert([{ nickname: name, tier }]);
+    if (M.byName[name]) return toast('Biệt danh này đã có');
+    if (!gender) return toast('Chọn giới tính');
+    await upsert([{ nickname: name, full_name: full, gender, tier }]);
   };
+  document.querySelectorAll('[data-medit]').forEach((b) => { b.onclick = () => editMember(b.dataset.medit); });
   $('#bulkBtn').onclick = async () => {
     const lines = $('#bulk').value.split('\n').map((l) => l.trim()).filter(Boolean);
     const items = [], bad = [];
-    lines.forEach((l) => { const m = l.match(/^(.+?)[,;\t]\s*([ABCabc])\s*$/); if (m && !M.byName[m[1].trim()]) items.push({ nickname: m[1].trim(), tier: m[2].toUpperCase() }); else bad.push(l); });
+    lines.forEach((l) => {
+      const f = l.split(/[,;\t]/).map((x) => x.trim());
+      const t = (f[f.length - 1] || '').toUpperCase(), g = f.find((x, i) => i > 0 && /^(nam|nữ|nu)$/i.test(x));
+      const full = f.length >= 4 ? f[1] : (f.length === 3 && !g ? f[1] : '');
+      if (f[0] && ['A', 'B', 'C'].includes(t) && !M.byName[f[0]]) items.push({ nickname: f[0], full_name: full, gender: g ? (/^nam$/i.test(g) ? 'Nam' : 'Nữ') : '', tier: t });
+      else bad.push(l);
+    });
     if (bad.length) toast(`Bỏ qua ${bad.length} dòng sai dạng hoặc trùng tên`);
     if (items.length) await upsert(items);
   };
@@ -536,13 +729,27 @@ function renderMembers() {
     b.onclick = () => { const name = b.dataset.off; if (!confirm(`Cho ${name} nghỉ? Lịch sử trận vẫn giữ.`)) return; upsert([{ nickname: name, tier: M.byName[name].tier, active: false, only_update: true }]); };
   });
 }
+function editMember(name) {
+  if (!PIN) return askPin(() => editMember(name));
+  const pv = (PRIV && PRIV[name]) || { full_name: '', gender: '' }, m = M.byName[name];
+  let g = pv.gender, t = m.tier;
+  openSheet(`<h2>Sửa ${esc(name)}</h2><p>Biệt danh giữ nguyên để không lệch lịch sử trận.</p>
+    <div class="frm"><label>Tên đầy đủ<input class="txt" id="eFull" maxlength="60" value="${esc(pv.full_name)}" autocomplete="off"></label>
+      <div class="two2"><label>Giới tính<span class="tiers g">${['Nam', 'Nữ'].map((x) => `<button type="button" data-eg="${x}" class="${g === x ? 'on' : ''}">${x}</button>`).join('')}</span></label>
+        <label>Bậc<span class="tiers">${['A', 'B', 'C'].map((x) => `<button type="button" data-et="${x}" class="${t === x ? 'on' : ''}" ${M.trial.closedAt ? 'disabled' : ''}>${x}</button>`).join('')}</span></label></div></div>
+    <button class="primary" type="button" id="eMem" style="margin-top:12px">Lưu</button>`);
+  document.querySelectorAll('[data-eg]').forEach((b) => { b.onclick = () => { g = b.dataset.eg; document.querySelectorAll('[data-eg]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  document.querySelectorAll('[data-et]').forEach((b) => { b.onclick = () => { t = b.dataset.et; document.querySelectorAll('[data-et]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  $('#eMem').onclick = async () => { closeSheet(); await upsert([{ nickname: name, full_name: $('#eFull') ? $('#eFull').value.trim() : pv.full_name, gender: g, tier: t, only_update: true }]); };
+}
 async function upsert(items) {
+  if (!PIN) return askPin(() => upsert(items));
   let done = 0;
   for (const it of items) {
     try { await PB.post({ action: 'upsert_member', pin: PIN, ...it }); done++; }
     catch (e) { toast(`${it.nickname}: ${e.message || e}`); if (/PIN/.test(String(e.message))) { PIN = ''; store.set('pb_admin_pin', null); askPin(); } break; }
   }
-  if (done) { toast(items.length > 1 ? `Đã lưu ${done}/${items.length} người` : 'Đã lưu'); refresh(); }
+  if (done) { toast(items.length > 1 ? `Đã lưu ${done}/${items.length} người` : 'Đã lưu'); PRIV = null; refresh(); }
 }
 
 /* ---- tab Tiến độ · chốt ---- */
@@ -569,6 +776,7 @@ function renderClose() {
         <div id="pv"></div></div>`}`;
   const pv = $('#pvBtn');
   if (pv) pv.onclick = async () => {
+    if (!PIN) return askPin(() => { const x = $('#pvBtn'); if (x) x.click(); });
     if (T && T.dirty) await pushNow();
     pv.disabled = true; pv.textContent = 'Đang tính…';
     try { preview = await PB.post({ action: 'close_trial', pin: PIN, dry_run: true }); showPreview(); }
@@ -588,6 +796,7 @@ function showPreview() {
       <span class="d" style="color:${p.start - p.prior > 0.5 ? 'var(--ok)' : p.start - p.prior < -0.5 ? 'var(--bad)' : 'var(--sub)'}">${Math.round(p.start)}<small style="font:600 12px 'Be Vietnam Pro';margin-left:6px;color:var(--sub)">${fmt1(p.start - p.prior)}</small></span></div>`).join('')}</div>
     <button class="${ready ? 'primary' : 'danger'}" type="button" id="ctBtn">${ready ? 'Chốt ghi thử' : 'Chốt dù chưa đủ điều kiện'}</button>`;
   $('#ctBtn').onclick = async () => {
+    if (!PIN) return askPin(() => $('#ctBtn') && $('#ctBtn').click());
     const msg = ready ? 'Chốt ghi thử? Điểm khởi đầu sẽ ghi vào sheet và không sửa trận ghi thử được nữa.'
       : 'CHƯA ĐỦ điều kiện theo luật. Chốt bây giờ thì điểm khởi đầu kém chính xác. Vẫn chốt?';
     if (!confirm(msg)) return;
@@ -604,19 +813,24 @@ function openSheet(html, lock) { locked = !!lock; $('#sheet').innerHTML = '<div 
 function closeSheet(force) { if (locked && force !== true) return; locked = false; $('#shade').classList.remove('open'); }
 $('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-function askPin() {
-  openSheet(`<h2>Mã PIN admin</h2><p>Trang này chỉ dành cho admin CLB. Nhập một lần, máy này sẽ nhớ.</p>
-    <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã PIN admin" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
+function askPin(after) {
+  openSheet(`<h2>Nhập mã PIN</h2><p>Ai cũng xem được, nhưng muốn ghi kết quả hoặc sửa dữ liệu thì cần mã PIN của CLB. Nhập đúng một lần, máy này sẽ nhớ.</p>
+    <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã PIN" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
     <div class="err" id="pinErr" style="text-align:center"></div>
-    <button class="primary" id="pinGo" type="button">Vào trang ghi thử</button>
-    <a class="backlink" href="buoi.html" style="display:block;text-align:center;margin-top:12px">‹ Về trang thành viên</a>`, true);
+    <button class="primary" id="pinGo" type="button">Xác nhận</button>
+    <button class="ghost" id="pinNo" type="button" style="width:100%;margin-top:8px;height:44px">Để sau, chỉ xem</button>`);
   const inp = $('#pinIn'), go = $('#pinGo'), er = $('#pinErr');
   inp.focus();
+  $('#pinNo').onclick = () => closeSheet(true);
   const run = async () => {
     if (!inp.value.trim()) return;
     go.disabled = true; go.textContent = 'Đang kiểm tra…'; er.textContent = '';
-    try { await PB.post({ action: 'check_pin', pin: inp.value.trim() }); PIN = inp.value.trim(); store.set('pb_admin_pin', PIN); closeSheet(true); render(); if (T && T.dirty) pushNow(); }
-    catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Vào trang ghi thử'; }
+    try {
+      await PB.post({ action: 'check_pin', pin: inp.value.trim() });
+      PIN = inp.value.trim(); store.set('pb_admin_pin', PIN); closeSheet(true); render(); toast('Đã mở quyền nhập trên máy này'); loadPrivate();
+      if (T && T.dirty) pushNow();
+      if (typeof after === 'function') after();
+    } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Xác nhận'; }
   };
   go.onclick = run; inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
 }
@@ -625,6 +839,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 function apply(model) {
   M = model; loadErr = '';
+  if (PIN && !PRIV) loadPrivate();
   choices = sessionChoices();
   if (!T || !T.dirty) {
     const want = SID && choices.some((d) => PB.sidOf(d) === SID) ? SID : (choices[0] ? PB.sidOf(choices[0]) : '');
@@ -635,8 +850,7 @@ function apply(model) {
 }
 function refresh() { PB.load(apply, (e) => toast('Chưa tải lại được: ' + (e.message || e))); }
 render();
-let asked = false;
-PB.load((m) => { apply(m); if (!PIN && !asked) { asked = true; askPin(); } },
+PB.load((m) => { apply(m); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang dùng bản lưu trên máy'); });
 </script>
 </body>
