@@ -110,7 +110,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 </head>
 <body>
 <div class="app" id="app"></div>
-<nav class="tabbar" aria-label="Điều hướng" style="position:fixed;left:0;right:0;bottom:0;z-index:5"><div class="in"><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Xếp hạng</span></a><a class="ti on" href="buoi.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti" href="luat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
+<nav class="tabbar" aria-label="Điều hướng" style="position:fixed;left:0;right:0;bottom:0;z-index:5"><div class="in"><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Trang chủ</span></a><a class="ti" href="ghithu.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/></svg><span>Ghi thử</span></a><a class="ti on" href="buoi.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti" href="luat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
 <div class="toast" id="toast"></div>
 <script src="pb.js"></script>
 <script>
@@ -151,8 +151,9 @@ function summary(s) {
   return { played, sum, scored, closed, players };
 }
 function pill(s) {
+  if (s.phase === 'trial') return '<span class="pill done">Ghi thử</span>';
   if (s.status !== 'closed') return '<span class="pill wait">Chờ chốt</span>';
-  return s.phase === 'trial' ? '<span class="pill done">Đã chốt · ghi thử</span>' : '<span class="pill done">Đã chốt</span>';
+  return '<span class="pill done">Đã chốt</span>';
 }
 
 /* ---- trang danh sách ---- */
@@ -186,7 +187,7 @@ function renderList() {
       <div class="who" style="margin-top:8px">${M.names.map((n) => `<button class="chip" type="button" data-me="${esc(n)}" style="border:0;cursor:pointer"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>
       ${me ? '<button class="going off" id="cancelPick" type="button">Thôi, giữ tên cũ</button>' : ''}`;
   else action = `<button class="going${mineGoing ? ' off' : ''}" id="goBtn" type="button" ${busy ? 'disabled' : ''}>${busy ? 'Đang lưu…' : mineGoing ? 'Hủy, tôi không đi' : '✋ Tôi đi buổi này'}</button>
-      <div class="hint">Bạn đang là <b>${esc(me)}</b> · <button type="button" id="changeMe" style="border:0;background:none;color:inherit;text-decoration:underline;padding:4px;font:inherit">đổi tên</button> · admin ghép cặp dựa trên danh sách này</div>`;
+      <div class="hint">Bạn đang là <b>${esc(me)}</b> · <button type="button" id="logoutBtn" style="border:0;background:none;color:inherit;text-decoration:underline;padding:4px;font:inherit">đăng xuất</button> · admin ghép cặp dựa trên danh sách này</div>`;
 
   $('#app').innerHTML = `${header}
     <h1>Buổi chơi</h1>
@@ -219,7 +220,7 @@ function renderList() {
   const gb = $('#goBtn'); if (gb) gb.onclick = () => toggleGoing(nx.sid, !mineGoing);
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; renderList(); }; });
   const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; renderList(); };
-  const cm = $('#changeMe'); if (cm) cm.onclick = () => { picking = true; renderList(); };
+  const lo = $('#logoutBtn'); if (lo) lo.onclick = () => { if (confirm('Đăng xuất trên máy này?')) PB.logout(); };
   document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { location.hash = 'buoi-' + b.dataset.key.replace(/-/g, ''); }; });
 }
 async function toggleGoing(sid, going) {
@@ -272,7 +273,8 @@ function renderDetail(key) {
       <span class="d" style="color:${scored ? dcol(v.d || 0) : 'var(--sub)'}">${scored && v.d !== null ? fmt(v.d) : closed ? '–' : '…'}</span></div>`).join('')}</div>`
     : '<div class="waitnote">Chưa có trận hợp lệ.</div>';
   const top = ranked[0];
-  const note = !closed ? `<div class="waitnote"><b>Chờ admin chốt buổi.</b> ${s.phase === 'official' ? 'Điểm sẽ cập nhật sau khi chốt.' : 'Buổi ghi thử không tính điểm từng trận.'}</div>`
+  const note = s.phase === 'trial' ? `<div class="waitnote"><b>Buổi ghi thử.</b> Kết quả tính ngay khi nhập. Điểm chưa công bố, chỉ đếm trận cho tới khi hoàn thành giai đoạn ghi thử.</div>`
+    : !closed ? `<div class="waitnote"><b>Chờ admin chốt buổi.</b> Điểm sẽ cập nhật sau khi chốt.</div>`
     : !scored ? `<div class="waitnote"><b>Buổi ghi thử.</b> Điểm chưa công bố trong giai đoạn ghi thử, chỉ đếm trận.</div>`
     : top ? `<div class="star fade"><span class="av">${av(top[0])}</span>
           <div><div class="k">NGÔI SAO BUỔI</div><div class="n">${esc(top[0])}</div><div class="s">${top[1].w}T–${top[1].l}B trong buổi</div></div>
@@ -305,7 +307,7 @@ let tt;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 document.querySelectorAll('[data-soon]').forEach((b) => { b.onclick = () => toast(`Màn "${b.textContent.trim()}" đang làm`); });
 route();
-PB.load((model) => { M = model; loadErr = ''; if (!busy) route(); },
+PB.load((model) => { M = model; me = PB.me(); loadErr = ''; if (!busy) route(); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) route(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });
 </script>
 </body>

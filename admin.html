@@ -115,7 +115,7 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 /* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
 let M = null, loadErr = '';
 let NAMES = [], MEMBERS = {};                    // tên: [bậc, điểm, số trận đã có trước buổi này]
-let PIN = PB.ls.get('pb_admin_pin') || '';
+let PIN = (PB.session() && PB.session().admin) ? 'session' : (PB.ls.get('pb_admin_pin') || '');
 let SESSION = null, SID = '', KEY = '', S = null, choices = [];
 let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null;
 

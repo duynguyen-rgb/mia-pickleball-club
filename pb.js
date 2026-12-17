@@ -271,21 +271,23 @@
     };
   }
 
-  /* ---------- menu dưới: đang ghi thử thì ô "Xếp hạng" thành "Ghi thử" ---------- */
+  /* ---------- menu dưới: đang ghi thử thì hiện "Ghi thử", chốt ghi thử xong mới hiện "Xếp hạng" ---------- */
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const NAV = {
-    rank: { href: 'index.html', html: SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>') + '<span>Xếp hạng</span>' },
+    rank: { href: 'xephang.html', html: SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>') + '<span>Xếp hạng</span>' },
     trial: { href: 'ghithu.html', html: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/>') + '<span>Ghi thử</span>' }
   };
+  /* Chỉ đổi sang "Xếp hạng" khi admin đã chốt ghi thử (config trial_closed_at). Nhớ trạng thái trên máy để lần sau hiện đúng ngay. */
   function navMode(model) {
-    const start = model ? model.P.officialStart : '2027-01-04', closed = model ? !!model.P.trialClosedAt : false;
-    const trial = !closed && sidOf(new Date()) < start;
-    const a = (typeof document !== 'undefined') && document.querySelector('.tabbar a[href="index.html"], .tabbar a[href="ghithu.html"]');
+    let trial;
+    if (model) { trial = !model.P.trialClosedAt; ls.set('pb_nav_mode', trial ? 'trial' : 'rank'); }
+    else trial = ls.get('pb_nav_mode') !== 'rank';
+    const a = (typeof document !== 'undefined') && document.querySelector('.tabbar a[href="xephang.html"], .tabbar a[href="ghithu.html"]');
     if (!a) return trial;
     const want = NAV[trial ? 'trial' : 'rank'];
     if (a.getAttribute('href') !== want.href) {
       a.setAttribute('href', want.href); a.innerHTML = want.html;
-      const here = (location.pathname.split('/').pop() || 'index.html') === want.href;
+      const here = location.pathname.split('/').pop() === want.href;
       a.classList.toggle('on', here);
       if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
@@ -293,33 +295,121 @@
   }
   try { navMode(null); } catch (e) {}
 
+  /* ---------- đăng nhập từng thành viên: mã riêng, máy nhớ 30 ngày ---------- */
+  const SKEY = 'pb_session';
+  function session() { try { const s = JSON.parse(ls.get(SKEY)); if (s && s.token && s.exp > Date.now()) return s; } catch (e) {} return null; }
+  function saveSession(r) {
+    const s = { token: r.token, nick: r.nickname, admin: !!r.is_admin, exp: Math.min(r.exp || Infinity, Date.now() + 30 * 864e5) - 60000 };
+    ls.set(SKEY, JSON.stringify(s)); ls.set('pb_me', s.nick); return s;
+  }
+  function setAdmin(v) { const s = session(); if (s) { s.admin = !!v; ls.set(SKEY, JSON.stringify(s)); } }
+  function logout() { ls.set(SKEY, null); ls.set(CACHE, null); ls.set('pb_me', null); location.reload(); }
+
+  let gateOpen = false;
+  function gate(done) {
+    if (gateOpen || typeof document === 'undefined') return;
+    gateOpen = true;
+    if (!document.getElementById('pbGateCss')) {
+      const st = document.createElement('style'); st.id = 'pbGateCss';
+      st.textContent = `#pbGate{position:fixed;inset:0;z-index:100;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .w{max-width:440px;margin:0 auto;padding:22px 16px 40px}
+#pbGate .lg{display:flex;align-items:center;justify-content:space-between}#pbGate .lg img{height:16px}#pbGate .lg span{font-size:11px;font-weight:700;letter-spacing:.08em;color:#C3BDEB}
+#pbGate h1{margin:26px 0 4px;font-size:32px;font-weight:800;text-transform:uppercase}#pbGate p{margin:0;color:#C3BDEB;font-size:13px;line-height:1.5}
+#pbGate .q{width:100%;height:46px;margin:16px 0 4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:inherit;font-size:15px}
+#pbGate .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#pbGate .g button{min-height:64px;border-radius:16px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+#pbGate .g small{font-size:10px;font-weight:600;color:#C3BDEB}
+#pbGate .who{margin-top:22px;font-size:22px;font-weight:800}
+#pbGate .pin{width:100%;height:58px;margin-top:12px;border-radius:16px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;text-align:center;font:700 28px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.4em}
+#pbGate .go{width:100%;min-height:52px;margin-top:14px;border-radius:16px;border:0;background:#C6F432;color:#1B1446;font:800 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .go:disabled{opacity:.5}
+#pbGate .bk{margin-top:16px;border:0;background:none;color:#C3BDEB;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;padding:6px 0}
+#pbGate .er{min-height:20px;margin-top:10px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}`;
+      document.head.appendChild(st);
+    }
+    const el = document.createElement('div'); el.id = 'pbGate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const head = `<div class="lg"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>`;
+    let list = [], q = '';
+    const finish = () => { el.remove(); document.body.style.overflow = ''; gateOpen = false; done && done(); };
+    function names(msg) {
+      const shown = list.filter((m) => m.nickname.toLowerCase().includes(q.toLowerCase()));
+      el.innerHTML = `<div class="w">${head}<h1>Bạn là ai?</h1><p>Chọn tên của bạn. Lần đầu đặt mã riêng 4–6 số; máy này sẽ nhớ 30 ngày.</p>
+        ${list.length > 12 ? `<input class="q" id="gq" type="search" placeholder="Tìm tên…" value="${esc(q)}" aria-label="Tìm tên">` : ''}
+        <div class="g">${msg ? `<p style="grid-column:1/-1">${esc(msg)}</p>` : shown.map((m) => `<button type="button" data-n="${esc(m.nickname)}">${esc(m.nickname)}<small>${m.has_pin ? 'Bậc ' + esc(m.tier || '') : 'chưa có mã'}</small></button>`).join('')}</div></div>`;
+      const gq = el.querySelector('#gq'); if (gq) gq.oninput = () => { q = gq.value; const pos = gq.selectionStart; names(); const n = el.querySelector('#gq'); n.focus(); n.setSelectionRange(pos, pos); };
+      el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => pinStep(list.find((m) => m.nickname === b.dataset.n)); });
+    }
+    function pinStep(m) {
+      const first = !m.has_pin;
+      el.innerHTML = `<div class="w">${head}<div class="who">${esc(m.nickname)}</div>
+        <p>${first ? 'Lần đầu vào: đặt mã riêng 4–6 số. Đừng dùng mã ATM hay mật khẩu khác. Quên mã thì nhờ admin đặt lại.' : 'Nhập mã riêng của bạn.'}</p>
+        <input class="pin" id="gp1" type="password" inputmode="numeric" autocomplete="${first ? 'new-password' : 'current-password'}" maxlength="6" aria-label="${first ? 'Mã mới' : 'Mã'}" placeholder="••••">
+        ${first ? '<input class="pin" id="gp2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" aria-label="Nhập lại mã" placeholder="nhập lại">' : ''}
+        <div class="er" id="ge"></div>
+        <button class="go" id="gg" type="button">${first ? 'Đặt mã và vào' : 'Vào'}</button>
+        <button class="bk" id="gb" type="button">‹ Không phải tôi, chọn tên khác</button></div>`;
+      const p1 = el.querySelector('#gp1'), p2 = el.querySelector('#gp2'), er = el.querySelector('#ge'), go = el.querySelector('#gg');
+      p1.focus();
+      [p1, p2].forEach((x) => x && (x.oninput = () => { x.value = x.value.replace(/\D/g, ''); er.textContent = ''; }));
+      el.querySelector('#gb').onclick = () => names();
+      const run = async () => {
+        const a = p1.value;
+        if (!/^\d{4,6}$/.test(a)) { er.textContent = 'Mã phải gồm 4 đến 6 chữ số'; return; }
+        if (first && a !== p2.value) { er.textContent = 'Hai lần nhập không khớp'; return; }
+        go.disabled = true; go.textContent = 'Đang kiểm tra…';
+        try { saveSession(await root.PB.post({ action: first ? 'set_pin' : 'login', nickname: m.nickname, pin: a, token: '' })); finish(); }
+        catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = first ? 'Đặt mã và vào' : 'Vào'; if (/đã có mã/.test(er.textContent)) m.has_pin = true; }
+      };
+      go.onclick = run;
+      el.querySelectorAll('.pin').forEach((x) => { x.onkeydown = (e) => { if (e.key === 'Enter') run(); }; });
+    }
+    names('Đang tải danh sách…');
+    root.PB.post({ action: 'members_public', token: '' })
+      .then((r) => { list = r.members || []; names(list.length ? '' : 'Chưa có thành viên nào. Nhờ admin CLB thêm tên trước.'); })
+      .catch((e) => names('Chưa tải được danh sách: ' + (e.message || e) + '. Kiểm tra mạng rồi tải lại trang.'));
+  }
+
   /* ---------- tải / gửi ---------- */
   let inflight = null;
   async function fetchAll() {
-    const r = await fetch(API + '?action=all&t=' + Date.now(), { cache: 'no-store' });
+    const s = session();
+    const r = await fetch(API + '?action=all&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' });
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Không đọc được dữ liệu');
-    ls.set(CACHE, JSON.stringify(j));
+    if (!j.ok) { const e = new Error(String(j.error || 'Không đọc được dữ liệu').replace(/^AUTH:\s*/, '')); e.auth = /^AUTH/.test(j.error || ''); throw e; }
     return j;
   }
-  /* onData(model, {stale}) gọi tối đa 2 lần: bản lưu trên máy (nếu có), rồi bản mới. */
+  /* onData(model, {stale}) gọi tối đa 2 lần: bản lưu trên máy (nếu có), rồi bản mới. Chưa đăng nhập thì hiện màn chọn tên trước. */
   function load(onData, onError) {
+    if (!session()) { ls.set(CACHE, null); gate(() => load(onData, onError)); return Promise.resolve(); }
     let cached = null;
     try { cached = JSON.parse(ls.get(CACHE)); } catch (e) {}
     if (cached && cached.ok) { try { const m = build(cached); try { navMode(m); } catch (e) {} onData(m, { stale: true }); } catch (e) { console.error(e); } }
-    inflight = inflight || fetchAll().finally(() => { inflight = null; });
-    return inflight.then((j) => { const m = build(j); try { navMode(m); } catch (e) {} onData(m, { stale: false }); }).catch((e) => { if (onError) onError(e, !!cached); });
+    inflight = inflight || Promise.resolve().then(() => root.PB.fetchAll()).then((j) => { ls.set(CACHE, JSON.stringify(j)); return j; }).finally(() => { inflight = null; });
+    return inflight.then((j) => { const m = build(j); try { navMode(m); } catch (e) {} onData(m, { stale: false }); })
+      .catch((e) => {
+        if (e && e.auth) { ls.set(SKEY, null); ls.set(CACHE, null); gate(() => load(onData, onError)); return; }
+        if (onError) onError(e, !!cached);
+      });
   }
   async function post(body) {
+    body = Object.assign({}, body);
+    if (body.token === undefined) { const s = session(); if (s) body.token = s.token; }
+    if (!body.token) delete body.token;
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Lỗi không rõ');
+    if (!j.ok) {
+      const auth = /^AUTH/.test(j.error || '');
+      if (auth) { ls.set(SKEY, null); gate(() => location.reload()); }
+      const e = new Error(String(j.error || 'Lỗi không rõ').replace(/^AUTH:\s*/, '')); e.auth = auth; throw e;
+    }
     return j;
   }
 
-  const me = () => ls.get('pb_me') || '';
-  const setMe = (n) => ls.set('pb_me', n);
+  const me = () => { const s = session(); return s ? s.nick : ''; };
+  const setMe = () => {};
 
-  root.PB = { API, ls, navMode, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

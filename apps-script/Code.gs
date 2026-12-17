@@ -25,7 +25,7 @@ const COLS = {
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'all';
   try {
-    if (action === 'all') return json_(readAll_());
+    if (action === 'all') { verifyToken_(e.parameter.token); return json_(readAll_()); }
     return json_({ ok: false, error: 'Không có thao tác ' + action });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -40,13 +40,19 @@ function doPost(e) {
   try {
     let out;
     switch (body.action) {
-      case 'going': out = going_(body); break;
-      case 'save_matches': requirePin_(body); out = saveMatches_(body); break;
+      case 'members_public': out = membersPublic_(); break;
+      case 'set_pin': out = setPin_(body); break;
+      case 'login': out = login_(body); break;
+      case 'claim_admin': out = claimAdmin_(body); break;
+      case 'reset_pin': requirePin_(body); out = resetPin_(body); break;
+      case 'set_admin': requirePin_(body); out = setAdmin_(body); break;
+      case 'going': out = going_(body, verifyToken_(body.token)); break;
+      case 'save_matches': out = saveMatches_(body, requirePin_(body)); break;
       case 'close_session': requirePin_(body); out = closeSession_(body.session_id); break;
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;
       case 'upsert_member': requirePin_(body); out = upsertMember_(body); break;
-      case 'members_private': requirePin_(body); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender })) }; break;
+      case 'members_private': requirePin_(body); { const au = authMap_(); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash), is_admin: !!(au[m.nickname] && au[m.nickname].admin) })) }; } break;
       case 'save_pool': requirePin_(body); out = savePool_(body); break;
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
@@ -64,10 +70,17 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/* Quyền admin: người đăng nhập có cờ admin, hoặc mã quản trị gốc ADMIN_PIN (dùng khi khôi phục). Trả về người thao tác. */
 function requirePin_(body) {
+  if (body.token) {
+    const u = verifyToken_(body.token);
+    if (u.admin) return u;
+    if (!body.pin) throw new Error('Chỉ admin mới làm được việc này');
+  }
   const pin = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN');
   if (!pin) throw new Error('Chưa đặt ADMIN_PIN trong thuộc tính tập lệnh');
-  if (String(body.pin || '') !== String(pin)) throw new Error('Sai mã PIN admin');
+  if (String(body.pin || '') !== String(pin)) throw new Error('Sai mã quản trị');
+  return { nick: 'admin', admin: true, master: true };
 }
 
 /* ---------- đọc sheet ---------- */
@@ -158,8 +171,9 @@ function ensureSession_(sid, patch) {
   return s;
 }
 
-function going_(b) {
+function going_(b, u) {
   const sid = String(b.session_id || ''), nick = String(b.nickname || '').trim();
+  if (nick !== u.nick && !u.admin) throw new Error('Chỉ được đăng ký cho chính mình');
   const names = rows_('members').map((m) => m.nickname);
   if (!names.includes(nick)) throw new Error('Tên chưa có trong danh sách thành viên');
   const s = ensureSession_(sid);
@@ -182,7 +196,7 @@ function validScore_(a, b) {
   return w === 11 ? l <= 9 : w - l === 2;
 }
 
-function saveMatches_(b) {
+function saveMatches_(b, u) {
   const sess = b.session || {};
   const sid = String(sess.session_id || '');
   const cur = rows_('sessions').find((s) => s.session_id === sid);
@@ -191,6 +205,7 @@ function saveMatches_(b) {
   ensureSession_(sid, { phase: sess.phase || phaseFor_(sid), courts: sess.courts || '' });
 
   const names = rows_('members').map((m) => m.nickname);
+  const prev = {}; rows_('matches').filter((m) => m.session_id === sid).forEach((m) => { prev[m.match_id] = m; });
   const incoming = (b.matches || []).map((m, k) => {
     const four = [m.a1, m.a2, m.b1, m.b2].map((x) => String(x || '').trim());
     if (four.some((x) => !names.includes(x))) throw new Error('Trận ' + (k + 1) + ': có tên chưa có trong danh sách thành viên');
@@ -198,8 +213,11 @@ function saveMatches_(b) {
     const scored = m.score_a !== '' && m.score_a !== null && m.score_a !== undefined;
     if (scored && !validScore_(m.score_a, m.score_b)) throw new Error('Trận ' + (k + 1) + ': tỷ số sai luật');
     const id = m.match_id || (sid + '-R' + String(m.round_no || 0).padStart(2, '0') + 'C' + (m.court_no || 0) + '-' + (k + 1));
+    const sa = scored ? Number(m.score_a) : '', sb = scored ? Number(m.score_b) : '';
+    /* trận không đổi gì thì giữ người nhập và giờ nhập cũ: biết ai đã nhập trận nào */
+    const old = prev[id], same = old && [old.a1, old.a2, old.b1, old.b2].join('|') === four.join('|') && String(old.score_a) === String(sa) && String(old.score_b) === String(sb);
     return ["'" + id, "'" + sid, m.round_no || '', m.court_no || '', four[0], four[1], four[2], four[3],
-      scored ? Number(m.score_a) : '', scored ? Number(m.score_b) : '', m.status || (scored ? 'played' : 'planned'), 'admin', now_()];
+      sa, sb, m.status || (scored ? 'played' : 'planned'), same ? old.entered_by : (u && u.nick) || 'admin', same && old.updated_at ? new Date(old.updated_at) : now_()];
   });
 
   const sh = sheet_('matches');
@@ -225,6 +243,7 @@ function closeSession_(sid) {
   const sessions = rows_('sessions');
   const s = sessions.find((x) => x.session_id === sid);
   if (!s) throw new Error('Không có buổi ' + sid);
+  if (s.phase !== 'official') throw new Error('Buổi ghi thử không cần chốt. Đủ điều kiện thì hoàn thành giai đoạn ghi thử');
   const matches = rows_('matches', ['check', 'winner']).filter((m) => m.session_id === sid && m.status === 'played');
   const bad = matches.filter((m) => m.check !== 'OK');
   if (bad.length) throw new Error('Còn ' + bad.length + ' trận chưa hợp lệ. Sửa xong rồi chốt');
@@ -432,4 +451,113 @@ function closeTrial_(b) {
   setConfig_('trial_closed_at', "'" + Utilities.formatDate(stamp, TZ, "yyyy-MM-dd HH:mm"));
   sessions.filter((s) => trialSids.includes(s.session_id) && s.status !== 'closed').forEach((s) => ensureSession_(s.session_id, { status: 'closed', closed_at: stamp }));
   return out;
+}
+
+/* ---------- đăng nhập từng thành viên: mã riêng 4–6 số, chỉ lưu bản băm ---------- */
+const AUTH_COLS = ['nickname', 'pin_hash', 'salt', 'is_admin', 'pin_set_at', 'last_login'];
+function authSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('auth');
+  if (!sh) { sh = ss.insertSheet('auth'); sh.getRange(1, 1, 1, AUTH_COLS.length).setValues([AUTH_COLS]); sh.setFrozenRows(1); }
+  return sh;
+}
+function authMap_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('auth');
+  if (hit) return JSON.parse(hit);
+  const sh = authSheet_(), last = sh.getLastRow(), out = {};
+  if (last >= 2) sh.getRange(2, 1, last - 1, AUTH_COLS.length).getValues().forEach((r, i) => {
+    const n = String(r[0] || '').trim(); if (!n) return;
+    out[n] = { row: i + 2, pin_hash: String(r[1] || ''), salt: String(r[2] || ''), admin: r[3] === true || String(r[3]).toUpperCase() === 'TRUE', ver: String(r[4] || '') };
+  });
+  cache.put('auth', JSON.stringify(out), 300);
+  return out;
+}
+function authWrite_(nick, patch) {
+  const sh = authSheet_(), map = authMap_(), cur = map[nick];
+  const row = cur ? cur.row : Math.max(sh.getLastRow(), 1) + 1;
+  const old = cur ? sh.getRange(row, 1, 1, AUTH_COLS.length).getValues()[0] : [nick, '', '', false, '', ''];
+  const v = AUTH_COLS.map((c, i) => (patch[c] !== undefined ? patch[c] : old[i]));
+  v[0] = nick; v[4] = "'" + String(v[4]).replace(/^'/, '');
+  sh.getRange(row, 1, 1, AUTH_COLS.length).setValues([v]);
+  CacheService.getScriptCache().remove('auth');
+}
+function hashPin_(pin, salt) {
+  let h = salt + '|' + pin;
+  for (let i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h, Utilities.Charset.UTF_8));
+  return h;
+}
+function secret_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty('TOKEN_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('TOKEN_SECRET', s); }
+  return s;
+}
+function sign_(payload) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, secret_())).replace(/=+$/, ''); }
+function makeToken_(nick, ver) {
+  const exp = Date.now() + 30 * 864e5, payload = [encodeURIComponent(nick), exp, ver].join('.');
+  return { token: payload + '.' + sign_(payload), exp };
+}
+function verifyToken_(tok) {
+  const parts = String(tok || '').split('.');
+  if (parts.length !== 4) throw new Error('AUTH: Cần đăng nhập');
+  const payload = parts.slice(0, 3).join('.');
+  if (sign_(payload) !== parts[3]) throw new Error('AUTH: Phiên đăng nhập không hợp lệ');
+  if (+parts[1] < Date.now()) throw new Error('AUTH: Hết hạn đăng nhập, mời đăng nhập lại');
+  const nick = decodeURIComponent(parts[0]), a = authMap_()[nick];
+  if (!a || !a.pin_hash || a.ver !== parts[2]) throw new Error('AUTH: Mã đã được đặt lại, mời đăng nhập lại');
+  return { nick, admin: a.admin };
+}
+function activeMember_(nick) {
+  const m = rows_('members').find((x) => x.nickname === nick && x.active !== false);
+  if (!m) throw new Error('Không có thành viên ' + nick);
+  return m;
+}
+function membersPublic_() {
+  const au = authMap_();
+  return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })) };
+}
+function checkPinFormat_(pin) { if (!/^\d{4,6}$/.test(String(pin || ''))) throw new Error('Mã phải gồm 4 đến 6 chữ số'); }
+function setPin_(b) {
+  const nick = String(b.nickname || '').trim();
+  activeMember_(nick); checkPinFormat_(b.pin);
+  const cur = authMap_()[nick];
+  if (cur && cur.pin_hash) throw new Error('Tên này đã có mã. Quên mã thì nhờ admin đặt lại');
+  const salt = Utilities.getUuid(), ver = String(Date.now());
+  authWrite_(nick, { pin_hash: hashPin_(String(b.pin), salt), salt, pin_set_at: ver, last_login: now_() });
+  const t = makeToken_(nick, ver);
+  return { ok: true, nickname: nick, is_admin: !!(cur && cur.admin), token: t.token, exp: t.exp };
+}
+function login_(b) {
+  const nick = String(b.nickname || '').trim(), cache = CacheService.getScriptCache(), key = 'fail_' + nick;
+  const fails = +(cache.get(key) || 0);
+  if (fails >= 5) throw new Error('Sai mã quá 5 lần. Thử lại sau 10 phút');
+  const a = authMap_()[nick];
+  if (!a || !a.pin_hash) throw new Error('Tên này chưa có mã. Đặt mã mới để vào');
+  if (hashPin_(String(b.pin || ''), a.salt) !== a.pin_hash) {
+    cache.put(key, String(fails + 1), 600);
+    throw new Error('Sai mã' + (fails + 1 >= 3 ? ` (còn ${5 - fails - 1} lần thử)` : ''));
+  }
+  cache.remove(key);
+  authWrite_(nick, { last_login: now_() });
+  const t = makeToken_(nick, a.ver);
+  return { ok: true, nickname: nick, is_admin: a.admin, token: t.token, exp: t.exp };
+}
+function claimAdmin_(b) {
+  const u = verifyToken_(b.token);
+  const pin = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN');
+  if (!pin || String(b.admin_pin || '') !== String(pin)) throw new Error('Sai mã quản trị');
+  authWrite_(u.nick, { is_admin: true });
+  return { ok: true, nickname: u.nick, is_admin: true };
+}
+function resetPin_(b) {
+  const nick = String(b.nickname || '').trim();
+  activeMember_(nick);
+  authWrite_(nick, { pin_hash: '', salt: '', pin_set_at: String(Date.now()) });
+  return { ok: true, reset: nick };
+}
+function setAdmin_(b) {
+  const nick = String(b.nickname || '').trim();
+  activeMember_(nick);
+  authWrite_(nick, { is_admin: !!b.is_admin });
+  return { ok: true, nickname: nick, is_admin: !!b.is_admin };
 }
