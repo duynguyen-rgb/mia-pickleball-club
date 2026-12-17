@@ -17,7 +17,8 @@ const COLS = {
   sessions: ['session_id', 'date', 'start_time', 'end_time', 'phase', 'courts', 'status', 'closed_at', 'note'],
   attendance: ['session_id', 'nickname', 'status', 'source', 'updated_at'],
   matches: ['match_id', 'session_id', 'round_no', 'court_no', 'a1', 'a2', 'b1', 'b2', 'score_a', 'score_b', 'status', 'entered_by', 'updated_at'],
-  ratings: ['session_id', 'nickname', 'phase', 'rating_before', 'rating_after', 'delta', 'games_total', 'wins_total', 'partners_total', 'season', 'season_rating', 'computed_at']
+  ratings: ['session_id', 'nickname', 'phase', 'rating_before', 'rating_after', 'delta', 'games_total', 'wins_total', 'partners_total', 'season', 'season_rating', 'computed_at'],
+  pool: ['pool_id', 'a1', 'a2', 'b1', 'b2', 'created_at', 'note']
 };
 
 /* ---------- vào / ra ---------- */
@@ -44,6 +45,9 @@ function doPost(e) {
       case 'close_session': requirePin_(body); out = closeSession_(body.session_id); break;
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;
+      case 'upsert_member': requirePin_(body); out = upsertMember_(body); break;
+      case 'save_pool': requirePin_(body); out = savePool_(body); break;
+      case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
     }
     CacheService.getScriptCache().remove('all');
@@ -119,7 +123,8 @@ function readAll_() {
     sessions: rows_('sessions'),
     attendance: rows_('attendance'),
     matches: rows_('matches', ['check', 'winner']),
-    ratings: rows_('ratings')
+    ratings: rows_('ratings'),
+    pool: SpreadsheetApp.getActive().getSheetByName('pool') ? rows_('pool') : []
   };
   const text = JSON.stringify(data);
   if (text.length < 95000) cache.put('all', text, 60);
@@ -181,6 +186,7 @@ function saveMatches_(b) {
   const sid = String(sess.session_id || '');
   const cur = rows_('sessions').find((s) => s.session_id === sid);
   if (cur && cur.status === 'closed') throw new Error('Buổi đã chốt. Mở lại trước khi sửa');
+  if ((sess.phase || phaseFor_(sid)) === 'trial' && config_().trial_closed_at) throw new Error('Ghi thử đã chốt. Không sửa trận ghi thử được nữa');
   ensureSession_(sid, { phase: sess.phase || phaseFor_(sid), courts: sess.courts || '' });
 
   const names = rows_('members').map((m) => m.nickname);
@@ -279,6 +285,7 @@ function reopenSession_(sid) {
   if (!s) throw new Error('Không có buổi ' + sid);
   const later = sessions.filter((x) => x.status === 'closed' && x.session_id > sid && x.phase === s.phase);
   if (later.length) throw new Error('Chỉ mở lại được buổi chốt gần nhất');
+  if (s.phase === 'trial' && config_().trial_closed_at) throw new Error('Ghi thử đã chốt. Không mở lại buổi ghi thử được nữa');
   if (s.phase === 'official') {
     const sh = sheet_('ratings');
     const keep = rows_('ratings').filter((r) => r.session_id !== sid)
@@ -289,4 +296,136 @@ function reopenSession_(sid) {
   }
   ensureSession_(sid, { status: 'open', closed_at: '' });
   return { ok: true };
+}
+
+/* ---------- thành viên ---------- */
+function upsertMember_(b) {
+  const nick = String(b.nickname || '').trim();
+  if (!nick || nick.length > 30) throw new Error('Tên phải có từ 1 đến 30 ký tự');
+  if (!['A', 'B', 'C'].includes(b.tier)) throw new Error('Bậc phải là A, B hoặc C');
+  const sh = sheet_('members');
+  const last = Math.max(sh.getLastRow(), 1);
+  const vals = last >= 2 ? sh.getRange(2, 1, last - 1, COLS.members.length).getValues() : [];
+  let idx = vals.findIndex((r) => String(r[1]).trim() === nick);
+  const active = b.active === undefined ? true : !!b.active;
+  if (idx >= 0) {
+    const r = vals[idx];
+    r[3] = b.tier; r[6] = active;
+    if (b.full_name !== undefined) r[2] = String(b.full_name || '');
+    sh.getRange(idx + 2, 1, 1, r.length).setValues([r]);
+    return { ok: true, updated: nick };
+  }
+  if (b.only_update) throw new Error('Không có thành viên ' + nick);
+  const used = vals.map((r) => String(r[0])).filter((x) => /^M\d+$/.test(x)).map((x) => +x.slice(1));
+  const id = 'M' + String((used.length ? Math.max.apply(null, used) : 0) + 1).padStart(3, '0');
+  let row = vals.findIndex((r) => !String(r[1]).trim() && !String(r[0]).trim());
+  row = row >= 0 ? row + 2 : last + 1;
+  sh.getRange(row, 1, 1, COLS.members.length).setValues([[id, nick, String(b.full_name || ''), b.tier, '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), active, '']]);
+  return { ok: true, added: nick, member_id: id };
+}
+
+/* ---------- ngân hàng trận ghép sẵn (ghi thử) ---------- */
+function poolSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('pool');
+  if (!sh) { sh = ss.insertSheet('pool'); sh.getRange(1, 1, 1, COLS.pool.length).setValues([COLS.pool]); sh.setFrozenRows(1); }
+  return sh;
+}
+function savePool_(b) {
+  if (config_().trial_closed_at) throw new Error('Ghi thử đã chốt');
+  const names = rows_('members').filter((m) => m.active !== false).map((m) => m.nickname);
+  const items = (b.pool || []).map((x, k) => {
+    const four = [x.a1, x.a2, x.b1, x.b2].map((v) => String(v || '').trim());
+    if (four.some((v) => !names.includes(v))) throw new Error('Trận ghép sẵn ' + (k + 1) + ': có tên không còn trong danh sách thành viên');
+    if (new Set(four).size < 4) throw new Error('Trận ghép sẵn ' + (k + 1) + ': một người bị xếp 2 lần');
+    if (!/^[A-Za-z0-9-]{1,30}$/.test(String(x.pool_id || ''))) throw new Error('Mã trận ghép sẵn không hợp lệ');
+    return ["'" + x.pool_id, four[0], four[1], four[2], four[3], now_(), String(x.note || '')];
+  });
+  const sh = poolSheet_(), last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, COLS.pool.length).clearContent();
+  if (items.length) sh.getRange(2, 1, items.length, COLS.pool.length).setValues(items);
+  return { ok: true, saved: items.length };
+}
+
+/* ---------- chốt ghi thử: giải điểm khởi đầu + hệ số C (đặc tả mục 4) ---------- */
+function setConfig_(key, val) {
+  const sh = sheet_('config'), last = sh.getLastRow();
+  const keys = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map((r) => String(r[0])) : [];
+  const i = keys.indexOf(key);
+  if (i >= 0) sh.getRange(i + 2, 2).setValue(val);
+  else sh.getRange(last + 1, 1, 1, 2).setValues([[key, val]]);
+}
+function calibrate_(matches, prior, cMin, cMax, prior_w) {
+  const R = Object.assign({}, prior);
+  let C = 0.5, rounds = 0;
+  for (let outer = 0; outer < 8; outer++) {
+    for (let it = 0; it < 400; it++) {
+      const g = {};
+      Object.keys(R).forEach((p) => { g[p] = 0; });
+      matches.forEach((m) => {
+        const ra = (R[m.A[0]] + R[m.A[1]]) / 2, rb = (R[m.B[0]] + R[m.B[1]]) / 2, d = core_(ra, rb, m.sa, m.sb, C);
+        m.A.forEach((p) => { g[p] += d; }); m.B.forEach((p) => { g[p] -= d; });
+      });
+      let mx = 0;
+      Object.keys(R).forEach((p) => { const step = 4 * (g[p] - prior_w * (R[p] - prior[p])); R[p] += step; mx = Math.max(mx, Math.abs(step)); });
+      rounds++;
+      if (mx < 1e-4) break;
+    }
+    let num = 0, den = 0;
+    matches.forEach((m) => {
+      const e = E_((R[m.A[0]] + R[m.A[1]]) / 2, (R[m.B[0]] + R[m.B[1]]) / 2), sp = m.sa / (m.sa + m.sb);
+      num += (sp - 0.5) * (e - 0.5); den += (e - 0.5) * (e - 0.5);
+    });
+    C = den > 0 ? Math.min(cMax, Math.max(cMin, num / den)) : 0.5;
+  }
+  return { R, C, rounds };
+}
+function closeTrial_(b) {
+  const cfg = config_();
+  if (cfg.trial_closed_at && !b.dry_run) throw new Error('Ghi thử đã chốt lúc ' + cfg.trial_closed_at);
+  if (rows_('ratings').some((r) => r.phase === 'official')) throw new Error('Đã có điểm chơi thật. Không chốt lại ghi thử được');
+  const members = rows_('members').filter((m) => m.active !== false && m.nickname);
+  const TIER = { A: +cfg.tier_a_start || 1100, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900 };
+  const prior = {}; members.forEach((m) => { prior[m.nickname] = TIER[m.tier] || 1000; });
+  const sessions = rows_('sessions');
+  const trialSids = sessions.filter((s) => (s.phase || phaseFor_(s.session_id)) === 'trial').map((s) => s.session_id);
+  const ms = rows_('matches', ['check', 'winner']).filter((m) => trialSids.includes(m.session_id) && m.status === 'played' && m.check === 'OK')
+    .map((m) => ({ sid: m.session_id, A: [m.a1, m.a2], B: [m.b1, m.b2], sa: +m.score_a, sb: +m.score_b }));
+  ms.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (prior[p] === undefined) prior[p] = 1000; }));
+  const n = Object.keys(prior).length;
+  const target = Math.max(+cfg.trial_target_matches || 50, 2 * members.length);
+  const minM = +cfg.trial_min_matches_member || 8, minP = +cfg.trial_min_partners || 4, share = +cfg.trial_member_share || 0.8;
+  const G = {}, W = {}, PT = {};
+  ms.forEach((m) => {
+    [[m.A, m.sa > m.sb], [m.B, m.sb > m.sa]].forEach(([t, win]) => t.forEach((p, i) => {
+      G[p] = (G[p] || 0) + 1; if (win) W[p] = (W[p] || 0) + 1; (PT[p] = PT[p] || {})[t[1 - i]] = 1;
+    }));
+  });
+  const okCount = members.filter((m) => (G[m.nickname] || 0) >= minM && Object.keys(PT[m.nickname] || {}).length >= minP).length;
+  const need = Math.ceil(share * members.length);
+  const problems = [];
+  if (ms.length < target) problems.push('Mới có ' + ms.length + '/' + target + ' trận hợp lệ');
+  if (okCount < need) problems.push('Mới có ' + okCount + '/' + need + ' người đủ ' + minM + ' trận và ' + minP + ' đồng đội');
+  if (!ms.length) throw new Error('Chưa có trận ghi thử hợp lệ nào');
+  const res = calibrate_(ms, prior, +cfg.c_min || 0.2, +cfg.c_max || 1.0, +cfg.prior_weight || 0.05);
+  const atBound = res.C <= (+cfg.c_min || 0.2) + 1e-9 || res.C >= (+cfg.c_max || 1.0) - 1e-9;
+  const players = Object.keys(prior).map((p) => ({ nickname: p, prior: prior[p], start: res.R[p], games: G[p] || 0, wins: W[p] || 0, partners: Object.keys(PT[p] || {}).length }))
+    .sort((a, b) => b.start - a.start);
+  const out = { ok: true, dry_run: !!b.dry_run, matches: ms.length, target, ok_members: okCount, need_members: need, C: res.C, c_at_bound: atBound, problems, players };
+  if (b.dry_run) return out;
+  if (problems.length && !b.force) throw new Error('Chưa đủ điều kiện: ' + problems.join('; '));
+  const lastSid = ms.map((m) => m.sid).sort().pop();
+  const stamp = now_();
+  const sh = sheet_('ratings');
+  const keep = rows_('ratings').filter((r) => r.phase !== 'trial')
+    .map((r) => COLS.ratings.map((c, i) => (i === 0 || c === 'season' ? "'" + r[c] : (c === 'computed_at' && r[c] ? new Date(r[c]) : r[c]))));
+  const fresh = players.map((p) => ["'" + lastSid, p.nickname, 'trial', p.prior, p.start, p.start - p.prior, p.games, p.wins, p.partners, '', '', stamp]);
+  const all = fresh.concat(keep);
+  const last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, COLS.ratings.length).clearContent();
+  if (all.length) sh.getRange(2, 1, all.length, COLS.ratings.length).setValues(all);
+  setConfig_('c_coef', res.C);
+  setConfig_('trial_closed_at', "'" + Utilities.formatDate(stamp, TZ, "yyyy-MM-dd HH:mm"));
+  sessions.filter((s) => trialSids.includes(s.session_id) && s.status !== 'closed').forEach((s) => ensureSession_(s.session_id, { status: 'closed', closed_at: stamp }));
+  return out;
 }

@@ -69,7 +69,7 @@
       C: num('c_coef', NaN), kStd: num('k_std', 12), kNew: num('k_new', 24), nNew: num('n_new', 10),
       tier: { A: num('tier_a_start', 1100), B: num('tier_b_start', 1000), C: num('tier_c_start', 900) },
       trialTarget: num('trial_target_matches', 50), trialMinMatches: num('trial_min_matches_member', 8),
-      trialMinPartners: num('trial_min_partners', 4), seasonMin: num('season_min_matches', 60),
+      trialMinPartners: num('trial_min_partners', 4), trialShare: num('trial_member_share', 0.8), trialClosedAt: String(cfg.trial_closed_at || ''), seasonMin: num('season_min_matches', 60),
       virtual: num('season_virtual_matches', 2), near: num('near_level_gap', 30), awayDays: num('away_days', 30),
       officialStart: /^\d{4}-\d{2}-\d{2}$/.test(cfg.official_start || '') ? cfg.official_start : '2027-01-04',
       season1End: /^\d{4}-\d{2}-\d{2}$/.test(cfg.season1_end || '') ? cfg.season1_end : '2027-03-31',
@@ -158,10 +158,14 @@
         mine.forEach((p, i) => {
           const s = S(p), partner = mine[1 - i];
           s.games++; if (win) s.wins++; s.partners.add(partner); s.last = m.sid;
-          if (ph === 'trial') { s.trialGames++; s.trialPartners.add(partner); }
           s.log.push({ sid: m.sid, round: m.round, phase: ph, partner, opp, my, their, win, d: ch ? ch[p] : null, m });
         });
       });
+    });
+
+    /* ghi thử: đếm mọi trận hợp lệ của buổi ghi thử, kể cả buổi chưa chốt */
+    matches.filter((m) => m.played && sessions[m.sid].phase === 'trial').forEach((m) => {
+      [m.A, m.B].forEach((t) => t.forEach((p, i) => { const s = S(p); s.trialGames++; s.trialPartners.add(t[1 - i]); }));
     });
 
     /* trình độ */
@@ -233,13 +237,20 @@
     };
 
     /* ghi thử */
-    const trialSids = Object.values(sessions).filter((s) => s.phase === 'trial' && s.status === 'closed').map((s) => s.sid);
-    const trialMatches = counted.filter((m) => sessions[m.sid].phase === 'trial').length;
+    const trialSids = Object.values(sessions).filter((s) => s.phase === 'trial' && s.matches.some((m) => m.played)).map((s) => s.sid);
+    const trialPlayed = matches.filter((m) => m.played && sessions[m.sid].phase === 'trial');
+    const trialTarget = Math.max(P.trialTarget, 2 * names.length);
     const trialMembers = names.map((p) => players[p]).sort((a, b) => b.trialGames - a.trialGames || b.trialPartners - a.trialPartners || a.name.localeCompare(b.name, 'vi'));
     const okMembers = trialMembers.filter((p) => p.trialGames >= P.trialMinMatches && p.trialPartners >= P.trialMinPartners).length;
+    const needMembers = Math.ceil(P.trialShare * names.length);
+    const playedIds = new Set(trialPlayed.map((m) => m.id));
+    const pool = (raw.pool || []).filter((x) => x && x.pool_id).map((x) => ({
+      id: String(x.pool_id), A: [x.a1, x.a2].map((v) => String(v || '').trim()), B: [x.b1, x.b2].map((v) => String(v || '').trim()), note: x.note || ''
+    })).map((x) => ({ ...x, played: playedIds.has(x.id) }));
     const trial = {
-      sessions: trialSids.length, matches: trialMatches, target: P.trialTarget, members: trialMembers, okMembers,
-      done: trialMatches >= P.trialTarget && names.length > 0 && okMembers * 2 > names.length
+      sessions: trialSids.length, matches: trialPlayed.length, target: trialTarget, members: trialMembers, okMembers, needMembers,
+      done: trialPlayed.length >= trialTarget && names.length > 0 && okMembers >= needMembers,
+      closedAt: P.trialClosedAt, pool, played: trialPlayed
     };
 
     /* lịch sử điểm cho biểu đồ hồ sơ */

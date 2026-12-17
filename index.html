@@ -228,9 +228,9 @@ function render() {
   /* giai đoạn ghi thử: chưa công bố điểm */
   if (tab === 'skill' && !M.published) {
     const T = M.trial, pct = Math.min(100, Math.round(T.matches / T.target * 100));
-    $('#podium').innerHTML = notice('Đang ghi thử',
-      `Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}. Trong giai đoạn ghi thử, điểm chưa công bố.`,
-      `<div class="tprog"><div class="tbar"><span style="width:${pct}%"></span></div><small>${T.matches}/${T.target} trận hợp lệ · ${T.okMembers}/${M.names.length} người đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội</small></div>`);
+    $('#podium').innerHTML = notice(T.closedAt ? 'Đã chốt ghi thử' : 'Đang ghi thử',
+      T.closedAt ? `Điểm khởi đầu đã tính xong. Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}.` : `Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}. Trong giai đoạn ghi thử, điểm chưa công bố.`,
+      `<div class="tprog"><div class="tbar"><span style="width:${pct}%"></span></div><small>${T.matches}/${T.target} trận hợp lệ · ${T.okMembers}/${T.needMembers} người cần đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội</small></div>`);
     head.style.display = ''; head.textContent = 'Tiến độ ghi thử từng người';
     $('#list').innerHTML = T.members.map((p, i) => {
       const ok = p.trialGames >= M.P.trialMinMatches && p.trialPartners >= M.P.trialMinPartners;
