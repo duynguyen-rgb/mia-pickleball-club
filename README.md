@@ -22,7 +22,7 @@ assets/js/pb-auth.js   Đăng nhập, trang chọn tên + xin vào CLB, Thông t
 assets/logo-chu.svg
 
 apps-script/Code.gs    Cổng đọc/ghi Google Sheet (dán vào Apps Script của Sheet). Mục lục ở đầu file.
-tests/server/          Bài thử Apps Script chạy trong Node với Sheet giả
+tests/                 Bài thử: server/ (Apps Script, Sheet giả), web/ (code dùng chung của trang); chạy bằng tests/run.sh
 tools/stamp.py         Đóng dấu phiên bản trước mỗi lần đẩy
 version.txt, CNAME
 ```
@@ -50,5 +50,7 @@ Tab của Sheet: `members`, `sessions`, `attendance`, `matches`, `ratings`, `poo
 
 ## Bài thử
 
-- Máy chủ: `bash tests/server/run.sh` (dữ liệu giả, không cần mạng).
+Chạy tất cả: `bash tests/run.sh` (dữ liệu giả, không cần mạng).
+- `tests/server/`: Apps Script chạy trong Node với Sheet giả. `05-tinh-diem` kiểm thuật toán theo **bộ đáp số mục 7 của đặc tả MIA Rating v1.0** (tỷ số, biến động, chốt ghi thử, chơi thật, sửa trận, điểm mùa) và đối chiếu công thức giữa máy chủ và trang. Sửa luật tính điểm mà bài này lỗi thì dừng lại hỏi CEO.
+- `tests/web/`: code dùng chung của trang (hạn chờ mạng, thử lại khi đọc, không tự gửi lại khi ghi).
 - Giao diện: chạy bằng trình duyệt tự động trên bản demo có dữ liệu giả gồm họ tên thật nên **để ngoài kho** (kho này công khai).

@@ -246,7 +246,7 @@ function going_(b, u) {
 function validScore_(a, b) {
   if (a === '' || b === '' || a === null || b === null) return false;
   a = Number(a); b = Number(b);
-  if (!Number.isInteger(a) || !Number.isInteger(b)) return false;
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
   const w = Math.max(a, b), l = Math.min(a, b);
   if (w < 11) return false;
   return w === 11 ? l <= 9 : w - l === 2;

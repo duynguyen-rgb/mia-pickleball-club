@@ -324,8 +324,8 @@
   }
   async function fetchPhotos() {
     const s = root.PB.session();
-    const r = await fetch(API + '?action=photos&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' });
-    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Không tải được ảnh');
+    const j = await getJSON('photos', s);
+    if (!j.ok) throw new Error(j.error || 'Không tải được ảnh');
     return j.photos || {};
   }
   async function syncPhotos(raw) {
@@ -341,11 +341,36 @@
   }
 
   /* ---------- tải / gửi ---------- */
+  /* Mỗi lần gọi máy chủ có hạn chờ: sóng yếu ở sân thì báo lỗi rõ thay vì quay mãi.
+   * Đọc: chờ tối đa NET.readMs, hỏng mạng thì tự thử lại 1 lần.
+   * Ghi: chờ tối đa NET.writeMs (máy chủ có thể xếp hàng tới 20 giây khi nhiều người cùng ghi), KHÔNG tự thử lại
+   * vì hết giờ chờ chưa chắc máy chủ chưa ghi: thử lại có thể ghi 2 lần. */
+  const NET = { readMs: 15000, writeMs: 30000 };   /* đổi được khi chạy bài thử */
+  const READ_ACTIONS = ['members_public', 'members_private'];
+  async function request(url, opts, ms, write) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, Object.assign({}, opts, ctl ? { signal: ctl.signal } : {}));
+      try { return await r.json(); } catch (e) { throw netError('Máy chủ trả lời lạ (mã ' + r.status + ')', write); }
+    } catch (e) {
+      if (e && e.net) throw e;
+      throw netError(e && e.name === 'AbortError' ? 'Mạng chậm, quá ' + Math.round(ms / 1000) + ' giây chưa có trả lời' : 'Không kết nối được máy chủ', write);
+    } finally { if (timer) clearTimeout(timer); }
+  }
+  function netError(msg, write) {
+    const e = new Error(msg + (write ? '. Có thể máy chủ vẫn đã nhận, kiểm lại trước khi làm lại' : '. Kiểm tra mạng rồi thử lại'));
+    e.net = true; return e;
+  }
+  async function retryOnce(fn) {
+    try { return await fn(); } catch (e) { if (!e || !e.net) throw e; await new Promise((ok) => setTimeout(ok, 800)); return fn(); }
+  }
+  const getJSON = (action, s) => retryOnce(() => request(API + '?action=' + action + '&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' }, NET.readMs, false));
+
   let inflight = null, lastRaw = null;
   async function fetchAll() {
     const s = root.PB.session();
-    const r = await fetch(API + '?action=all&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' });
-    const j = await r.json();
+    const j = await getJSON('all', s);
     if (!j.ok) { const e = new Error(String(j.error || 'Không đọc được dữ liệu').replace(/^AUTH:\s*/, '')); e.auth = /^AUTH/.test(j.error || ''); throw e; }
     return j;
   }
@@ -373,8 +398,9 @@
     body = Object.assign({}, body);
     if (body.token === undefined) { const s = root.PB.session(); if (s) body.token = s.token; }
     if (!body.token) delete body.token;
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-    const j = await r.json();
+    const read = READ_ACTIONS.includes(body.action);
+    const send = () => request(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, read ? NET.readMs : NET.writeMs, !read);
+    const j = await (read ? retryOnce(send) : send());
     if (!j.ok) {
       const auth = /^AUTH/.test(j.error || '');
       if (auth) { root.PB.clearSession(); root.PB.gate(() => location.reload()); }
@@ -386,7 +412,7 @@
   const me = () => { const s = root.PB.session(); return s ? s.nick : ''; };
   const setMe = () => {};
 
-  root.PB = Object.assign(root.PB || {}, { API, CACHE, ls, TIERS, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, navMode,
+  root.PB = Object.assign(root.PB || {}, { API, CACHE, NET, ls, TIERS, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, navMode,
     photoOf, fetchPhotos, fetchAll, load, post, me, setMe, lastRaw: () => lastRaw });
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);
