@@ -218,7 +218,7 @@ const isAdm = () => !!(PB.session() || {}).admin;
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
 let PRIV = null;   // tên đầy đủ + giới tính + trạng thái mã: chỉ admin tải, không lưu trên máy
-const genderOf = (p) => (PRIV && PRIV[p] ? PRIV[p].gender || '' : '');
+const genderOf = (p) => (PRIV && PRIV[p] && PRIV[p].gender) || (M && M.byName[p] && M.byName[p].gender) || '';
 async function loadPrivate() {
   if (!isAdm()) return;
   try { const r = await PB.post({ action: 'members_private' }); PRIV = {}; r.members.forEach((m) => { PRIV[m.nickname] = { full_name: m.full_name || '', gender: m.gender || '', has_pin: !!m.has_pin, is_admin: !!m.is_admin }; }); if (tab === 'members') render(); }
@@ -230,6 +230,8 @@ let SID = '', choices = [], T = null;          // T: trạng thái buổi đang 
 let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null, preview = null;
 
 const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
+/* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
+const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
 const TIERP = { A: 1100, B: 1000, C: 900 };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -353,24 +355,31 @@ function generate(n, pool, keep) {
   const people = (pool || M.names).filter((p) => cnt[p] !== undefined);
   if (people.length < 4) return [];
   const tier = (p) => TIERP[M.byName[p].tier] || 1000;
+  const gapOf = (A, B) => Math.abs(tier(A[0]) + tier(A[1]) - tier(B[0]) - tier(B[1]));
+  const known = (m) => [...m.A, ...m.B].every((p) => M.byName[p]);
+  let unevenN = 0, totalN = 0;
+  M.matches.filter((m) => m.played && M.sessions[m.sid] && M.sessions[m.sid].phase === 'trial').concat(keep || []).filter(known)
+    .forEach((m) => { totalN++; if (gapOf(m.A, m.B) >= UNEVEN_MIN) unevenN++; });
   const stamp = Date.now().toString(36), out = [];
   for (let k = 0; k < n; k++) {
     const order = people.slice().sort((a, b) => cnt[a] - cnt[b] || r() - 0.5);
     const cand = order.slice(0, Math.min(order.length, 8)), lo = cnt[order[0]];
+    const wantUneven = unevenN < UNEVEN_SHARE * (totalN + 1);
     let best = null, bestC = Infinity;
     combos(cand, 4).forEach((q) => {
       const base = q.reduce((t, p) => t + W_CNT * (cnt[p] - lo), 0);
       [[[q[0], q[1]], [q[2], q[3]]], [[q[0], q[2]], [q[1], q[3]]], [[q[0], q[3]], [q[1], q[2]]]].forEach(([A, B]) => {
         let c = base + W_PT * ((pc[pk(...A)] || 0) + (pc[pk(...B)] || 0));
         A.forEach((x) => B.forEach((y) => { c += W_OT * (opp[pk(x, y)] || 0); }));
-        c += W_BAL * Math.abs(tier(A[0]) + tier(A[1]) - tier(B[0]) - tier(B[1])) / 2;
-        if (PRIV && [...A, ...B].every((p) => genderOf(p))) { const f = (t) => t.filter((p) => genderOf(p) === 'Nữ').length; c += 30 * Math.abs(f(A) - f(B)); }
+        c += wantUneven ? W_UNEV * Math.abs(gapOf(A, B) - UNEVEN_GAP) / 2 : W_BAL * gapOf(A, B) / 2;
+        if ([...A, ...B].every((p) => genderOf(p))) { const f = (t) => t.filter((p) => genderOf(p) === 'Nữ').length; c += 30 * Math.abs(f(A) - f(B)); }
         [A, B].forEach((t) => { if (part[t[0]].size < M.P.trialMinPartners && !part[t[0]].has(t[1])) c -= 8; if (part[t[1]].size < M.P.trialMinPartners && !part[t[1]].has(t[0])) c -= 8; });
         c += r() * 1e-3;
         if (c < bestC) { bestC = c; best = [A, B]; }
       });
     });
     const [A, B] = best;
+    totalN++; if (gapOf(A, B) >= UNEVEN_MIN) unevenN++;
     [...A, ...B].forEach((p) => cnt[p]++);
     pc[pk(...A)] = (pc[pk(...A)] || 0) + 1; pc[pk(...B)] = (pc[pk(...B)] || 0) + 1;
     A.forEach((x) => B.forEach((y) => { opp[pk(x, y)] = (opp[pk(x, y)] || 0) + 1; }));
