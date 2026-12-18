@@ -21,7 +21,7 @@ header img{height:16px;width:auto}
 h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transform:uppercase}
 .sub{margin:6px 16px 0;font-size:13px;color:var(--sub)}
 .search{margin:14px 12px 0;position:relative}
-.search input{width:100%;height:48px;border-radius:16px;border:1.5px solid var(--line);background:rgba(10,6,30,.35);padding:0 14px 0 42px;font-size:15px}
+.search input{width:100%;height:48px;border-radius:16px;border:1.5px solid var(--line);background:rgba(10,6,30,.35);padding:0 14px 0 42px;font-size:16px}
 .search input::placeholder{color:var(--sub)}
 .search input:focus{outline:none;border-color:var(--lime)}
 .search svg{position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--sub)}
@@ -130,14 +130,11 @@ function renderList() {
   const pub = M.published, P = M.P, PL = M.players;
   if (!pub && sortF === 'rating') sortF = 'games';
   const list = M.names.filter((n) => (tierF === 'all' || PL[n].tier === tierF) && n.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (sortF === 'rating' ? PL[b].exact - PL[a].exact : sortF === 'games' ? PL[b].games - PL[a].games : 0) || a.localeCompare(b, 'vi'));
+    .sort((a, b) => (sortF === 'rating' ? PL[b].exact - PL[a].exact : sortF === 'games' ? (pub ? PL[b].games - PL[a].games : PL[b].trialGames - PL[a].trialGames) : 0) || a.localeCompare(b, 'vi'));
   const counts = { A: 0, B: 0, C: 0 }; M.names.forEach((n) => counts[PL[n].tier]++);
   const sorts = pub ? [['rating', 'Điểm'], ['games', 'Số trận'], ['name', 'Tên']] : [['games', 'Số trận'], ['name', 'Tên']];
   $('#app').innerHTML = `${header}
     <h1>Thành viên</h1>
-    <p class="sub">${M.names.length} thành viên · Bậc A ${counts.A} · Bậc B ${counts.B} · Bậc C ${counts.C}${pub ? '' : ' · đang ghi thử'}</p>
-    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Tìm theo tên…" value="${esc(q)}" aria-label="Tìm thành viên"></div>
     <div class="filters" role="group" aria-label="Lọc và sắp xếp">
       ${[['all', 'Tất cả'], ['A', 'Bậc A'], ['B', 'Bậc B'], ['C', 'Bậc C']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tierF === k}">${l}</button>`).join('')}
       <span class="sep"></span>
@@ -145,16 +142,15 @@ function renderList() {
     </div>
     <div class="list">${list.length ? list.map((n, i) => {
       const p = PL[n], prov = p.games < P.nNew, rk = rankOf(n);
-      const right = pub ? `<b>${p.rating}</b><small>${prov ? `${p.games}/${P.nNew} trận` : 'Hạng ' + rk}</small>` : `<b>${p.games}</b><small>trận</small>`;
+      const right = pub ? `<b>${p.rating}</b><small>${prov ? `${p.games}/${P.nNew} trận` : 'Hạng ' + rk}</small>` : `<b>${p.trialGames}</b><small>trận ghi thử</small>`;
       return `<button class="mrow${n === me ? ' me' : ''}" type="button" data-n="${esc(n)}" style="--tc:${TC[p.tier]};animation-delay:${i * 0.025}s">
         <span class="av">${avatar(n)}</span>
         <span class="mid"><span class="nm">${esc(n)}<span class="tier">${p.tier}</span>${pub && prov ? '<span class="tag">Tạm tính</span>' : ''}${p.away ? '<span class="tag">Lâu không chơi</span>' : ''}${n === me ? '<span class="tag" style="background:var(--lime);color:var(--ink)">Bạn</span>' : ''}</span>
-          <span class="meta">${[...p.form].map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--lime)' : 'rgba(255,255,255,.22)'}"></span>`).join('')}<small>${p.games ? `${p.games} trận · ${p.wins}T–${p.games - p.wins}B` : 'chưa có trận'}</small></span></span>
+          <span class="meta">${[...p.form].map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--lime)' : 'rgba(255,255,255,.22)'}"></span>`).join('')}<small>${pub ? (p.games ? `${p.games} trận · ${p.wins}T–${p.games - p.wins}B` : 'chưa có trận') : (p.trialGames ? `${p.trialPartners} đồng đội khác nhau` : 'chưa có trận')}</small></span></span>
         <span class="rt">${right}</span>
       </button>`;
-    }).join('') : '<div class="none">Không tìm thấy ai.</div>'}</div>`;
-  const qi = $('#q');
-  qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; renderList(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+    }).join('') : '<div class="none">Không có ai ở bậc này.</div>'}</div>
+    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · Bậc A ${counts.A} · Bậc B ${counts.B} · Bậc C ${counts.C}${pub ? '' : ' · đang ghi thử'}</p>`;
   document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tierF = b.dataset.t; renderList(); }; });
   document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sortF = b.dataset.s; renderList(); }; });
   document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { location.hash = 'tv-' + encodeURIComponent(b.dataset.n); }; });
@@ -197,10 +193,11 @@ function renderProfile(name) {
     <section class="hero" style="--tc:${TC[p.tier]}">
       <span class="av">${avatar(name)}</span>
       <h2>${esc(name)}</h2>
+      ${(M.byName[name] || {}).fullName || (M.byName[name] || {}).gender ? `<div class="line">${esc([(M.byName[name] || {}).fullName, (M.byName[name] || {}).gender].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="line">Bậc ${p.tier} · ${status}${p.away ? ' · Lâu không chơi' : ''}</div>
       ${pub ? `<div class="rating">${p.rating} <small>điểm</small></div>
       <div class="chg" style="color:${dcol(p.changeExact)}">Buổi gần nhất ${fmt(p.changeExact, 0)}</div>` : '<div class="chg" style="color:var(--sub)">Điểm trình độ chưa công bố trong giai đoạn ghi thử</div>'}
-      ${name === me ? '<button class="iam on" type="button" id="iamBtn">✓ Đây là bạn · đăng xuất</button>' : ''}
+      ${name === me ? '<button class="iam on" type="button" id="iamBtn">✓ Đây là bạn · sửa thông tin</button>' : ''}
     </section>
     <div class="grid">
       <div><small>Số trận</small><b>${games}</b></div>
@@ -224,7 +221,7 @@ function renderProfile(name) {
         <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : '<div class="mini"><small>Chưa có trận nào được chốt.</small></div>'}
     </div>`;
   $('#backBtn').onclick = () => { location.hash = ''; };
-  const ib = $('#iamBtn'); if (ib) ib.onclick = () => { if (confirm('Đăng xuất trên máy này?')) PB.logout(); };
+  const ib = $('#iamBtn'); if (ib) ib.onclick = () => PB.openProfile();
 }
 
 let lastRoute = '';

@@ -81,7 +81,7 @@
 
     /* thành viên */
     const members = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active !== false)
-      .map((m) => ({ name: String(m.nickname).trim(), tier: ['A', 'B', 'C'].includes(m.tier) ? m.tier : 'B', photo: m.photo_url || '', joined: m.joined_date || '' }));
+      .map((m) => ({ name: String(m.nickname).trim(), tier: ['A', 'B', 'C'].includes(m.tier) ? m.tier : 'B', photo: photoOf(String(m.nickname).trim(), m.photo_url), fullName: m.full_name || '', gender: m.gender || '', joined: m.joined_date || '' }));
     const byName = Object.fromEntries(members.map((m) => [m.name, m]));
     const names = members.map((m) => m.name);
 
@@ -371,8 +371,34 @@
       .catch((e) => names('Chưa tải được danh sách: ' + (e.message || e) + '. Kiểm tra mạng rồi tải lại trang.'));
   }
 
+  /* ---------- ảnh đại diện: lưu trên máy theo phiên bản, chỉ tải lại khi có ảnh mới ---------- */
+  const PKEY = 'pb_photos';
+  function photoCache() { try { return JSON.parse(ls.get(PKEY)) || {}; } catch (e) { return {}; } }
+  function photoOf(nick, url) {
+    url = String(url || '');
+    if (/^p:/.test(url)) { const c = photoCache()[nick]; return c && c.v === url ? c.data : ''; }
+    return /^https:\/\//.test(url) ? url : '';
+  }
+  async function fetchPhotos() {
+    const s = session();
+    const r = await fetch(API + '?action=photos&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Không tải được ảnh');
+    return j.photos || {};
+  }
+  async function syncPhotos(raw) {
+    const c = photoCache(), want = {};
+    (raw.members || []).forEach((m) => { const u = String(m.photo_url || ''); if (/^p:/.test(u)) want[String(m.nickname).trim()] = u; });
+    const stale = Object.keys(want).some((n) => !c[n] || c[n].v !== want[n]);
+    if (!stale && Object.keys(c).every((n) => want[n])) return;
+    let got = {};
+    if (stale) { try { got = await root.PB.fetchPhotos(); } catch (e) { return; } }
+    const out = {};
+    Object.keys(want).forEach((n) => { const g = got[n] && got[n].v === want[n] ? got[n] : c[n] && c[n].v === want[n] ? c[n] : null; if (g) out[n] = g; });
+    try { ls.set(PKEY, JSON.stringify(out)); } catch (e) {}
+  }
+
   /* ---------- tải / gửi ---------- */
-  let inflight = null;
+  let inflight = null, lastRaw = null;
   async function fetchAll() {
     const s = session();
     const r = await fetch(API + '?action=all&token=' + encodeURIComponent(s ? s.token : '') + '&t=' + Date.now(), { cache: 'no-store' });
@@ -386,7 +412,7 @@
     let cached = null;
     try { cached = JSON.parse(ls.get(CACHE)); } catch (e) {}
     if (cached && cached.ok) { try { const m = build(cached); try { navMode(m); } catch (e) {} onData(m, { stale: true }); } catch (e) { console.error(e); } }
-    inflight = inflight || Promise.resolve().then(() => root.PB.fetchAll()).then((j) => { ls.set(CACHE, JSON.stringify(j)); return j; }).finally(() => { inflight = null; });
+    inflight = inflight || Promise.resolve().then(() => root.PB.fetchAll()).then(async (j) => { await syncPhotos(j); ls.set(CACHE, JSON.stringify(j)); lastRaw = j; return j; }).finally(() => { inflight = null; });
     return inflight.then((j) => { const m = build(j); try { navMode(m); } catch (e) {} onData(m, { stale: false }); })
       .catch((e) => {
         if (e && e.auth) { ls.set(SKEY, null); ls.set(CACHE, null); gate(() => load(onData, onError)); return; }
@@ -413,30 +439,127 @@
   /* ---------- thanh trên cùng: chữ thương hiệu sát trái, người đang đăng nhập ở góc phải ---------- */
   const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function initials(n) { const w = String(n || '').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : String(n || '?').slice(0, 2)).toUpperCase(); }
-  function userMenu() {
-    const s = session(); if (!s) return;
-    if (typeof root.PB.onUserClick === 'function') return root.PB.onUserClick();
-    let m = document.getElementById('pbUMenu');
-    if (m) { m.remove(); return; }
-    m = document.createElement('div'); m.id = 'pbUMenu';
-    m.innerHTML = `<b>${escH(s.nick)}</b><small>${s.admin ? 'Admin CLB' : 'Thành viên'}</small><button type="button">Đăng xuất trên máy này</button>`;
-    document.body.appendChild(m);
-    m.querySelector('button').onclick = () => { if (confirm('Đăng xuất? Lần sau phải chọn tên và nhập mã lại.')) logout(); };
-    setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  function userMenu() { if (session()) openProfile(); }
+  /* Trang "Thông tin của tôi": ảnh đại diện, đổi biệt danh, đổi mã, nhận quyền admin, đăng xuất.
+     Tên đầy đủ, giới tính, bậc chỉ xem (admin sửa). */
+  function cropToDataURL(file) {
+    return new Promise((ok, bad) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+        const k = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - k) / 2, y = (img.naturalHeight - k) / 2;
+        const g = c.getContext('2d'); g.fillStyle = '#1B1446'; g.fillRect(0, 0, S, S); g.drawImage(img, x, y, k, k, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        let q = 0.82, d = c.toDataURL('image/jpeg', q);
+        while (d.length > 44000 && q > 0.3) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+        d.length > 44000 ? bad(new Error('Ảnh quá lớn, chọn ảnh khác')) : ok(d);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('Không đọc được ảnh này, chọn ảnh khác')); };
+      img.src = url;
+    });
   }
+  function openProfile() {
+    const s = session(); if (!s || document.getElementById('pbProf')) return;
+    let raw = lastRaw; if (!raw) { try { raw = JSON.parse(ls.get(CACHE)); } catch (e) {} }
+    const mem = ((raw && raw.members) || []).find((m) => String(m.nickname).trim() === s.nick) || {};
+    const photo = photoOf(s.nick, mem.photo_url);
+    const el = document.createElement('div'); el.id = 'pbProf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Thông tin của tôi');
+    const row = (k, v, extra) => `<div class="pp-pr"><span class="pp-k">${k}</span><span class="pp-v">${v}</span>${extra || ''}</div>`;
+    const chip = (t, on) => `<span class="pp-ch${on ? ' pp-on' : ''}">${t}</span>`;
+    el.innerHTML = `<div class="pp-w">
+      <div class="pp-top"><h2>Thông tin của tôi</h2><button type="button" class="pp-x" id="ppX" aria-label="Đóng">✕</button></div>
+      <div class="pp-hero">
+        <button type="button" class="pp-av" id="ppAv" aria-label="${photo ? 'Đổi hoặc xoá ảnh đại diện' : 'Thêm ảnh đại diện'}">${photo ? `<img src="${escH(photo)}" alt="">` : `<span>${escH(initials(s.nick))}</span>`}<span class="pp-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="3"/></svg></span></button>
+        <input type="file" accept="image/*" id="ppF" hidden>
+        <div class="pp-nm">${escH(s.nick)}</div>
+        ${mem.full_name ? `<div class="pp-fn">${escH(mem.full_name)}</div>` : ''}
+        <div class="pp-chips">${chip('Bậc ' + escH(mem.tier || '—'))}${mem.gender ? chip(escH(mem.gender)) : ''}${s.admin ? chip('Admin CLB', true) : ''}</div>
+        <div class="pp-er" id="ppAE"></div>
+        <div class="pp-avm" id="ppAvm" hidden><button type="button" class="pp-b2" id="ppPick">Chọn ảnh mới</button><button type="button" class="pp-b3" id="ppDel">Xoá ảnh</button></div>
+      </div>
+      <div class="pp-sec">
+        <button type="button" class="pp-pr pp-act" id="ppNe"><span class="pp-k">Biệt danh</span><span class="pp-v">${escH(s.nick)}</span><span class="pp-cv" aria-hidden="true">›</span></button>
+        <div class="pp-box" id="ppNbox" hidden><input class="pp-in" id="ppN" maxlength="20" value="${escH(s.nick)}" aria-label="Biệt danh mới" autocomplete="off">
+          <div class="pp-hint">Tối đa 20 ký tự, không trùng người khác. Lịch sử trận và điểm của bạn đi theo biệt danh mới.</div>
+          <div class="pp-er" id="ppNE"></div><button type="button" class="pp-go" id="ppNs">Lưu biệt danh</button></div>
+        <button type="button" class="pp-pr pp-act" id="ppPe"><span class="pp-k">Mã đăng nhập</span><span class="pp-v">Đổi mã</span><span class="pp-cv" aria-hidden="true">›</span></button>
+        <div class="pp-box" id="ppPbox" hidden>
+          <input class="pp-in pp-pin" id="ppP0" type="password" inputmode="numeric" maxlength="6" placeholder="Mã đang dùng" autocomplete="current-password" aria-label="Mã đang dùng">
+          <input class="pp-in pp-pin" id="ppP1" type="password" inputmode="numeric" maxlength="6" placeholder="Mã mới 4–6 số" autocomplete="new-password" aria-label="Mã mới">
+          <input class="pp-in pp-pin" id="ppP2" type="password" inputmode="numeric" maxlength="6" placeholder="Nhập lại mã mới" autocomplete="new-password" aria-label="Nhập lại mã mới">
+          <div class="pp-er" id="ppPE"></div><button type="button" class="pp-go" id="ppPs">Đổi mã</button></div>
+        ${s.admin ? '' : `<button type="button" class="pp-pr pp-act" id="ppAe"><span class="pp-k">Quyền admin</span><span class="pp-v">Nhập mã quản trị</span><span class="pp-cv" aria-hidden="true">›</span></button>
+        <div class="pp-box" id="ppAbox" hidden><input class="pp-in pp-pin" id="ppA" type="password" inputmode="numeric" placeholder="Mã quản trị" autocomplete="off" aria-label="Mã quản trị">
+          <div class="pp-er" id="ppAdE"></div><button type="button" class="pp-go" id="ppAs">Nhận quyền admin</button></div>`}
+      </div>
+      <div class="pp-hint pp-c">Tên đầy đủ, giới tính và bậc do admin CLB sửa.</div>
+      <button type="button" class="pp-out" id="ppOut">Đăng xuất trên máy này</button>
+    </div>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    const $p = (q) => el.querySelector(q);
+    const close = () => { el.remove(); document.body.style.overflow = ''; };
+    $p('#ppX').onclick = close;
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const toggle = (btn, box, focus) => { $p(btn).onclick = () => { const b = $p(box); b.hidden = !b.hidden; if (!b.hidden && focus) $p(focus).focus(); }; };
+    toggle('#ppNe', '#ppNbox', '#ppN'); toggle('#ppPe', '#ppPbox', '#ppP0'); if ($p('#ppAe')) toggle('#ppAe', '#ppAbox', '#ppA');
+    el.querySelectorAll('.pp-pr.pp-act').forEach((b) => { const o = b.onclick; b.onclick = () => { o(); b.classList.toggle('pp-open'); }; });
+    const busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = t; } else if (b.dataset.t) b.textContent = b.dataset.t; };
+    const done = () => { ls.set(CACHE, null); location.reload(); };
+    $p('#ppF').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const er = $p('#ppAE'); er.textContent = 'Đang xử lý ảnh…'; er.className = 'pp-er pp-ok';
+      try { const d = await cropToDataURL(f); er.textContent = 'Đang tải ảnh lên…'; await root.PB.post({ action: 'set_photo', data: d }); ls.set(PKEY, null); done(); }
+      catch (x) { er.className = 'pp-er'; er.textContent = String(x.message || x); }
+    };
+    $p('#ppAv').onclick = () => { if (!photo) return $p('#ppF').click(); const m = $p('#ppAvm'); m.hidden = !m.hidden; };
+    $p('#ppPick').onclick = () => $p('#ppF').click();
+    if ($p('#ppDel')) $p('#ppDel').onclick = async () => {
+      if (!confirm('Xoá ảnh đại diện?')) return;
+      try { await root.PB.post({ action: 'set_photo', data: '' }); ls.set(PKEY, null); done(); } catch (x) { $p('#ppAE').textContent = String(x.message || x); }
+    };
+    $p('#ppNs').onclick = async () => {
+      const b = $p('#ppNs'), er = $p('#ppNE'), v = $p('#ppN').value.trim().replace(/\s+/g, ' ');
+      if (!v) { er.textContent = 'Biệt danh không được để trống'; return; }
+      if (v === s.nick) { $p('#ppNbox').hidden = true; return; }
+      if (!confirm(`Đổi biệt danh từ "${s.nick}" thành "${v}"?`)) return;
+      busy(b, 'Đang đổi…'); er.textContent = '';
+      try { const r = await root.PB.post({ action: 'rename_me', new_nickname: v }); saveSession(r); done(); }
+      catch (x) { er.textContent = String(x.message || x); busy(b); }
+    };
+    ['#ppP0', '#ppP1', '#ppP2', '#ppA'].forEach((q) => { const i = $p(q); if (i) i.oninput = () => { i.value = i.value.replace(/\D/g, ''); }; });
+    $p('#ppPs').onclick = async () => {
+      const b = $p('#ppPs'), er = $p('#ppPE'), o = $p('#ppP0').value, n1 = $p('#ppP1').value, n2 = $p('#ppP2').value;
+      if (!o) { er.textContent = 'Nhập mã đang dùng'; return; }
+      if (!/^\d{4,6}$/.test(n1)) { er.textContent = 'Mã mới phải gồm 4 đến 6 chữ số'; return; }
+      if (n1 !== n2) { er.textContent = 'Hai lần nhập mã mới không khớp'; return; }
+      busy(b, 'Đang đổi…'); er.textContent = '';
+      try { saveSession(await root.PB.post({ action: 'change_pin', old_pin: o, new_pin: n1 })); er.className = 'pp-er pp-ok'; er.textContent = 'Đã đổi mã. Lần sau đăng nhập bằng mã mới.'; ['#ppP0', '#ppP1', '#ppP2'].forEach((q) => { $p(q).value = ''; }); busy(b); }
+      catch (x) { er.className = 'pp-er'; er.textContent = String(x.message || x); busy(b); }
+    };
+    if ($p('#ppAs')) $p('#ppAs').onclick = async () => {
+      const b = $p('#ppAs'), er = $p('#ppAdE'), v = $p('#ppA').value.trim();
+      if (!v) return;
+      busy(b, 'Đang kiểm tra…'); er.textContent = '';
+      try { await root.PB.post({ action: 'claim_admin', admin_pin: v }); setAdmin(true); done(); }
+      catch (x) { er.textContent = String(x.message || x); busy(b); }
+    };
+    $p('#ppOut').onclick = () => { if (confirm('Đăng xuất? Lần sau phải chọn tên và nhập mã lại.')) logout(); };
+  }
+  function myPhoto(nick) { let raw = lastRaw; if (!raw) { try { raw = JSON.parse(ls.get(CACHE)); } catch (e) {} } const m = ((raw && raw.members) || []).find((x) => String(x.nickname).trim() === nick); return m ? photoOf(nick, m.photo_url) : ''; }
   function decorate() {
     const s = session();
     document.querySelectorAll('header, .brand').forEach((h) => {
       if (!h.querySelector('img[src*="logo"]')) return;
       h.classList.add('pbTop');
-      const want = s ? s.nick + '|' + (s.admin ? 1 : 0) : '';
+      const ph = s ? myPhoto(s.nick) : '';
+      const want = s ? s.nick + '|' + (s.admin ? 1 : 0) + '|' + ph.length : '';
       let u = h.querySelector('.pbU');
       if (u && u.dataset.k === want) return;
       if (u) u.remove();
       if (!s) return;
       u = document.createElement('button'); u.type = 'button'; u.className = 'pbU'; u.dataset.k = want;
       u.setAttribute('aria-label', 'Tài khoản: ' + s.nick);
-      u.innerHTML = `<span class="pbUa">${escH(initials(s.nick))}</span><span class="pbUn">${escH(s.nick)}${s.admin ? '<small>Admin</small>' : ''}</span>`;
+      u.innerHTML = `<span class="pbUa">${ph ? `<img src="${escH(ph)}" alt="">` : escH(initials(s.nick))}</span><span class="pbUn">${escH(s.nick)}${s.admin ? '<small>Admin</small>' : ''}</span>`;
       u.onclick = (e) => { e.stopPropagation(); userMenu(); };
       h.appendChild(u);
     });
@@ -452,9 +575,38 @@
 .pbTop .pbU .pbUn{display:flex;flex-direction:column;align-items:flex-start;font-size:14px!important;font-weight:700;letter-spacing:0!important;color:#fff!important;line-height:1.15;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pbTop .pbU .pbUn small{font-size:10px;font-weight:700;letter-spacing:.06em;color:#C6F432}
 .pbTop .pbU .pbUa{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#C6F432;color:#1B1446!important;letter-spacing:0!important;font-size:14px!important;font-weight:800;flex:none}
-#pbUMenu{position:fixed;top:56px;right:12px;z-index:60;min-width:200px;background:#241B5C;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px;color:#fff}
-#pbUMenu b{font-size:15px}#pbUMenu small{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:8px}
-#pbUMenu button{height:42px;border-radius:10px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:inherit;font-weight:700}`;
+.pbTop .pbU .pbUa img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pbProf{position:fixed;inset:0;z-index:90;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf .pp-w{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+#pbProf .pp-top{display:flex;align-items:center;justify-content:space-between}#pbProf h2{margin:0;font-size:22px;font-weight:800}
+#pbProf .pp-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:18px}
+#pbProf .pp-hero{display:flex;flex-direction:column;align-items:center;margin-top:14px}
+#pbProf .pp-av{position:relative;width:96px;height:96px;border-radius:50%;border:0;padding:0;background:#C6F432;color:#1B1446;display:grid;place-items:center;font:800 32px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbProf .pp-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pbProf .pp-cam{position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;background:#fff;color:#1B1446;display:grid;place-items:center;border:3px solid #2A1F72}
+#pbProf .pp-nm{margin-top:12px;font-size:24px;font-weight:800;line-height:1.2}
+#pbProf .pp-fn{margin-top:2px;font-size:13px;color:#C3BDEB}
+#pbProf .pp-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+#pbProf .pp-ch{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.1);color:#E6E2FF}
+#pbProf .pp-ch.pp-on{background:rgba(198,244,50,.16);color:#C6F432}
+#pbProf .pp-avm{display:flex;gap:8px;margin-top:10px}
+#pbProf .pp-b2,#pbProf .pp-b3{min-height:40px;padding:0 16px;border-radius:20px;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbProf .pp-b2{background:#C6F432;color:#1B1446;border:0}#pbProf .pp-b3{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
+#pbProf .pp-pr .pp-cv{color:#C3BDEB;font-size:20px;line-height:1;margin-left:8px;transition:transform .15s}#pbProf .pp-pr.pp-open .pp-cv{transform:rotate(90deg)}
+#pbProf .pp-pr.pp-act .pp-v{font-size:14px}#pbProf .pp-box{padding:2px 0 6px}
+#pbProf .pp-hint.pp-c{text-align:center;margin-top:12px}
+#pbProf .pp-sec{margin-top:14px;padding:6px 14px;border-radius:16px;background:rgba(15,10,45,.55);border:1px solid rgba(255,255,255,.1)}
+#pbProf .pp-pr{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid rgba(255,255,255,.08);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:#fff;font:inherit;padding:0;text-align:left}
+#pbProf .pp-sec>.pp-pr:last-of-type,#pbProf .pp-sec>.pp-box:last-child{border-bottom:0}#pbProf .pp-pr .pp-k{flex:1;color:#C3BDEB;font-size:13px}#pbProf .pp-pr .pp-v{font-size:15px;font-weight:700}
+#pbProf .pp-pr.pp-act{cursor:pointer}#pbProf .pp-ad{color:#C6F432}
+#pbProf .pp-hint{font-size:12px;color:#C3BDEB;margin:6px 0 8px;line-height:1.45}
+#pbProf .pp-in{width:100%;height:48px;margin-top:8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:600 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf .pp-in.pp-pin{text-align:center;letter-spacing:.25em}
+#pbProf .pp-in.pp-pin::placeholder{letter-spacing:normal;font-size:14px}
+#pbProf .pp-go{width:100%;min-height:48px;margin:8px 0 10px;border-radius:14px;border:0;background:#C6F432;color:#1B1446;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif}#pbProf .pp-go:disabled{opacity:.5}
+#pbProf .pp-er{min-height:18px;margin-top:6px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}#pbProf .pp-er.pp-ok{color:#7CE3A1}
+#pbProf .pp-out{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf [hidden]{display:none!important}`;
     const put = () => { if (!document.getElementById('pbTopCss')) document.head.appendChild(st); decorate(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
     let q = 0;
@@ -462,6 +614,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, decorate, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

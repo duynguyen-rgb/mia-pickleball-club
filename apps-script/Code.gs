@@ -26,6 +26,7 @@ function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'all';
   try {
     if (action === 'all') { verifyToken_(e.parameter.token); return json_(readAll_()); }
+    if (action === 'photos') { verifyToken_(e.parameter.token); return json_(photos_()); }
     return json_({ ok: false, error: 'Không có thao tác ' + action });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -41,6 +42,9 @@ function doPost(e) {
     let out;
     switch (body.action) {
       case 'members_public': out = membersPublic_(); break;
+      case 'set_photo': out = setPhoto_(body, verifyToken_(body.token)); break;
+      case 'rename_me': out = renameMe_(body, verifyToken_(body.token)); break;
+      case 'change_pin': out = changePin_(body, verifyToken_(body.token)); break;
       case 'set_pin': out = setPin_(body); break;
       case 'login': out = login_(body); break;
       case 'claim_admin': out = claimAdmin_(body); break;
@@ -127,7 +131,7 @@ function readAll_() {
   const hit = cache.get('all');
   if (hit) return JSON.parse(hit);
   const members = rows_('members').map((m) => ({
-    nickname: m.nickname, tier: m.tier, photo_url: m.photo_url, active: m.active !== false, joined_date: m.joined_date
+    nickname: m.nickname, full_name: m.full_name || '', gender: m.gender || '', tier: m.tier, photo_url: m.photo_url, active: m.active !== false, joined_date: m.joined_date
   }));
   const data = {
     ok: true,
@@ -560,4 +564,85 @@ function setAdmin_(b) {
   activeMember_(nick);
   authWrite_(nick, { is_admin: !!b.is_admin });
   return { ok: true, nickname: nick, is_admin: !!b.is_admin };
+}
+
+/* ---------- thông tin cá nhân: ảnh đại diện, đổi biệt danh, đổi mã ----------
+ * Ảnh lưu ở tab photos (ảnh vuông nhỏ dạng data URL, ≤ 45.000 ký tự), members.photo_url ghi "p:<phiên bản>"
+ * để máy khách biết khi nào cần tải lại ảnh. Tên đầy đủ, giới tính, bậc: chỉ admin sửa. */
+const PHOTO_COLS = ['nickname', 'data', 'updated_at'];
+function photoSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('photos');
+  if (!sh) { sh = ss.insertSheet('photos'); sh.getRange(1, 1, 1, PHOTO_COLS.length).setValues([PHOTO_COLS]); sh.setFrozenRows(1); }
+  return sh;
+}
+function photos_() {
+  const sh = photoSheet_(), last = sh.getLastRow(), out = {};
+  if (last >= 2) sh.getRange(2, 1, last - 1, 3).getValues().forEach((r) => {
+    const n = String(r[0] || '').trim(); if (n && r[1]) out[n] = { v: 'p:' + String(r[2] || '').replace(/^'/, ''), data: String(r[1]) };
+  });
+  return { ok: true, photos: out };
+}
+function memberRow_(nick) {
+  const sh = sheet_('members'), last = sh.getLastRow(), col = COLS.members.indexOf('nickname') + 1;
+  if (last < 2) return 0;
+  const i = sh.getRange(2, col, last - 1, 1).getValues().findIndex((r) => String(r[0]).trim() === nick);
+  return i < 0 ? 0 : i + 2;
+}
+function setPhoto_(b, u) {
+  const data = String(b.data || '');
+  if (data && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Error('Ảnh không hợp lệ');
+  if (data.length > 45000) throw new Error('Ảnh quá lớn, chọn ảnh khác');
+  const row = memberRow_(u.nick); if (!row) throw new Error('Không có thành viên ' + u.nick);
+  const sh = photoSheet_(), last = sh.getLastRow();
+  const names = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map((r) => String(r[0]).trim()) : [];
+  const i = names.indexOf(u.nick), ver = String(Date.now());
+  if (data) {
+    const r = i >= 0 ? i + 2 : Math.max(last, 1) + 1;
+    sh.getRange(r, 1, 1, 3).setValues([[u.nick, data, "'" + ver]]);
+  } else if (i >= 0) sh.deleteRow(i + 2);
+  sheet_('members').getRange(row, COLS.members.indexOf('photo_url') + 1).setValue(data ? 'p:' + ver : '');
+  return { ok: true, nickname: u.nick, v: data ? 'p:' + ver : '' };
+}
+/* Đổi biệt danh: biệt danh là khoá nối mọi tab, nên đổi đồng loạt ở mọi cột chứa tên người. */
+const NAME_COLS = { members: ['nickname'], matches: ['a1', 'a2', 'b1', 'b2', 'entered_by'], attendance: ['nickname'], ratings: ['nickname'], pool: ['a1', 'a2', 'b1', 'b2'] };
+function renameCol_(sh, col, from, to) {
+  const last = sh.getLastRow(); if (last < 2) return 0;
+  const rg = sh.getRange(2, col, last - 1, 1), v = rg.getValues();
+  let n = 0;
+  v.forEach((r) => { if (String(r[0]).trim() === from) { r[0] = to; n++; } });
+  if (n) rg.setValues(v);
+  return n;
+}
+function renameMe_(b, u) {
+  const to = String(b.new_nickname || '').trim().replace(/\s+/g, ' ');
+  if (!to) throw new Error('Biệt danh không được để trống');
+  if (to.length > 20) throw new Error('Biệt danh tối đa 20 ký tự');
+  if (/[~|,;<>"'`\\]/.test(to)) throw new Error('Biệt danh không dùng các ký tự ~ | , ; < > " \' ` \\');
+  if (to === u.nick) return { ok: true, nickname: to, unchanged: true };
+  const taken = rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === to.toLowerCase() && String(m.nickname).trim() !== u.nick);
+  if (taken) throw new Error('Biệt danh này đã có người dùng');
+  if (!memberRow_(u.nick)) throw new Error('Không có thành viên ' + u.nick);
+  const ss = SpreadsheetApp.getActive();
+  Object.keys(NAME_COLS).forEach((tab) => {
+    const sh = ss.getSheetByName(tab); if (!sh) return;
+    NAME_COLS[tab].forEach((c) => renameCol_(sh, COLS[tab].indexOf(c) + 1, u.nick, to));
+  });
+  renameCol_(authSheet_(), 1, u.nick, to);
+  renameCol_(photoSheet_(), 1, u.nick, to);
+  CacheService.getScriptCache().remove('auth');
+  const a = authMap_()[to], t = makeToken_(to, a.ver);
+  return { ok: true, nickname: to, is_admin: a.admin, token: t.token, exp: t.exp };
+}
+function changePin_(b, u) {
+  const cache = CacheService.getScriptCache(), key = 'fail_' + u.nick, fails = +(cache.get(key) || 0);
+  if (fails >= 5) throw new Error('Sai mã quá 5 lần. Thử lại sau 10 phút');
+  const a = authMap_()[u.nick];
+  if (hashPin_(String(b.old_pin || ''), a.salt) !== a.pin_hash) { cache.put(key, String(fails + 1), 600); throw new Error('Mã cũ không đúng'); }
+  checkPinFormat_(b.new_pin);
+  cache.remove(key);
+  const salt = Utilities.getUuid(), ver = String(Date.now());
+  authWrite_(u.nick, { pin_hash: hashPin_(String(b.new_pin), salt), salt, pin_set_at: ver });
+  const t = makeToken_(u.nick, ver);
+  return { ok: true, nickname: u.nick, is_admin: a.admin, token: t.token, exp: t.exp };
 }
