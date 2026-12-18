@@ -683,6 +683,44 @@
       el.querySelector(o.danger ? '.pbAskN' : '.pbAskY').focus();
     });
   }
+  /* Thẻ "N người xin vào CLB" cho admin: tự điền vào ô của nó, không làm cả trang vẽ lại.
+     PB.joinCard(ô, { toast, onDone }) — gọi lại sau mỗi lần trang vẽ lại; danh sách chỉ tải 1 lần mỗi trang. */
+  let joinReq = null;
+  const joinTier = {};
+  function joinFetch() {
+    if (!joinReq) joinReq = root.PB.post({ action: 'members_private' }).then((r) => r.requests || []).catch((e) => { joinReq = null; throw e; });
+    return joinReq;
+  }
+  function joinCard(slot, opt) {
+    opt = opt || {};
+    if (!slot) return;
+    if (!adminView()) { slot.innerHTML = ''; return; }
+    const say = (t) => (opt.toast ? opt.toast(t) : null);
+    const draw = (list) => {
+      if (!slot.isConnected) return;
+      if (!list.length) { slot.innerHTML = ''; return; }
+      slot.innerHTML = `<section class="pbJ"><div class="pbJh"><b>${list.length} người xin vào CLB</b><span>chọn bậc rồi bấm Thêm</span></div>
+        ${list.map((r) => { const t = joinTier[r.request_id] || 'E', at = String(r.created_at || ''); return `<div class="pbJr"><div class="pbJn">${escH(r.nickname)}</div><div class="pbJs">${escH(r.full_name)} · ${escH(r.gender)}${at ? ' · gửi ' + escH(at.slice(11, 16) + ' ' + at.slice(8, 10) + '/' + at.slice(5, 7)) : ''}</div>
+          <div class="pbJa"><span class="pbJt" role="group" aria-label="Bậc cho ${escH(r.nickname)}">${['A', 'B', 'C', 'D', 'E'].map((x) => `<button type="button" data-jt="${escH(r.request_id)}|${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${x}</button>`).join('')}</span>
+          <button type="button" class="pbJno" data-jn="${escH(r.request_id)}">Bỏ</button><button type="button" class="pbJyes" data-jy="${escH(r.request_id)}">Thêm</button></div></div>`; }).join('')}</section>`;
+      slot.querySelectorAll('[data-jt]').forEach((b) => { b.onclick = () => { const [id, t] = b.dataset.jt.split('|'); joinTier[id] = t; draw(list); }; });
+      const decide = async (id, approve) => {
+        const r = list.find((x) => x.request_id === id); if (!r) return;
+        const tier = joinTier[id] || 'E';
+        if (!approve && !await ask({ t: `Bỏ yêu cầu của ${r.nickname}?`, d: `${r.full_name} sẽ không được thêm vào CLB. Người đó có thể gửi lại.`, ok: 'Bỏ yêu cầu', danger: true, icon: 'userx' })) return;
+        slot.querySelectorAll(`[data-jy="${id}"],[data-jn="${id}"]`).forEach((b) => { b.disabled = true; });
+        try {
+          await root.PB.post({ action: 'join_decide', request_id: id, approve, tier });
+          const rest = list.filter((x) => x.request_id !== id); joinReq = Promise.resolve(rest); delete joinTier[id];
+          draw(rest); say(approve ? `Đã thêm ${r.nickname} · bậc ${tier}` : `Đã bỏ yêu cầu của ${r.nickname}`);
+          if (approve && opt.onDone) opt.onDone(r.nickname);
+        } catch (e) { say('Chưa lưu được: ' + (e.message || e)); joinReq = null; joinCard(slot, opt); }
+      };
+      slot.querySelectorAll('[data-jy]').forEach((b) => { b.onclick = () => decide(b.dataset.jy, true); });
+      slot.querySelectorAll('[data-jn]').forEach((b) => { b.onclick = () => decide(b.dataset.jn, false); });
+    };
+    joinFetch().then(draw).catch(() => {});
+  }
   function myPhoto(nick) { let raw = lastRaw; if (!raw) { try { raw = JSON.parse(ls.get(CACHE)); } catch (e) {} } const m = ((raw && raw.members) || []).find((x) => String(x.nickname).trim() === nick); return m ? photoOf(nick, m.photo_url) : ''; }
   function decorate() {
     const s = session();
@@ -746,6 +784,13 @@
 #pbProf .pp-er{min-height:18px;margin-top:6px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}#pbProf .pp-er.pp-ok{color:#7CE3A1}
 #pbProf .pp-out{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif}
 #pbProf [hidden]{display:none!important}
+.pbJ{margin:12px 12px 0;padding:14px;border-radius:20px;background:rgba(255,179,71,.08);border:1.5px solid rgba(255,179,71,.45);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+.pbJh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pbJh b{color:#FFB347;font-size:15px;font-weight:800}.pbJh span{color:#C3BDEB;font-size:12px;font-weight:600}
+.pbJr{padding:12px 0 2px;border-top:1px solid rgba(255,255,255,.1);margin-top:10px}.pbJr:first-of-type{border-top:0;margin-top:4px}
+.pbJn{font-size:16px;font-weight:800}.pbJs{font-size:12.5px;color:#C3BDEB;margin-top:2px}
+.pbJa{display:flex;gap:8px;align-items:center;margin-top:10px}
+.pbJt{flex:1;display:flex;border:1.5px solid rgba(255,255,255,.16);border-radius:12px;overflow:hidden}.pbJt button{flex:1;height:40px;border:0;background:transparent;color:#C3BDEB;font:800 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJt button.on{background:#C6F432;color:#1B1446}
+.pbJno,.pbJyes{height:40px;padding:0 14px;border-radius:12px;font:800 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJno{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.2)}.pbJyes{background:#C6F432;color:#1B1446;border:0}.pbJno:disabled,.pbJyes:disabled{opacity:.5}
 .pbAsk{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,6,32,.72);animation:pbAskF .16s ease-out;font-family:'Be Vietnam Pro',system-ui,sans-serif}
 .pbAsk.pbAskOut{opacity:0;transition:opacity .14s}
 .pbAskC{width:100%;max-width:320px;background:#241A5C;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 18px 16px;text-align:center;color:#fff;animation:pbAskS .18s ease-out}
@@ -768,6 +813,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { ask, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { ask, joinCard, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

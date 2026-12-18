@@ -92,9 +92,6 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .gm .s small{font-size:12px;font-weight:800}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .addm{display:block;width:calc(100% - 24px);margin:12px 12px 0;min-height:52px;border-radius:18px;border:1.5px dashed rgba(198,244,50,.55);background:rgba(198,244,50,.06);color:var(--lime);font-weight:800;font-size:14px}
-.reqc{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.08)}.reqc h3{color:#FFB347}
-.rq{padding:10px 0;border-top:1px solid var(--line)}.rq:first-of-type{border-top:0}.rq .a{font-weight:800;font-size:15px}.rq small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
-.rq .act{display:flex;gap:8px;align-items:center;margin-top:8px}
 .seg{flex:1;display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.seg button{flex:1;height:38px;border:0;background:transparent;color:var(--sub);font-weight:800;font-size:14px}.seg button.on{background:var(--lime);color:var(--ink)}
 .bt{height:38px;padding:0 14px;border-radius:12px;font-weight:800;font-size:14px;border:1.5px solid var(--line);background:transparent}.bt.y{background:var(--lime);color:var(--ink);border-color:var(--lime)}.bt:disabled{opacity:.5}
 .shbg{position:fixed;inset:0;z-index:95;background:rgba(10,6,32,.72);display:flex;align-items:flex-end;justify-content:center}
@@ -124,7 +121,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181111';
+window.PB_BUILD = '202612181120';
 (function () {
   var busy = false;
   function check() {
@@ -140,7 +137,7 @@ window.PB_BUILD = '202612181111';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181111"></script>
+<script src="pb.js?v=202612181120"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. */
 let M = null, loadErr = '';
@@ -170,7 +167,7 @@ function renderList() {
   const sorts = pub ? [['tier', 'Bậc'], ['rating', 'Điểm'], ['games', 'Số trận'], ['name', 'Tên']] : [['tier', 'Bậc'], ['games', 'Số trận'], ['name', 'Tên']];
   $('#app').innerHTML = `${header}
     <h1>Thành viên</h1>
-    ${reqCard()}
+    <div id="reqSlot"></div>
     <div class="filters" role="group" aria-label="Lọc và sắp xếp">
       ${[['all', 'Tất cả'], ['A', 'Bậc A'], ['B', 'Bậc B'], ['C', 'Bậc C'], ['D', 'Bậc D'], ['E', 'Bậc E']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tierF === k}">${l}</button>`).join('')}
       <span class="sep"></span>
@@ -190,40 +187,15 @@ function renderList() {
     <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}</p>
     ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}`;
   bindAdmin();
+  PB.joinCard($('#reqSlot'), { toast, onDone: reloadData });
   document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tierF = b.dataset.t; renderList(); }; });
   document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sortF = b.dataset.s; renderList(); }; });
   document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { location.hash = 'tv-' + encodeURIComponent(b.dataset.n); }; });
 }
 
 /* ---- quản trị (chỉ admin): duyệt người xin vào, thêm thành viên ---- */
-let REQ = [], reqLoaded = false;
-const reqTier = {};
-async function loadReq() {
-  if (!PB.adminView() || reqLoaded) return;
-  reqLoaded = true;
-  try { const r = await PB.post({ action: 'members_private' }); REQ = r.requests || []; if (!location.hash) renderList(); }
-  catch (e) { reqLoaded = false; }
-}
-function reqCard() {
-  if (!PB.adminView() || !REQ.length) return '';
-  return `<div class="card reqc"><h3>${REQ.length} người xin vào CLB<small>chọn bậc rồi bấm Thêm</small></h3>
-    ${REQ.map((r) => { const t = reqTier[r.request_id] || 'E', at = String(r.created_at || ''); return `<div class="rq"><div class="a">${esc(r.nickname)}</div><small>${esc(r.full_name)} · ${esc(r.gender)}${at ? ' · gửi ' + esc(at.slice(11, 16) + ' ' + at.slice(8, 10) + '/' + at.slice(5, 7)) : ''}</small>
-      <div class="act"><span class="seg" role="group" aria-label="Bậc cho ${esc(r.nickname)}">${['A', 'B', 'C', 'D', 'E'].map((x) => `<button type="button" data-rqt="${esc(r.request_id)}|${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${x}</button>`).join('')}</span>
-      <button class="bt" type="button" data-rqn="${esc(r.request_id)}">Bỏ</button><button class="bt y" type="button" data-rqy="${esc(r.request_id)}">Thêm</button></div></div>`; }).join('')}</div>`;
-}
 function reloadData() { PB.load(onModel, onErr); }
 function bindAdmin() {
-  document.querySelectorAll('[data-rqt]').forEach((b) => { b.onclick = () => { const [id, t] = b.dataset.rqt.split('|'); reqTier[id] = t; renderList(); }; });
-  const decide = async (id, approve) => {
-    const r = REQ.find((x) => x.request_id === id); if (!r) return;
-    const tier = reqTier[id] || 'E';
-    if (!approve && !await PB.ask({ t: `Bỏ yêu cầu của ${r.nickname}?`, d: `${r.full_name} sẽ không được thêm vào CLB. Người đó có thể gửi lại.`, ok: 'Bỏ yêu cầu', danger: true, icon: 'userx' })) return;
-    document.querySelectorAll(`[data-rqy="${id}"],[data-rqn="${id}"]`).forEach((b) => { b.disabled = true; });
-    try { await PB.post({ action: 'join_decide', request_id: id, approve, tier }); REQ = REQ.filter((x) => x.request_id !== id); toast(approve ? `Đã thêm ${r.nickname} · bậc ${tier}` : `Đã bỏ yêu cầu của ${r.nickname}`); renderList(); reloadData(); }
-    catch (e) { toast('Chưa lưu được: ' + (e.message || e)); renderList(); }
-  };
-  document.querySelectorAll('[data-rqy]').forEach((b) => { b.onclick = () => decide(b.dataset.rqy, true); });
-  document.querySelectorAll('[data-rqn]').forEach((b) => { b.onclick = () => decide(b.dataset.rqn, false); });
   const ab = $('#addBtn'); if (ab) ab.onclick = openAdd;
 }
 function openAdd() {
@@ -346,7 +318,6 @@ function onModel(model) {
   M = model; loadErr = '';
   const qi = document.activeElement && document.activeElement.id === 'q';
   if (!qi) route();
-  loadReq();
 }
 function onErr(e, hadCache) { loadErr = String(e.message || e); if (!hadCache) route(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); }
 PB.load(onModel, onErr);
