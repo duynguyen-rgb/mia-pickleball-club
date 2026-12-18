@@ -98,6 +98,7 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .gm .s small{font-size:12px;font-weight:800}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card.off .n{color:var(--sub)}.card.off .av{opacity:.6}.card.off{margin-top:16px}
+.tag.nopin{background:rgba(255,179,71,.16);color:#FFB347}
 .addm{display:block;width:calc(100% - 24px);margin:12px 12px 0;min-height:52px;border-radius:18px;border:1.5px dashed rgba(198,244,50,.55);background:rgba(198,244,50,.06);color:var(--lime);font-weight:800;font-size:14px}
 .seg{flex:1;display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.seg button{flex:1;height:38px;border:0;background:transparent;color:var(--sub);font-weight:800;font-size:14px}.seg button.on{background:var(--lime);color:var(--ink)}
 .bt{height:38px;padding:0 14px;border-radius:12px;font-weight:800;font-size:14px;border:1.5px solid var(--line);background:transparent}.bt.y{background:var(--lime);color:var(--ink);border-color:var(--lime)}.bt:disabled{opacity:.5}
@@ -128,7 +129,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181201';
+window.PB_BUILD = '202612181227';
 (function () {
   var busy = false;
   function check() {
@@ -144,7 +145,7 @@ window.PB_BUILD = '202612181201';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181201"></script>
+<script src="pb.js?v=202612181227"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. */
 let M = null, loadErr = '';
@@ -190,7 +191,7 @@ function renderList() {
         <span class="rt">${right}</span>
       </button>`;
     }).join('') : '<div class="none">Không có ai ở bậc này.</div>'}</div>
-    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}</p>
+    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}<span id="nopinCnt"></span></p>
     ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}
     ${PB.adminView() && M.inactive && M.inactive.length ? `<div class="card off"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
       ${M.inactive.map((x) => `<div class="pp"><span class="av" style="--tc:${TC[x.tier] || TC.C}">${esc(ini(x.name))}</span><span class="n">${esc(x.name)}<small>${x.fullName ? esc(x.fullName) + ' · ' : ''}bậc ${x.tier}</small></span><button class="bt" type="button" data-back="${esc(x.name)}">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
@@ -201,8 +202,18 @@ function renderList() {
 }
 
 /* ---- quản trị (chỉ admin): duyệt người xin vào, thêm thành viên ---- */
-function reloadData() { PB.load(onModel, onErr); }
+function reloadData() { PB.privReset(); PB.load(onModel, onErr); }
 function bindAdmin() {
+  /* admin: gắn nhãn "chưa có mã" vào từng dòng, sửa tại chỗ, không vẽ lại danh sách */
+  if (PB.adminView()) PB.privMembers().then((ms) => {
+    const no = new Set(ms.filter((x) => !x.has_pin).map((x) => String(x.nickname).trim()));
+    document.querySelectorAll('.mrow[data-n]').forEach((r) => {
+      const nm = r.querySelector('.nm');
+      if (!nm || nm.querySelector('.nopin') || !no.has(r.dataset.n)) return;
+      nm.insertAdjacentHTML('beforeend', '<span class="tag nopin">chưa có mã</span>');
+    });
+    const cnt = $('#nopinCnt'); if (cnt) cnt.textContent = no.size ? ` · ${no.size} người chưa có mã` : '';
+  }).catch(() => {});
   const ab = $('#addBtn'); if (ab) ab.onclick = openAdd;
   document.querySelectorAll('[data-back]').forEach((b) => {
     b.onclick = async () => {

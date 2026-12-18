@@ -65,7 +65,7 @@ function doPost(e) {
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
     }
-    CacheService.getScriptCache().remove('all');
+    CacheService.getScriptCache().removeAll(['all', 'all_n', 'act']);
     return json_(out);
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -137,9 +137,35 @@ function config_() {
   return out;
 }
 
+/* Bộ nhớ đệm cho dữ liệu lớn: mỗi mục của CacheService tối đa 100KB, nên chia thành mảnh 30.000 ký tự
+   (tiếng Việt tối đa 3 byte/ký tự → dưới 90KB/mảnh). Thiếu mảnh nào thì coi như không có đệm. */
+function cacheGetBig_(key) {
+  const c = CacheService.getScriptCache(), n = +(c.get(key + '_n') || 0);
+  if (!n) return null;
+  const keys = Array.from({ length: n }, (_, i) => key + '_' + i), got = c.getAll(keys);
+  if (keys.some((k) => got[k] == null)) return null;
+  return keys.map((k) => got[k]).join('');
+}
+function cachePutBig_(key, text, sec) {
+  const SIZE = 30000, parts = {};
+  let i = 0;
+  for (let p = 0; p < text.length; p += SIZE) parts[key + '_' + (i++)] = text.slice(p, p + SIZE);
+  if (i > 30) return;
+  parts[key + '_n'] = String(i);
+  try { CacheService.getScriptCache().putAll(parts, sec); } catch (e) {}
+}
+/* Danh sách thành viên đang chơi, đệm 2 phút: kiểm đăng nhập ở mọi lần gọi không phải đọc lại tab members.
+   Mọi thao tác ghi (doPost) đều xoá đệm này. */
+function activeSet_() {
+  const c = CacheService.getScriptCache(), hit = c.get('act');
+  if (hit) return JSON.parse(hit);
+  const list = rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => String(m.nickname).trim());
+  c.put('act', JSON.stringify(list), 120);
+  return list;
+}
 function readAll_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('all');
+  const hit = cacheGetBig_('all');
   if (hit) return JSON.parse(hit);
   const members = rows_('members').map((m) => ({
     nickname: m.nickname, full_name: m.full_name || '', gender: m.gender || '', tier: m.tier, photo_url: m.photo_url, active: m.active !== false, joined_date: m.joined_date
@@ -156,7 +182,7 @@ function readAll_() {
     pool: SpreadsheetApp.getActive().getSheetByName('pool') ? rows_('pool') : []
   };
   const text = JSON.stringify(data);
-  if (text.length < 95000) cache.put('all', text, 60);
+  cachePutBig_('all', text, 60);
   return data;
 }
 
@@ -355,7 +381,7 @@ function upsertMember_(b) {
   let idx = vals.findIndex((r) => String(r[1]).trim() === nick);
   const active = b.active === undefined ? true : !!b.active;
   if (idx < 0 && b.only_add) idx = vals.findIndex((r) => String(r[1]).trim().toLowerCase() === nick.toLowerCase());
-  if (idx >= 0 && b.only_add) throw new Error('Đã có thành viên tên ' + String(vals[idx][1]).trim() + (vals[idx][6] === false ? ' (đang nghỉ, cho quay lại ở trang Ghi thử)' : ''));
+  if (idx >= 0 && b.only_add) throw new Error('Đã có thành viên tên ' + String(vals[idx][1]).trim() + (vals[idx][6] === false ? ' (đang nghỉ, cho quay lại ở mục Đã nghỉ cuối trang Thành viên)' : ''));
   if (idx >= 0) {
     const r = vals[idx];
     r[3] = b.tier; r[6] = active;
@@ -560,7 +586,7 @@ function verifyToken_(tok) {
   if (+parts[1] < Date.now()) throw new Error('AUTH: Hết hạn đăng nhập, mời đăng nhập lại');
   const nick = decodeURIComponent(parts[0]), a = authMap_()[nick];
   if (!a || !a.pin_hash || a.ver !== parts[2]) throw new Error('AUTH: Mã đã được đặt lại, mời đăng nhập lại');
-  if (!rows_('members').some((m) => m.nickname === nick && m.active !== false)) throw new Error('AUTH: ' + nick + ' đang ở trạng thái nghỉ CLB. Nhờ admin cho quay lại');
+  if (!activeSet_().includes(nick)) throw new Error('AUTH: ' + nick + ' đang ở trạng thái nghỉ CLB. Nhờ admin cho quay lại');
   return { nick, admin: a.admin };
 }
 function activeMember_(nick) {

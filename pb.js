@@ -372,7 +372,7 @@
       const shown = list.filter((m) => m.nickname.toLowerCase().includes(q.toLowerCase()));
       el.innerHTML = `<div class="w">${head}<h1>Bạn là ai?</h1><p>Chọn tên của bạn. Lần đầu đặt mã riêng 4–6 số; máy này sẽ nhớ 30 ngày.</p>
         ${list.length > 12 ? `<input class="q" id="gq" type="search" placeholder="Tìm tên…" value="${esc(q)}" aria-label="Tìm tên">` : ''}
-        <div class="g">${msg ? `<p style="grid-column:1/-1">${esc(msg)}</p>` : shown.map((m) => `<button type="button" data-n="${esc(m.nickname)}">${esc(m.nickname)}<small>${m.has_pin ? 'Bậc ' + esc(m.tier || '') : 'chưa có mã'}</small></button>`).join('')}</div>${loaded ? joinFoot() : ''}</div>`;
+        <div class="g">${msg ? `<p style="grid-column:1/-1">${esc(msg)}</p>` : shown.map((m) => `<button type="button" data-n="${esc(m.nickname)}">${esc(m.nickname)}<small>Bậc ${esc(m.tier || '')}${m.has_pin ? '' : ' · chưa có mã'}</small></button>`).join('')}</div>${loaded ? joinFoot() : ''}</div>`;
       const gq = el.querySelector('#gq'); if (gq) gq.oninput = () => { q = gq.value; const pos = gq.selectionStart; names(); const n = el.querySelector('#gq'); n.focus(); n.setSelectionRange(pos, pos); };
       el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => pinStep(list.find((m) => m.nickname === b.dataset.n)); });
       const jb = el.querySelector('#gj'); if (jb) jb.onclick = () => joinStep();
@@ -423,7 +423,7 @@
     function pinStep(m) {
       const first = !m.has_pin;
       el.innerHTML = `<div class="w">${head}<div class="who">${esc(m.nickname)}</div>
-        <p>${first ? 'Lần đầu vào: đặt mã riêng 4–6 số. Đừng dùng mã ATM hay mật khẩu khác. Quên mã thì nhờ admin đặt lại.' : 'Nhập mã riêng của bạn.'}</p>
+        <p>${first ? 'Lần đầu vào: đặt mã riêng 4–6 số. Đừng dùng mã ATM hay mật khẩu khác. Quên mã thì nhờ admin đặt lại.' : 'Nhập mã riêng của bạn. Quên mã thì nhờ admin CLB đặt lại, rồi vào đây đặt mã mới.'}</p>
         <input class="pin" id="gp1" type="password" inputmode="numeric" autocomplete="${first ? 'new-password' : 'current-password'}" maxlength="6" aria-label="${first ? 'Mã mới' : 'Mã'}" placeholder="••••">
         ${first ? '<input class="pin" id="gp2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" aria-label="Nhập lại mã" placeholder="nhập lại">' : ''}
         <div class="er" id="ge"></div>
@@ -685,10 +685,10 @@
   }
   /* Người xin vào CLB (chỉ admin): 1 dòng cam dưới thanh trên cùng ở mọi trang, bấm vào mở popup để duyệt.
      Danh sách tải 1 lần mỗi trang; duyệt xong phát sự kiện "pb:members" để trang tải lại dữ liệu. */
-  let joinReq = null, joinList = null;
+  let joinReq = null, joinList = null, privList = null;
   const joinTier = {};
   function joinFetch() {
-    if (!joinReq) joinReq = root.PB.post({ action: 'members_private' }).then((r) => { joinList = r.requests || []; return joinList; }).catch((e) => { joinReq = null; throw e; });
+    if (!joinReq) joinReq = root.PB.post({ action: 'members_private' }).then((r) => { joinList = r.requests || []; privList = r.members || []; return joinList; }).catch((e) => { joinReq = null; throw e; });
     return joinReq;
   }
   function joinBar() {
@@ -704,6 +704,9 @@
     bar.onclick = openJoin;
     document.body.prepend(bar);
   }
+  /* Thông tin riêng của thành viên (đã có mã chưa, có phải admin) cho admin; dùng chung lần tải với danh sách xin vào. */
+  function privMembers() { return joinFetch().then(() => privList || []); }
+  function privReset() { joinReq = null; joinList = null; privList = null; }
   function joinNote(t) {
     let n = document.getElementById('pbNote');
     if (!n) { n = document.createElement('div'); n.id = 'pbNote'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
@@ -847,6 +850,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { ask, openJoin, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { ask, openJoin, privMembers, privReset, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);
