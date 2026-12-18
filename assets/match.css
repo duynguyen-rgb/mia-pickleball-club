@@ -140,3 +140,10 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .minebtn.on{border-color:var(--lime);color:var(--lime);background:rgba(198,244,50,.12)}
 .tabs4 button{flex:1 1 auto;padding:0 6px;font-size:12px}
 .wholog{display:block;font-size:11px;color:var(--sub);font-weight:500;margin-top:2px}
+
+/* ---- trận đã đánh theo buổi (tab Lịch trận) ---- */
+.mrow.hA{padding-top:10px;padding-bottom:10px;min-height:60px}
+.hA .t .w{color:var(--text);font-weight:700}
+.hA .t .l{color:var(--sub);font-weight:500}
+.hA .t div+div{margin-top:3px}
+.hA .res .w{color:var(--lime)}

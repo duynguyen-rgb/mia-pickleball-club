@@ -108,7 +108,7 @@ function generate(n, pool, keep) {
 }
 /* số trận cố định = vị trí trong danh sách ghép sẵn, dùng chung cho mọi mục */
 const numOf = (id) => { const i = M.trial.pool.findIndex((x) => x.id === id); return i >= 0 ? i + 1 : 0; };
-const numTag = (id) => { const n = numOf(id); return `<span class="num">${n ? '#' + n : '–'}</span>`; };
+const numTag = (id) => { const n = numOf(id); return n ? `<span class="num">#${n}</span>` : ''; };   // trận ngoài lịch ghép sẵn: không hiện số
 const liveTag = (id) => (T && T.live.some((x) => x.id === id) ? '<span class="livetag">Đang đánh</span>' : '');
 const whoLog = (id) => PB.match.whoLog(M, id, isAdm());
 function openPool() { const used = usedIds(); return M.trial.pool.filter((x) => !used.has(x.id) && [...x.A, ...x.B].every((p) => M.byName[p])); }
@@ -184,16 +184,14 @@ function renderToday() {
   const free = playable.filter((x) => ![...x.A, ...x.B].some((p) => busy.has(p)));
   const lack = (p) => Math.max(0, M.P.trialMinMatches - st.games[p]) * 3 + Math.max(0, M.P.trialMinPartners - st.partners[p].size);
   free.sort((a, b) => [...b.A, ...b.B].reduce((t, p) => t + lack(p), 0) - [...a.A, ...a.B].reduce((t, p) => t + lack(p), 0));
-  const showAll = renderToday.all;
   /* Một danh sách: trận đã đánh giữ nguyên vị trí, hiện tỷ số tại chỗ; trận chờ đánh nối theo thứ tự ưu tiên */
   const freeIds = new Set(free.map((m) => m.id)), doneIdx = new Map(T.done.map((m, i) => [m.id, i]));
   T.order = T.order.filter((id) => doneIdx.has(id) || freeIds.has(id));
   T.done.forEach((m) => { if (!T.order.includes(m.id)) T.order.push(m.id); });
   const waiting = free.filter((m) => !T.order.includes(m.id));
   let shownWait = T.order.filter((id) => freeIds.has(id)).length;
-  const cap = showAll ? Infinity : 8;
+  const cap = Infinity;   // hiện hết, dài thì cuộn
   waiting.forEach((m) => { if (shownWait < cap) { T.order.push(m.id); shownWait++; } });
-  const hidden = free.length - T.order.filter((id) => freeIds.has(id)).length;
   const list = T.order.map((id) => doneIdx.has(id) ? { d: T.done[doneIdx.get(id)], i: doneIdx.get(id) } : { m: free.find((x) => x.id === id) });
   persist();
   const canEnter = isAdm() && !T.closed;
@@ -207,7 +205,6 @@ function renderToday() {
         : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''}" data-open="${esc(x.m.id)}" style="gap:6px">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
         : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res" style="color:var(--sub);font-size:12px">chờ đánh</span></div>`).join('')
         + (canEnter ? '<div class="err" id="todayErr" style="margin:6px 0 0"></div>' : '')
-        + (hidden > 0 ? `<button class="ghost" type="button" id="moreBtn" style="width:100%;margin-top:8px">Xem thêm ${hidden} trận</button>` : '')
         : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
 </div>`;
 
@@ -248,7 +245,6 @@ function renderToday() {
     };
   });
   document.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => editDone(+b.dataset.edit); });
-  const mb = $('#moreBtn'); if (mb) mb.onclick = () => { renderToday.all = true; renderToday(); };
 
   dock.style.display = 'none';
   const js = renderToday.scroll && document.querySelector('.justsaved');
@@ -262,6 +258,19 @@ function editDone(i) {
     delText: 'Xoá trận này (trả về trận ghép sẵn)',
     onDelete: async () => { if (!await PB.ask({ t: 'Xoá kết quả trận này?', d: 'Tỷ số đã nhập sẽ mất.', ok: 'Xoá trận', danger: true, icon: 'trash' })) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); } });
 }
+/* ---- trận đã đánh theo buổi (tab Lịch trận) ---- */
+function histCard(sid, list, ro, dd) {
+  const shown = list.filter((m) => !mineOnly || isMine(m));
+  const bys = new Set(shown.map((m) => { const x = M.matches.find((y) => y.id === m.id); return x ? x.by + '|' + (x.at || '').slice(0, 16) : ''; }));
+  const one = bys.size === 1 && isAdm() && shown.length ? whoLog(shown[0].id).replace('class="wholog"', 'class="wholog" style="margin:-4px 0 6px"') : '';
+  const log = (m) => (one ? '' : whoLog(m.id));
+  const edit = (m, label) => (ro ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-id="${esc(m.id)}">${label || 'Sửa'}</button>`);
+  const team = (t, win) => `<div class="${win ? 'w' : 'l'}">${t.map(nm).join(' + ')}</div>`;   // đội thắng chữ trắng đậm, đội thua mờ
+  const rows = shown.map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow hA${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t">${team(m.A, aw)}${team(m.B, !aw)}${log(m)}</div>
+      <span class="res"><span class="${aw ? 'w' : ''}">${esc(m.sa)}</span>–<span class="${aw ? '' : 'w'}">${esc(m.sb)}</span></span>${edit(m)}</div>`; }).join('');
+  return `<div class="card"><h3>Đã đánh · ${DOW_LONG[dd.getDay()]} ${dm(sid)}<small>${list.length} trận</small></h3>${one}${rows}</div>`;
+}
+
 /* ---- tab Lịch trận: trận ghép sẵn chưa đánh (nhập tỷ số ngay tại chỗ) + trận đã đánh theo buổi ---- */
 const draft = {};   // tỷ số đang gõ dở ở từng trận chưa đánh
 let justSaved = '';  // trận vừa lưu: tô sáng trong Kết quả buổi này
@@ -278,7 +287,6 @@ function renderPool() {
   $('#dock').style.display = 'none';
   const st = trialStats(), open = openPool(), more = neededMore(), closedAt = M.trial.closedAt;
   const adm = isAdm(), canEnter = adm && !closedAt && SID && !T.closed;
-  const plan = {}; M.names.forEach((p) => { plan[p] = 0; }); open.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (plan[p] !== undefined) plan[p]++; }));
   const by = {};
   M.trial.played.forEach((m) => { if (m.sid !== SID) (by[m.sid] ||= []).push({ id: m.id, A: m.A, B: m.B, sa: String(m.sa), sb: String(m.sb) }); });
   if (T && T.done.length) by[SID] = T.done.slice();
@@ -287,13 +295,10 @@ function renderPool() {
       <div class="a">${liveTag(m.id)}${m.A.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|A|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div>
       <div class="b">${m.B.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|B|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
-    ${canEnter ? `<div class="opts" style="margin:6px 0 0;flex-wrap:wrap">Ghi vào buổi <span class="grp">${choices.map((d) => `<button type="button" class="${PB.sidOf(d) === SID ? 'on' : ''}" data-day="${PB.sidOf(d)}">${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</button>`).join('')}</span></div>` : ''}
     <div class="card"><h3>Tổng quan<small>${M.names.length} thành viên</small></h3>
       <div class="big3" style="margin:0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
       ${closedAt || !adm ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
-      <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận dự kiến mỗi người (đã đánh + chưa đánh)</summary>
-        ${M.names.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· bậc ${M.byName[p].tier}</small></span><span class="prog" style="width:52%"><span class="bar"><span style="width:${Math.min(100, (st.games[p] + plan[p]) / Math.max(1, M.P.trialMinMatches) * 100)}%"></span></span>${st.games[p]} + ${plan[p]}</span></div>`).join('')}
-        <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Trước mỗi buổi nên bấm ghép lại: máy ưu tiên ghép cho người đã đăng ký đi buổi đó (mục Hôm nay), phần còn lại chia cho cả CLB. Trận đã đánh giữ nguyên.</div></details></div>
+</div>
 
     <div class="card"><h3>Chưa đánh<small>${open.length} trận${adm ? " · chạm tên để đổi người" : ""}</small></h3>
       ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
@@ -306,9 +311,7 @@ function renderPool() {
 
     ${sids.length ? sids.map((sid) => {
       const s = M.sessions[sid], closed = sid === SID ? T.closed : !!s && s.status === 'closed', dd = PB.dateOf(sid), list = by[sid];
-      return `<div class="card"><h3>Đã đánh · ${DOW_LONG[dd.getDay()]} ${dm(sid)}<small>${list.length} trận</small></h3>
-        ${list.filter((m) => !mineOnly || isMine(m)).map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? '' : 'color:var(--text);font-weight:600'}">${m.B.map(nm).join(' + ')}</div>${whoLog(m.id)}</div>
-          <span class="res">${esc(m.sa)}–${esc(m.sb)}</span>${closed || closedAt || !adm ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-key="${esc([...m.A, ...m.B].join('~'))}">Sửa</button>`}</div>`; }).join('')}</div>`;
+      return histCard(sid, list, closed || closedAt || !adm, dd);
     }).join('') : ''}`;
 
   document.querySelectorAll('[data-day]').forEach((b) => {
@@ -343,9 +346,9 @@ function renderPool() {
   });
   document.querySelectorAll('[data-hedit]').forEach((b) => {
     b.onclick = async () => {
-      const sid = b.dataset.hedit, key = b.dataset.key;
+      const sid = b.dataset.hedit, id = b.dataset.id;
       if (sid !== SID) { if (T.dirty) await pushNow(); if (!choices.some((d) => PB.sidOf(d) === sid)) choices.push(PB.dateOf(sid)); loadSession(sid); }
-      const i = T.done.findIndex((m) => [...m.A, ...m.B].join('~') === key);
+      const i = T.done.findIndex((m) => m.id === id);
       if (i >= 0) editDone(i);
     };
   });
