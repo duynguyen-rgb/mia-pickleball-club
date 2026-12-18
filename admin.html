@@ -110,7 +110,26 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 <div class="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
-<script src="pb.js"></script>
+<script>
+/* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
+   đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
+window.PB_BUILD = '202612181006';
+(function () {
+  var busy = false;
+  function check() {
+    if (busy || document.hidden || location.protocol.indexOf('http') !== 0) return; busy = true;
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      busy = false; t = String(t || '').trim();
+      if (!/^\d{12}$/.test(t) || t <= window.PB_BUILD) return;
+      var k = 'pb_reload_' + t; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
+      var el = document.activeElement; if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) { try { sessionStorage.removeItem(k); } catch (e) {} return; }
+      location.replace(location.pathname + '?v=' + t + location.hash);
+    }).catch(function () { busy = false; });
+  }
+  check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
+})();
+</script>
+<script src="pb.js?v=202612181006"></script>
 <script>
 /* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
 let M = null, loadErr = '';
