@@ -1,16 +1,23 @@
 /**
- * MIA Pickleball Club — cổng đọc/ghi cho Google Sheet "MIA Pickleball Club - Database".
- * Cài: mở sheet → Tiện ích mở rộng → Apps Script → dán toàn bộ file này → Triển khai → Ứng dụng web.
- * Mã PIN admin KHÔNG để trong mã: đặt ở Cài đặt dự án → Thuộc tính tập lệnh → ADMIN_PIN.
+ * MIA Pickleball Club — cổng đọc/ghi giữa web pick.mia.vn và Google Sheet "MIA Pickleball Club - Database".
  *
- * GET  ?action=all                → toàn bộ dữ liệu web cần (thành viên, buổi, điểm danh, trận, điểm, tham số)
- * POST {action:"going", session_id, nickname, going:true|false}          → thành viên bấm "Tôi đi"
- * POST {action:"save_matches", pin, session:{...}, matches:[...]}        → admin lưu lịch trận + tỷ số của 1 buổi
- * POST {action:"close_session", pin, session_id}                         → admin chốt buổi (chơi thật thì tính điểm)
- * POST {action:"reopen_session", pin, session_id}                        → admin mở lại buổi vừa chốt
- * POST gửi dạng text/plain (JSON trong thân) để trình duyệt không phải hỏi trước.
+ * CÀI / CẬP NHẬT: mở Sheet → Tiện ích mở rộng → Apps Script → dán toàn bộ file này → Lưu →
+ *   Triển khai → Quản lý các tùy chọn triển khai → sửa (bút chì) → Phiên bản mới → Triển khai. Địa chỉ web app giữ nguyên.
+ * Thuộc tính tập lệnh (không để trong mã): ADMIN_PIN (mã quản trị gốc), TOKEN_SECRET (tự tạo lần đầu).
+ *
+ * GET  ?action=all&token=…      toàn bộ dữ liệu web cần (thành viên, buổi, đăng ký, trận, điểm, tham số, ghép sẵn)
+ * GET  ?action=photos&token=…   ảnh đại diện tải lên
+ * POST (JSON trong thân, dạng text/plain để trình duyệt không phải hỏi trước), theo "action":
+ *   ai cũng gọi được : members_public, join_request, set_pin, login, claim_admin
+ *   thành viên       : going, rename_me, change_pin, set_photo (ảnh của mình)
+ *   admin            : members_private, upsert_member, delete_member, set_admin, reset_pin, set_photo (ảnh người khác),
+ *                      join_decide, save_matches, save_pool, close_session, reopen_session, close_trial, check_pin
+ *
+ * MỤC LỤC: 1 Cấu hình · 2 Vào/ra & quyền · 3 Đọc Sheet · 4 Bộ nhớ đệm · 5 Buổi, đăng ký, trận · 6 Chốt buổi & tính điểm ·
+ *          7 Thành viên · 8 Xin vào CLB · 9 Ghép sẵn · 10 Chốt ghi thử · 11 Đăng nhập · 12 Thông tin cá nhân
  */
 
+/* ---------- 1. Cấu hình: múi giờ, cột của từng tab ---------- */
 const TZ = 'Asia/Ho_Chi_Minh';
 const COLS = {
   members: ['member_id', 'nickname', 'full_name', 'tier', 'photo_url', 'joined_date', 'active', 'note', 'gender'],
@@ -21,7 +28,7 @@ const COLS = {
   pool: ['pool_id', 'a1', 'a2', 'b1', 'b2', 'created_at', 'note']
 };
 
-/* ---------- vào / ra ---------- */
+/* ---------- 2. Vào / ra và quyền ---------- */
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'all';
   try {
@@ -60,7 +67,7 @@ function doPost(e) {
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;
       case 'upsert_member': requirePin_(body); out = upsertMember_(body); break;
-      case 'members_private': requirePin_(body); { const au = authMap_(); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash), is_admin: !!(au[m.nickname] && au[m.nickname].admin) })), requests: joinRows_().filter((r) => r.status === 'pending').map((r) => ({ request_id: r.request_id, nickname: r.nickname, full_name: r.full_name, gender: r.gender, created_at: r.created_at })) }; } break;
+      case 'members_private': requirePin_(body); out = membersPrivate_(); break;
       case 'save_pool': requirePin_(body); out = savePool_(body); break;
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
@@ -98,7 +105,7 @@ function adminPinOk_(input) {
   cache.remove('fail_adminpin');
 }
 
-/* ---------- đọc sheet ---------- */
+/* ---------- 3. Đọc Sheet ---------- */
 function sheet_(name) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name);
   if (!sh) throw new Error('Không thấy tab ' + name);
@@ -137,6 +144,7 @@ function config_() {
   return out;
 }
 
+/* ---------- 4. Bộ nhớ đệm ---------- */
 /* Bộ nhớ đệm cho dữ liệu lớn: mỗi mục của CacheService tối đa 100KB, nên chia thành mảnh 30.000 ký tự
    (tiếng Việt tối đa 3 byte/ký tự → dưới 90KB/mảnh). Thiếu mảnh nào thì coi như không có đệm. */
 function cacheGetBig_(key) {
@@ -186,7 +194,7 @@ function readAll_() {
   return data;
 }
 
-/* ---------- ghi ---------- */
+/* ---------- 5. Buổi, đăng ký đi, lưu trận ---------- */
 function now_() { return new Date(); }
 
 /* Ghi thử không giới hạn thời gian: chưa hoàn thành ghi thử thì mọi buổi là ghi thử.
@@ -280,7 +288,7 @@ function saveMatches_(b, u) {
   return { ok: true, saved: incoming.length };
 }
 
-/* ---------- chốt buổi và tính điểm (luật MIA Rating v1.0) ---------- */
+/* ---------- 6. Chốt buổi và tính điểm (luật MIA Rating v1.0) ---------- */
 function E_(ra, rb) { return 1 / (1 + Math.pow(10, (rb - ra) / 400)); }
 function core_(ra, rb, sa, sb, C) {
   const e = E_(ra, rb), w = sa > sb ? 1 : 0;
@@ -368,7 +376,7 @@ function reopenSession_(sid) {
   return { ok: true };
 }
 
-/* ---------- thành viên ---------- */
+/* ---------- 7. Thành viên ---------- */
 function upsertMember_(b) {
   const nick = String(b.nickname || '').trim();
   if (!nick || nick.length > 30) throw new Error('Tên phải có từ 1 đến 30 ký tự');
@@ -399,6 +407,15 @@ function upsertMember_(b) {
   return { ok: true, added: nick, member_id: id };
 }
 
+/* Thông tin riêng cho admin: họ tên, giới tính, đã có mã chưa, có phải admin; kèm các yêu cầu xin vào đang chờ. */
+function membersPrivate_() {
+  const au = authMap_();
+  return {
+    ok: true,
+    members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash), is_admin: !!(au[m.nickname] && au[m.nickname].admin) })),
+    requests: joinRows_().filter((r) => r.status === 'pending').map((r) => ({ request_id: r.request_id, nickname: r.nickname, full_name: r.full_name, gender: r.gender, created_at: r.created_at }))
+  };
+}
 /* Xoá hẳn thành viên thêm nhầm: chỉ khi chưa có trận, chưa có điểm. Đã có lịch sử thì dùng "cho nghỉ". */
 function dropRows_(sh, nCols, keepFn) {
   const last = sh.getLastRow(); if (last < 2) return;
@@ -422,7 +439,61 @@ function deleteMember_(b) {
   return { ok: true, deleted: nick };
 }
 
-/* ---------- ngân hàng trận ghép sẵn (ghi thử) ---------- */
+/* ---------- 8. Xin vào CLB: người mới gửi ở trang chọn tên, admin duyệt ở thanh báo trên cùng ---------- */
+const JOIN_COLS = ['request_id', 'nickname', 'full_name', 'gender', 'status', 'device', 'created_at', 'handled_by', 'handled_at', 'tier'];
+function joinSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('join_requests');
+  if (!sh) { sh = ss.insertSheet('join_requests'); sh.getRange(1, 1, 1, JOIN_COLS.length).setValues([JOIN_COLS]); sh.setFrozenRows(1); }
+  return sh;
+}
+/* đọc yêu cầu; chưa có tab thì coi như rỗng (không tạo tab khi chỉ đọc) */
+function joinRows_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('join_requests');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, JOIN_COLS.length).getValues().map((r, i) => {
+    const o = { row: i + 2 }; JOIN_COLS.forEach((c, k) => { o[c] = r[k] instanceof Date ? fmt_(r[k]) : String(r[k]).trim(); }); return o;
+  }).filter((o) => o.request_id);
+}
+function joinRequest_(b) {
+  const nick = String(b.nickname || '').trim().replace(/\s+/g, ' ');
+  if (!nick) throw new Error('Nhập biệt danh');
+  if (nick.length > 20) throw new Error('Biệt danh tối đa 20 ký tự');
+  if (/[~|,;<>"'`\\]/.test(nick)) throw new Error('Biệt danh không dùng các ký tự ~ | , ; < > " \' ` \\');
+  const full = String(b.full_name || '').trim().replace(/\s+/g, ' ');
+  if (full.length < 4 || full.length > 60) throw new Error('Nhập họ tên đầy đủ (4 đến 60 ký tự)');
+  if (/[<>"`\\]/.test(full)) throw new Error('Họ tên có ký tự không hợp lệ');
+  if (!['Nam', 'Nữ'].includes(b.gender)) throw new Error('Chọn giới tính');
+  const dev = String(b.device || '');
+  if (!/^[a-z0-9]{8,40}$/i.test(dev)) throw new Error('Máy này chưa gửi được. Tải lại trang rồi thử lại');
+  const low = nick.toLowerCase();
+  if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === low))
+    throw new Error('Biệt danh này đã có trong CLB. Nếu là bạn thì chọn tên đó ở danh sách, nếu không thì chọn biệt danh khác');
+  const pend = joinRows_().filter((r) => r.status === 'pending');
+  const mine = pend.find((r) => r.device === dev);
+  if (mine) throw new Error('Máy này đã gửi yêu cầu cho ' + mine.nickname + ', đang chờ admin duyệt');
+  if (pend.some((r) => r.nickname.toLowerCase() === low)) throw new Error('Biệt danh này đang chờ admin duyệt. Chọn biệt danh khác');
+  if (pend.length >= 15) throw new Error('Đang có nhiều yêu cầu chờ duyệt. Nhờ admin CLB duyệt bớt rồi gửi lại');
+  const now = new Date(), id = 'J' + Utilities.formatDate(now, TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+  joinSheet_().appendRow([id, nick, full, b.gender, 'pending', dev, Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), '', '', '']);
+  return { ok: true, nickname: nick };
+}
+function joinDecide_(b, u) {
+  const r = joinRows_().find((x) => x.request_id === String(b.request_id || ''));
+  if (!r) throw new Error('Không thấy yêu cầu này');
+  if (r.status !== 'pending') throw new Error('Yêu cầu của ' + r.nickname + ' đã được xử lý rồi');
+  let added = null;
+  if (b.approve) {
+    if (!['A', 'B', 'C', 'D', 'E'].includes(b.tier)) throw new Error('Chọn bậc cho ' + r.nickname);
+    if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === r.nickname.toLowerCase()))
+      throw new Error('Đã có thành viên tên ' + r.nickname + '. Bỏ yêu cầu này hoặc nhờ người đó đổi biệt danh');
+    added = upsertMember_({ nickname: r.nickname, full_name: r.full_name, gender: r.gender, tier: b.tier });
+  }
+  joinSheet_().getRange(r.row, 5, 1, 1).setValue(b.approve ? 'approved' : 'rejected');
+  joinSheet_().getRange(r.row, 8, 1, 3).setValues([[u.nick, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), b.approve ? b.tier : '']]);
+  return { ok: true, nickname: r.nickname, approved: !!b.approve, member_id: added && added.member_id };
+}
+/* ---------- 9. Ngân hàng trận ghép sẵn (ghi thử) ---------- */
 function poolSheet_() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName('pool');
@@ -445,7 +516,7 @@ function savePool_(b) {
   return { ok: true, saved: items.length };
 }
 
-/* ---------- chốt ghi thử: giải điểm khởi đầu + hệ số C (đặc tả mục 4) ---------- */
+/* ---------- 10. Chốt ghi thử: giải điểm khởi đầu + hệ số C (đặc tả mục 4) ---------- */
 function setConfig_(key, val) {
   const sh = sheet_('config'), last = sh.getLastRow();
   const keys = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map((r) => String(r[0])) : [];
@@ -534,7 +605,7 @@ function closeTrial_(b) {
   return out;
 }
 
-/* ---------- đăng nhập từng thành viên: mã riêng 4–6 số, chỉ lưu bản băm ---------- */
+/* ---------- 11. Đăng nhập từng thành viên: mã riêng 4–6 số, chỉ lưu bản băm ---------- */
 const AUTH_COLS = ['nickname', 'pin_hash', 'salt', 'is_admin', 'pin_set_at', 'last_login'];
 function authSheet_() {
   const ss = SpreadsheetApp.getActive();
@@ -603,60 +674,6 @@ function membersPublic_(b) {
   return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })), mine };
 }
 
-/* ---------- xin vào CLB: người mới gửi ở trang chọn tên, admin duyệt ở Ghi thử > Danh sách thành viên ---------- */
-const JOIN_COLS = ['request_id', 'nickname', 'full_name', 'gender', 'status', 'device', 'created_at', 'handled_by', 'handled_at', 'tier'];
-function joinSheet_() {
-  const ss = SpreadsheetApp.getActive();
-  let sh = ss.getSheetByName('join_requests');
-  if (!sh) { sh = ss.insertSheet('join_requests'); sh.getRange(1, 1, 1, JOIN_COLS.length).setValues([JOIN_COLS]); sh.setFrozenRows(1); }
-  return sh;
-}
-/* đọc yêu cầu; chưa có tab thì coi như rỗng (không tạo tab khi chỉ đọc) */
-function joinRows_() {
-  const sh = SpreadsheetApp.getActive().getSheetByName('join_requests');
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, JOIN_COLS.length).getValues().map((r, i) => {
-    const o = { row: i + 2 }; JOIN_COLS.forEach((c, k) => { o[c] = r[k] instanceof Date ? fmt_(r[k]) : String(r[k]).trim(); }); return o;
-  }).filter((o) => o.request_id);
-}
-function joinRequest_(b) {
-  const nick = String(b.nickname || '').trim().replace(/\s+/g, ' ');
-  if (!nick) throw new Error('Nhập biệt danh');
-  if (nick.length > 20) throw new Error('Biệt danh tối đa 20 ký tự');
-  if (/[~|,;<>"'`\\]/.test(nick)) throw new Error('Biệt danh không dùng các ký tự ~ | , ; < > " \' ` \\');
-  const full = String(b.full_name || '').trim().replace(/\s+/g, ' ');
-  if (full.length < 4 || full.length > 60) throw new Error('Nhập họ tên đầy đủ (4 đến 60 ký tự)');
-  if (/[<>"`\\]/.test(full)) throw new Error('Họ tên có ký tự không hợp lệ');
-  if (!['Nam', 'Nữ'].includes(b.gender)) throw new Error('Chọn giới tính');
-  const dev = String(b.device || '');
-  if (!/^[a-z0-9]{8,40}$/i.test(dev)) throw new Error('Máy này chưa gửi được. Tải lại trang rồi thử lại');
-  const low = nick.toLowerCase();
-  if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === low))
-    throw new Error('Biệt danh này đã có trong CLB. Nếu là bạn thì chọn tên đó ở danh sách, nếu không thì chọn biệt danh khác');
-  const pend = joinRows_().filter((r) => r.status === 'pending');
-  const mine = pend.find((r) => r.device === dev);
-  if (mine) throw new Error('Máy này đã gửi yêu cầu cho ' + mine.nickname + ', đang chờ admin duyệt');
-  if (pend.some((r) => r.nickname.toLowerCase() === low)) throw new Error('Biệt danh này đang chờ admin duyệt. Chọn biệt danh khác');
-  if (pend.length >= 15) throw new Error('Đang có nhiều yêu cầu chờ duyệt. Nhờ admin CLB duyệt bớt rồi gửi lại');
-  const now = new Date(), id = 'J' + Utilities.formatDate(now, TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-  joinSheet_().appendRow([id, nick, full, b.gender, 'pending', dev, Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), '', '', '']);
-  return { ok: true, nickname: nick };
-}
-function joinDecide_(b, u) {
-  const r = joinRows_().find((x) => x.request_id === String(b.request_id || ''));
-  if (!r) throw new Error('Không thấy yêu cầu này');
-  if (r.status !== 'pending') throw new Error('Yêu cầu của ' + r.nickname + ' đã được xử lý rồi');
-  let added = null;
-  if (b.approve) {
-    if (!['A', 'B', 'C', 'D', 'E'].includes(b.tier)) throw new Error('Chọn bậc cho ' + r.nickname);
-    if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === r.nickname.toLowerCase()))
-      throw new Error('Đã có thành viên tên ' + r.nickname + '. Bỏ yêu cầu này hoặc nhờ người đó đổi biệt danh');
-    added = upsertMember_({ nickname: r.nickname, full_name: r.full_name, gender: r.gender, tier: b.tier });
-  }
-  joinSheet_().getRange(r.row, 5, 1, 1).setValue(b.approve ? 'approved' : 'rejected');
-  joinSheet_().getRange(r.row, 8, 1, 3).setValues([[u.nick, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), b.approve ? b.tier : '']]);
-  return { ok: true, nickname: r.nickname, approved: !!b.approve, member_id: added && added.member_id };
-}
 function checkPinFormat_(pin) { if (!/^\d{4,6}$/.test(String(pin || ''))) throw new Error('Mã phải gồm 4 đến 6 chữ số'); }
 function setPin_(b) {
   const nick = String(b.nickname || '').trim();
@@ -703,7 +720,7 @@ function setAdmin_(b) {
   return { ok: true, nickname: nick, is_admin: !!b.is_admin };
 }
 
-/* ---------- thông tin cá nhân: ảnh đại diện, đổi biệt danh, đổi mã ----------
+/* ---------- 12. Thông tin cá nhân: ảnh đại diện, đổi biệt danh, đổi mã ----------
  * Ảnh lưu ở tab photos (ảnh vuông nhỏ dạng data URL, ≤ 45.000 ký tự), members.photo_url ghi "p:<phiên bản>"
  * để máy khách biết khi nào cần tải lại ảnh. Tên đầy đủ, giới tính, bậc: chỉ admin sửa. */
 const PHOTO_COLS = ['nickname', 'data', 'updated_at'];
