@@ -157,6 +157,7 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .tabs4 button{flex:1 1 auto;padding:0 6px;font-size:12px}
 .wholog{display:block;font-size:11px;color:var(--sub);font-weight:500;margin-top:2px}
 </style>
+<link rel="stylesheet" href="assets/pb.css?v=202612181227">
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -183,12 +184,14 @@ window.PB_BUILD = '202612181227';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181227"></script>
+<script src="assets/js/pb-core.js?v=202612181227"></script>
+<script src="assets/js/pb-ui.js?v=202612181227"></script>
+<script src="assets/js/pb-auth.js?v=202612181227"></script>
 <script>
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
-const BRAND = '<div class="brand"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
+const BRAND = '<div class="brand"><img src="assets/logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
@@ -208,8 +211,7 @@ const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
 /* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
 const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
 const TIERP = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { $, esc } = PB.ui;
 const store = PB.ls, pad = PB.pad;
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -756,8 +758,7 @@ function askPin(after) {
   };
   go.onclick = run; inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
 }
-let tt;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { PB.ui.toast(msg, 2200); }
 
 function apply(model) {
   M = model; me = PB.me(); loadErr = '';

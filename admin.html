@@ -104,6 +104,7 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 </style>
+<link rel="stylesheet" href="assets/pb.css?v=202612181227">
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -129,7 +130,9 @@ window.PB_BUILD = '202612181227';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181227"></script>
+<script src="assets/js/pb-core.js?v=202612181227"></script>
+<script src="assets/js/pb-ui.js?v=202612181227"></script>
+<script src="assets/js/pb-auth.js?v=202612181227"></script>
 <script>
 /* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
 let M = null, loadErr = '';
@@ -140,8 +143,7 @@ let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null;
 
 const TIER = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
 const W_PT = 40, W_PH = 8, W_OT = 6, W_OH = 1, W_BAL = 1 / 25;
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { $, esc } = PB.ui;
 const store = PB.ls;
 const pad = PB.pad;
 const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -347,7 +349,7 @@ function plan(keep) {
   return out;
 }
 
-const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+const fmt = (v) => PB.ui.signed(v, 1);
 
 /* ---- danh sách trận theo chế độ ---- */
 const allMatches = () => (S.mode === 'trial' ? S.rounds.flatMap((r) => r.matches) : S.real);
@@ -670,8 +672,7 @@ $('#closeBtn').onclick = async () => {
   });
 };
 
-let tt;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
+function toast(msg) { PB.ui.toast(msg, 1800); }
 function reload() { PB.load((m) => { M = m; loadErr = ''; NAMES = M.names; if (!choices.length) choices = sessionChoices(); if (SID) pickSession(SESSION); render(); showSync(); }, (e) => { toast('Chưa tải được: ' + (e.message || e)); }); }
 let first = true;
 render();

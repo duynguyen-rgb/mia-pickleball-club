@@ -110,6 +110,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 .st3 small{font-size:12px;color:var(--sub)}
 .empty{margin:14px 12px 0;padding:16px;border-radius:16px;background:var(--card);text-align:center;font-size:13px;color:var(--sub)}
 </style>
+<link rel="stylesheet" href="assets/pb.css?v=202612181227">
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -134,17 +135,17 @@ window.PB_BUILD = '202612181227';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181227"></script>
+<script src="assets/js/pb-core.js?v=202612181227"></script>
+<script src="assets/js/pb-ui.js?v=202612181227"></script>
+<script src="assets/js/pb-auth.js?v=202612181227"></script>
 <script>
 /* Trang chủ: giai đoạn ghi thử dùng bố cục 3C (số liệu CLB), chơi thật dùng 3A (bảng tin). Dữ liệu thật qua pb.js. */
 let M = null, loadErr = '', busy = false;
 const pending = {};
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { $, esc, dshort, hhmm, ini } = PB.ui;
 const pad = PB.pad;
 let me = PB.me();
 const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-const dshort = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 /* sân đấu: lấy từ config (venue_name, venue_address, venue_map_url); trống thì không hiện */
 function venueRow(P) {
   if (!P.venue) return '';
@@ -152,10 +153,8 @@ function venueRow(P) {
   return `<a class="venue" href="${esc(url)}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
     <span class="vt"><b>${esc(P.venue)}</b>${P.venueAddr ? `<small>${esc(P.venueAddr)}</small>` : ''}</span><span class="vg">Chỉ đường ›</span></a>`;
 }
-const hhmm = (h) => `${Math.floor(h)}:${pad(Math.round((h % 1) * 60))}`;
-const ini = (n) => n.slice(0, 2).toUpperCase();
-const av = (n) => { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${esc(p)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(ini(n))}'))">` : esc(ini(n)); };
-const logo = `<header><img src="logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>`;
+const av = (n) => PB.ui.avatar(M, n);
+const logo = `<header><img src="assets/logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>`;
 
 function week() {
   const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -259,8 +258,7 @@ function render() {
   if (gb) { const nx = PB.nextSession(M.P); gb.onclick = () => toggleGoing(nx.sid, !goingList(nx.sid).includes(me)); }
 }
 
-let tt;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
+function toast(msg) { PB.ui.toast(msg, 2000); }
 render();
 addEventListener('pb:members', () => PB.load((m) => { M = m; if (!busy) render(); }));
 PB.load((model) => { M = model; me = PB.me(); loadErr = ''; try { PB.navMode(model); } catch (e) {} if (!busy) render(); },

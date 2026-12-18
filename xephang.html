@@ -125,11 +125,12 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 .tprog small{font-size:12px;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="assets/pb.css?v=202612181227">
 </head>
 <body>
 <div class="app">
   <header>
-    <img id="logo" src="logo-chu.svg" alt="MIA.vn">
+    <img id="logo" src="assets/logo-chu.svg" alt="MIA.vn">
     <span class="club">PICKLEBALL CLUB</span>
   </header>
   <div class="titlebar">
@@ -174,14 +175,15 @@ window.PB_BUILD = '202612181227';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181227"></script>
+<script src="assets/js/pb-core.js?v=202612181227"></script>
+<script src="assets/js/pb-ui.js?v=202612181227"></script>
+<script src="assets/js/pb-auth.js?v=202612181227"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. Có bản lưu trên máy thì hiện ngay, bản mới tải ngầm. */
 let M = null, loadErr = '';
 
-const $ = (s) => document.querySelector(s);
+const { $, esc } = PB.ui;
 const store = PB.ls;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = (n) => n.slice(0, 2).toUpperCase();
 const photoOf = (n) => (M && M.byName[n] ? M.byName[n].photo : '');
 const avatar = (n) => photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : esc(initials(n));
@@ -193,7 +195,7 @@ let me = PB.me();
 /* ---- giao diện: một nền Sân đêm neon ---- */
 function applyTheme() {
   document.documentElement.classList.add('night');
-  $('#logo').src = 'logo-chu.svg';
+  $('#logo').src = 'assets/logo-chu.svg';
 }
 
 /* ---- tính bảng ---- */
@@ -390,11 +392,7 @@ $('#meBar').onclick = () => {
 const celebrate = (ms) => { if (M && (tab === 'skill' ? M.skill : M.season).ranked.length && (tab === 'season' || M.published)) FX.show(ms); };
 $('#tabSkill').onclick = () => { tab = 'skill'; render(); celebrate(2500); };
 $('#tabSeason').onclick = () => { tab = 'season'; render(); celebrate(2500); };
-let tt;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1800); }
-document.querySelectorAll('[data-soon]').forEach((b) => {
-  b.onclick = () => toast(`Màn "${b.textContent.trim()}" đang làm`);
-});
+function toast(msg) { PB.ui.toast(msg, 1800); }
 
 /* ---- pháo hoa cụm top 3 ---- */
 const FX = (() => {
