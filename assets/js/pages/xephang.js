@@ -3,9 +3,7 @@ let M = null, loadErr = '';
 
 const { $, esc } = PB.ui;
 const store = PB.ls;
-const initials = (n) => n.slice(0, 2).toUpperCase();
-const photoOf = (n) => (M && M.byName[n] ? M.byName[n].photo : '');
-const avatar = (n) => photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : esc(initials(n));
+const avatar = (n) => PB.ui.avatar(M, n);   /* ảnh lỗi → chữ viết tắt (xử lý chung ở pb-ui) */
 const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
 
 let tab = 'skill';
@@ -213,71 +211,8 @@ $('#tabSkill').onclick = () => { tab = 'skill'; render(); celebrate(2500); };
 $('#tabSeason').onclick = () => { tab = 'season'; render(); celebrate(2500); };
 function toast(msg) { PB.ui.toast(msg, 1800); }
 
-/* ---- pháo hoa cụm top 3 ---- */
-const FX = (() => {
-  const cv = $('#fx'), ctx = cv.getContext('2d'), stage = $('#stage');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const NIGHT_C = ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'], DAY_C = ['#EF4F24', '#0BA58A', '#2B7FE0', '#F2A900', '#7FAE00', '#E0457B'];
-  const pal = () => document.documentElement.classList.contains('night') ? NIGHT_C : DAY_C;
-  let W = 0, H = 0, parts = [], rockets = [], raf = 0, timer = 0, until = 0;
-  function size() {
-    const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  function explode(x, y, c) {
-    const C = pal(), n = 46 + Math.random() * 20, c2 = C[(Math.random() * C.length) | 0];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * .2, sp = 1.6 + Math.random() * 2.6;
-      parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: .012 + Math.random() * .012, c: Math.random() < .25 ? c2 : c, s: 1.6 + Math.random() * 1.4 });
-    }
-  }
-  function launch(tx, ty) {
-    const x = tx ?? W * (.12 + Math.random() * .76), y = ty ?? H * (.10 + Math.random() * .22);
-    rockets.push({ x: x + (Math.random() - .5) * 30, y: H, tx: x, ty: y, c: pal()[(Math.random() * 5) | 0] });
-    loop();
-  }
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    const night = document.documentElement.classList.contains('night');
-    ctx.globalCompositeOperation = night ? 'lighter' : 'source-over';
-    rockets = rockets.filter((r) => {
-      const py = r.y; r.y += (r.ty - r.y) * .09 - 2.2; r.x += (r.tx - r.x) * .08;
-      ctx.strokeStyle = r.c; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(r.x, py + 10); ctx.lineTo(r.x, r.y); ctx.stroke();
-      if (r.y <= r.ty + 4) { explode(r.x, r.y, r.c); return false; }
-      return true;
-    });
-    parts = parts.filter((p) => {
-      p.px = p.x; p.py = p.y; p.vx *= .975; p.vy = p.vy * .975 + .045; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
-      if (p.life <= 0) return false;
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.strokeStyle = p.c; ctx.lineWidth = p.s; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(p.px - p.vx * 1.6, p.py - p.vy * 1.6); ctx.lineTo(p.x, p.y); ctx.stroke();
-      if (p.life > .55 && Math.random() < .25) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(p.x - .8, p.y - .8, 1.6, 1.6); }
-      return true;
-    });
-    ctx.globalAlpha = 1;
-    raf = rockets.length || parts.length ? requestAnimationFrame(frame) : 0;
-  }
-  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
-  function show(ms) {
-    if (calm) return;
-    until = Date.now() + ms; clearTimeout(timer);
-    [0, 350, 800].forEach((t) => setTimeout(() => launch(), t));
-    const tick = () => {
-      if (document.hidden) { timer = setTimeout(tick, 1500); return; }
-      if (Date.now() < until) { launch(); timer = setTimeout(tick, 700 + Math.random() * 500); }
-      else { launch(); timer = setTimeout(tick, 7000 + Math.random() * 3000); }
-    };
-    timer = setTimeout(tick, 1300);
-  }
-  size(); addEventListener('resize', size);
-  stage.addEventListener('pointerdown', (e) => {
-    if (calm) return;
-    const r = stage.getBoundingClientRect(); launch(e.clientX - r.left, Math.min(e.clientY - r.top, H * .45));
-  });
-  return { show, size };
-})();
+/* ---- pháo hoa cụm top 3 (dùng chung ở pb-ui) ---- */
+const FX = PB.ui.fireworks($('#stage'), $('#fx'));
 applyTheme();
 render();
 let shown = false;

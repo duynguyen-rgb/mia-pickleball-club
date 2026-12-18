@@ -57,20 +57,38 @@ function goBtn(cls, offCls, nx) {
   return `<div class="go2row"><button class="${cls}" type="button" id="goBtn" data-go="1">✋ Tôi đi</button><button class="${cls} ${offCls}" type="button" id="noBtn" data-go="0">Không đi</button></div>`;
 }
 
-/* ---------- giai đoạn ghi thử: buổi tối nay + đường đua 8 trận + vua thắng 5 buổi gần nhất ---------- */
-function renderTrial() {
-  const P = M.P, T = M.trial, nx = PB.nextSession(P);
-  /* Vua thắng: tính trên 5 buổi gần nhất CLB có đánh (bỏ qua ngày nghỉ, buổi không ai nhập trận).
-     Xếp: nhiều trận thắng nhất → tỷ lệ thắng → hiệu số điểm; vẫn hoà (thường là 2 người cùng cặp) thì hiện cùng lúc */
+/* ---------- phần dùng chung cho 2 giai đoạn ---------- */
+/* Vua thắng: tính trên 5 buổi gần nhất CLB có đánh (bỏ qua ngày nghỉ, buổi không ai nhập trận).
+   Xếp: nhiều trận thắng nhất → tỷ lệ thắng → hiệu số điểm; vẫn hoà (thường là 2 người cùng cặp) thì hiện cùng lúc */
+function winKing() {
   const lastSids = [...new Set(M.matches.filter((m) => m.played).map((m) => m.sid))].sort().reverse().slice(0, 5);
-  const wk = M.matches.filter((m) => m.played && lastSids.includes(m.sid));
   const S = {};
-  wk.forEach((m) => [[m.A, m.sa, m.sb], [m.B, m.sb, m.sa]].forEach(([t, f, a]) => t.forEach((p) => {
+  M.matches.filter((m) => m.played && lastSids.includes(m.sid)).forEach((m) => [[m.A, m.sa, m.sb], [m.B, m.sb, m.sa]].forEach(([t, f, a]) => t.forEach((p) => {
     const s = (S[p] ||= { n: p, w: 0, g: 0, d: 0 }); s.g++; s.d += f - a; if (f > a) s.w++;
   })));
   const ord = (x, y) => y.w - x.w || y.w / y.g - x.w / x.g || y.d - x.d;
   const wl = Object.values(S).filter((s) => s.w > 0 && M.byName[s.n]).sort(ord);
-  const kings = wl.length ? wl.filter((s) => ord(s, wl[0]) === 0) : [];
+  if (!wl.length) return null;
+  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
+  return { k: lastSids.length > 1 ? `VUA THẮNG ${lastSids.length} BUỔI GẦN NHẤT` : 'VUA THẮNG BUỔI GẦN NHẤT',
+    rows: wl.filter((s) => ord(s, wl[0]) === 0).map((s) => ({ n: s.n, v: `${s.w} thắng · ${s.w}/${s.g} trận · hiệu số ${sgn(s.d)}` })) };
+}
+/* thẻ vua: đồng hạng thì mỗi người 1 dòng riêng (ảnh + tên + thành tích), tối đa 4 dòng, dư thì ghi +N người nữa */
+const trophy = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD25A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+function kingCard(king) {
+  if (!king) return '';
+  return `<section class="lead king kbox fade"><div class="kh"><span class="k">${king.k}</span><span class="tr">${trophy}</span></div>
+      ${king.rows.slice(0, 4).map((r) => `<a class="krow" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="av">${av(r.n)}</span><span><span class="n">${esc(r.n)}</span><span class="kv">${r.v}</span></span></a>`).join('')}
+      ${king.rows.length > 4 ? `<div class="kmore">+${king.rows.length - 4} người nữa</div>` : ''}</section>`;
+}
+/* hàng ảnh người đã đăng ký, bấm mở danh sách 3 nhóm */
+function goStack(going) {
+  return `<button class="stack" type="button" id="goList">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span><span class="t2">Xem ai đi ›</span></button>`;
+}
+
+/* ---------- giai đoạn ghi thử: buổi tối nay + đường đua 8 trận + vua thắng 5 buổi gần nhất ---------- */
+function renderTrial() {
+  const P = M.P, T = M.trial, nx = PB.nextSession(P);
   const going = goingList(nx.sid), isToday = nx.sid === PB.sidOf(new Date());
   const minM = P.trialMinMatches, minP = P.trialMinPartners;
   const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0, ok: (p.trialGames || 0) >= minM && (p.trialPartners || 0) >= minP }))
@@ -79,65 +97,51 @@ function renderTrial() {
   const show = racers.slice(0, 5);
   if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
   const most = racers[0], mosts = most && most.g ? racers.filter((r) => r.g === most.g && r.pt === most.pt) : [];
-  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
-  /* đồng hạng: mỗi người 1 dòng riêng (ảnh + tên + thành tích), tối đa 4 dòng, dư thì ghi +N người nữa */
-  const king = kings.length ? { k: lastSids.length > 1 ? `VUA THẮNG ${lastSids.length} BUỔI GẦN NHẤT` : 'VUA THẮNG BUỔI GẦN NHẤT', rows: kings.map((s) => ({ n: s.n, v: `${s.w} thắng · ${s.w}/${s.g} trận · hiệu số ${sgn(s.d)}` })) }
-    : mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận ghi thử` })) } : null;
-  const trophy = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD25A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+  const king = winKing() || (mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận ghi thử` })) } : null);
   $('#app').innerHTML = `${logo}
     <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
       ${venueRow(P)}
-      <button class="stack" type="button" id="goList">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span><span class="t2">Xem ai đi ›</span></button>
+      ${goStack(going)}
       ${goBtn('go2 w', 'off', nx)}</section>
     <section class="box race fade"><div class="bh"><h2>Đường đua ${minM} trận</h2><span class="rk">${done}/${M.names.length} về đích</span></div>
       ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
       <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận ghi thử ›</a></section>
-    ${king ? `<section class="lead king kbox fade"><div class="kh"><span class="k">${king.k}</span><span class="tr">${trophy}</span></div>
-      ${king.rows.slice(0, 4).map((r) => `<a class="krow" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="av">${av(r.n)}</span><span><span class="n">${esc(r.n)}</span><span class="kv">${r.v}</span></span></a>`).join('')}
-      ${king.rows.length > 4 ? `<div class="kmore">+${king.rows.length - 4} người nữa</div>` : ''}</section>` : ''}`;
+    ${kingCard(king)}`;
 }
 
 /* ---------- 3A: chơi thật ---------- */
 function renderOfficial() {
-  const P = M.P, nx = PB.nextSession(P), going = goingList(nx.sid);
-  const ranked = M.skill.ranked, top = ranked.slice(0, 3);
-  const ring = ['#C6F432', '#2BD4A4', '#5BB8FF'];
-  /* nóng 7 ngày: điểm cộng nhiều nhất trong 7 ngày, kèm số hạng leo được */
-  const since = PB.sidOf(new Date(Date.now() - 7 * 864e5));
-  const gain = {}, before = {};
-  Object.entries(M.rowsBySid).filter(([sid]) => sid >= since).sort().forEach(([, rows]) => Object.values(rows).forEach((r) => {
-    if (r.phase !== 'official') return; gain[r.name] = (gain[r.name] || 0) + r.delta; if (before[r.name] === undefined) before[r.name] = r.before;
-  }));
-  const prevRank = Object.fromEntries(ranked.slice().sort((a, b) => (before[b.name] ?? b.exact) - (before[a.name] ?? a.exact)).map((p, i) => [p.name, i + 1]));
-  const hot = ranked.filter((p) => gain[p.name] > 0).sort((a, b) => (prevRank[b.name] - b.rank) - (prevRank[a.name] - a.rank) || gain[b.name] - gain[a.name])[0];
-  const lastS = Object.values(M.sessions).filter((s) => s.status === 'closed' && s.matches.some((m) => m.played)).sort((a, b) => (a.sid < b.sid ? 1 : -1))[0];
-  let lastHtml = '';
-  if (lastS) {
-    const pl = lastS.matches.filter((m) => m.played), ppl = new Set(pl.flatMap((m) => [...m.A, ...m.B]));
-    const cl = pl.slice().sort((a, b) => Math.abs(a.sa - a.sb) - Math.abs(b.sa - b.sb) || Math.max(b.sa, b.sb) - Math.max(a.sa, a.sb))[0];
-    lastHtml = `<section class="box"><div class="bh"><h2>Buổi gần nhất · ${DOW_LONG[lastS.date.getDay()]} ${dshort(lastS.date)}</h2><a href="buoi.html#buoi-${lastS.sid.replace(/-/g, '')}">Xem</a></div>
-      <div class="st3"><div><b>${ppl.size}</b><small>có mặt</small></div><div><b>${pl.length}</b><small>trận</small></div><div><b>${cl ? Math.max(cl.sa, cl.sb) + '–' + Math.min(cl.sa, cl.sb) : '–'}</b><small>sát nút nhất</small></div></div></section>`;
-  }
-  const climb = hot ? prevRank[hot.name] - hot.rank : 0;
+  const P = M.P, nx = PB.nextSession(P), going = goingList(nx.sid), isToday = nx.sid === PB.sidOf(new Date());
+  const ranked = M.skill.ranked;
+  /* Top 3: bục giống trang Xếp hạng (hạng 2 · 1 · 3) */
+  const look = { 1: { av: 62, h: 76, fs: 54, col: '#C6F432', step: 'repeating-linear-gradient(135deg,#C6F432 0 14px,#BDEA2A 14px 28px)' },
+    2: { av: 52, h: 56, fs: 42, col: '#2BD4A4', step: '#2BD4A4' }, 3: { av: 52, h: 42, fs: 34, col: '#5BB8FF', step: '#5BB8FF' } };
+  const badge = (p) => p.label || (p.rankChange >= 2 ? 'Mới lên top' : p.rank === 1 ? 'Dẫn đầu' : 'Bám đuổi');
+  const podium = [ranked[1], ranked[0], ranked[2]].filter(Boolean).map((p) => { const L = look[p.rank];
+    return `<a class="pcol r${p.rank}" href="thanhvien.html#tv-${encodeURIComponent(p.name)}" aria-label="Hạng ${p.rank}: ${esc(p.name)}, ${p.rating} điểm">
+      <span class="pav" style="width:${L.av}px;height:${L.av}px;border:4px solid ${L.col}">${av(p.name)}</span>
+      <span class="pname">${esc(p.name)}</span><span class="prating">${p.rating} điểm</span><span class="pbadge">${esc(badge(p))}</span>
+      <span class="step" style="height:${L.h}px;background:${L.step}"><span style="font-size:${L.fs}px">${p.rank}</span></span></a>`; }).join('');
   $('#app').innerHTML = `${logo}
-    <section class="hero fade"><div class="k">BUỔI TỚI${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
-      <div class="d">${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}</div>
-      <div class="l">${hhmm(P.start)}–${hhmm(P.end)} · <button class="lk" type="button" id="goList">${going.length} người đã đăng ký ›</button></div>
+    <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
+      <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
       ${venueRow(P)}
-      ${goBtn('go2', 'off', nx)}</section>
-    <section class="box"><div class="bh"><h2>Top 3 trình độ</h2><a href="xephang.html">Cả bảng</a></div>
-      ${top.length ? `<div class="top3">${top.map((p, i) => `<a href="thanhvien.html#tv-${encodeURIComponent(p.name)}"><span class="av" style="box-shadow:0 0 0 2px ${ring[i]}">${av(p.name)}</span><span class="n">${p.rank}. ${esc(p.name)}</span><span class="r" style="color:${ring[i]}">${p.rating}</span></a>`).join('')}</div>`
-        : `<p class="sched" style="margin:0">Chưa ai đủ ${P.nNew} trận để vào bảng.</p>`}</section>
-    ${hot ? `<section class="box hot"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3DDC97" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i>
-      <div><div class="k">NÓNG TUẦN NÀY</div><div class="t">${esc(hot.name)} ${climb > 0 ? `lên ${climb} hạng, đứng thứ ${hot.rank}` : `giữ hạng ${hot.rank}`}</div><div class="s">+${Math.round(gain[hot.name])} điểm trong 7 ngày</div></div></section>` : ''}
-    ${lastHtml}`;
+      ${goStack(going)}
+      ${goBtn('go2 w', 'off', nx)}</section>
+    <section class="stage fade" id="stage"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="bh"><h2>TOP 3 TRÌNH ĐỘ</h2><a href="xephang.html">Cả bảng ›</a></div>
+      ${ranked.length ? `<div class="podium">${podium}</div>` : `<p class="sched" style="margin:0 0 16px">Chưa ai đủ ${P.nNew} trận để vào bảng.</p>`}</section>
+    ${kingCard(winKing())}`;
 }
 
+let fx = null;
 function render() {
   if (!M) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1><p>${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải…'}</p></div>`; return; }
   if (!M.names.length) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1></div><div class="empty">Chưa có thành viên. Admin CLB đang chuẩn bị danh sách.</div>`; return; }
+  if (fx) { fx.stop(); fx = null; }
   if (M.published) renderOfficial(); else renderTrial();
+  /* pháo hoa trên bục top 3: bắn liên tục (tự dừng khi chuyển tab / khoá máy) */
+  const st = $('#stage'); if (st && M.skill.ranked.length) { fx = PB.ui.fireworks(st, $('#fx')); fx.show(Infinity); }
   document.querySelectorAll('#goBtn, #noBtn').forEach((x) => { x.onclick = () => toggleGoing(PB.nextSession(M.P).sid, x.dataset.go === '1'); });
   const gl = $('#goList'); if (gl) gl.onclick = () => openGoing(PB.nextSession(M.P).sid);
 }
