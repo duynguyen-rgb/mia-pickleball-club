@@ -112,7 +112,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 let M = null, loadErr = '';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TC = { A: '#C6F432', B: '#2BD4A4', C: '#5BB8FF' };
+const TC = { A: '#C6F432', B: '#2BD4A4', C: '#5BB8FF', D: '#FFB347', E: '#D9A6FF' };
 const ini = (n) => n.slice(0, 2).toUpperCase();
 const avatar = (n) => { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${esc(p)}" alt="">` : esc(ini(n)); };
 const pad = PB.pad;
@@ -136,7 +136,7 @@ function renderList() {
   $('#app').innerHTML = `${header}
     <h1>Thành viên</h1>
     <div class="filters" role="group" aria-label="Lọc và sắp xếp">
-      ${[['all', 'Tất cả'], ['A', 'Bậc A'], ['B', 'Bậc B'], ['C', 'Bậc C']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tierF === k}">${l}</button>`).join('')}
+      ${[['all', 'Tất cả'], ['A', 'Bậc A'], ['B', 'Bậc B'], ['C', 'Bậc C'], ['D', 'Bậc D'], ['E', 'Bậc E']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tierF === k}">${l}</button>`).join('')}
       <span class="sep"></span>
       ${sorts.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${sortF === k}">${l}</button>`).join('')}
     </div>

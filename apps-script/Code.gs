@@ -267,7 +267,7 @@ function writeRatings_(sid, matches) {
   const C = parseFloat(cfg.c_coef);
   if (!(C > 0)) throw new Error('Chưa có hệ số C (config c_coef). Phải xong ghi thử mới tính điểm chơi thật');
   const K_STD = +cfg.k_std || 12, K_NEW = +cfg.k_new || 24, N_NEW = +cfg.n_new || 10;
-  const TIER = { A: +cfg.tier_a_start || 1100, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900 };
+  const TIER = { A: +cfg.tier_a_start || 1050, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900, D: +cfg.tier_d_start || 800, E: +cfg.tier_e_start || 700 };
   const tierOf = {}; rows_('members').forEach((m) => { tierOf[m.nickname] = m.tier; });
 
   const sh = sheet_('ratings');
@@ -326,7 +326,7 @@ function reopenSession_(sid) {
 function upsertMember_(b) {
   const nick = String(b.nickname || '').trim();
   if (!nick || nick.length > 30) throw new Error('Tên phải có từ 1 đến 30 ký tự');
-  if (!['A', 'B', 'C'].includes(b.tier)) throw new Error('Bậc phải là A, B hoặc C');
+  if (!['A', 'B', 'C', 'D', 'E'].includes(b.tier)) throw new Error('Bậc phải là A, B, C, D hoặc E');
   if (b.gender !== undefined && !['Nam', 'Nữ', ''].includes(b.gender)) throw new Error('Giới tính phải là Nam hoặc Nữ');
   if (b.full_name !== undefined && String(b.full_name).length > 60) throw new Error('Tên đầy đủ tối đa 60 ký tự');
   const sh = sheet_('members');
@@ -412,7 +412,7 @@ function closeTrial_(b) {
   if (cfg.trial_closed_at && !b.dry_run) throw new Error('Ghi thử đã chốt lúc ' + cfg.trial_closed_at);
   if (rows_('ratings').some((r) => r.phase === 'official')) throw new Error('Đã có điểm chơi thật. Không chốt lại ghi thử được');
   const members = rows_('members').filter((m) => m.active !== false && m.nickname);
-  const TIER = { A: +cfg.tier_a_start || 1100, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900 };
+  const TIER = { A: +cfg.tier_a_start || 1050, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900, D: +cfg.tier_d_start || 800, E: +cfg.tier_e_start || 700 };
   const prior = {}; members.forEach((m) => { prior[m.nickname] = TIER[m.tier] || 1000; });
   const sessions = rows_('sessions');
   const trialSids = sessions.filter((s) => (s.phase || phaseFor_(s.session_id)) === 'trial').map((s) => s.session_id);

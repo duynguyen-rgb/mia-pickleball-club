@@ -61,13 +61,14 @@
   }
 
   /* ---------- dựng mô hình dữ liệu ---------- */
+  const TIERS = ['A', 'B', 'C', 'D', 'E'];
   function build(raw) {
     raw = raw || {};
     const cfg = raw.config || {};
     const num = (k, d) => { const v = parseFloat(cfg[k]); return isFinite(v) ? v : d; };
     const P = {
       C: num('c_coef', NaN), kStd: num('k_std', 12), kNew: num('k_new', 24), nNew: num('n_new', 10),
-      tier: { A: num('tier_a_start', 1100), B: num('tier_b_start', 1000), C: num('tier_c_start', 900) },
+      tier: { A: num('tier_a_start', 1050), B: num('tier_b_start', 1000), C: num('tier_c_start', 900), D: num('tier_d_start', 800), E: num('tier_e_start', 700) },
       trialTarget: num('trial_target_matches', 50), trialMinMatches: num('trial_min_matches_member', 8),
       trialMinPartners: num('trial_min_partners', 4), trialShare: num('trial_member_share', 0.8), trialClosedAt: String(cfg.trial_closed_at || ''), seasonMin: num('season_min_matches', 60),
       virtual: num('season_virtual_matches', 2), near: num('near_level_gap', 30), awayDays: num('away_days', 30),
@@ -82,7 +83,7 @@
 
     /* thành viên */
     const members = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active !== false)
-      .map((m) => ({ name: String(m.nickname).trim(), tier: ['A', 'B', 'C'].includes(m.tier) ? m.tier : 'B', photo: photoOf(String(m.nickname).trim(), m.photo_url), fullName: m.full_name || '', gender: m.gender || '', joined: m.joined_date || '' }));
+      .map((m) => ({ name: String(m.nickname).trim(), tier: TIERS.includes(String(m.tier).trim().toUpperCase()) ? String(m.tier).trim().toUpperCase() : 'C', photo: photoOf(String(m.nickname).trim(), m.photo_url), fullName: m.full_name || '', gender: m.gender || '', joined: m.joined_date || '' }));
     const byName = Object.fromEntries(members.map((m) => [m.name, m]));
     const names = members.map((m) => m.name);
 

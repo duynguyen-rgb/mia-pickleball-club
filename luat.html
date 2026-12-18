@@ -42,9 +42,10 @@ b{font-weight:800}
 .exrow .what{flex:1;font-size:13px}
 .exrow .what small{display:block;color:var(--sub);font-size:12px}
 .exrow .pts{font-size:20px;font-weight:800;white-space:nowrap}
-.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 12px}
+.tiers div{padding:10px 4px!important}
 .tiers div{border-radius:16px;padding:10px;text-align:center;color:var(--ink)}
-.tiers b{display:block;font-size:22px}
+.tiers b{display:block;font-size:19px}
 .tiers small{font-size:12px;font-weight:700}
 .steps{counter-reset:s;list-style:none;padding:0}
 .steps li{counter-increment:s;position:relative;padding-left:34px;margin:8px 0}
@@ -115,14 +116,16 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <p>Trước khi tính điểm thật, CLB đánh <b>khoảng 2 tuần ghi thử</b> (16/12 – 30/12) để máy đo trình độ ban đầu của từng người.</p>
     <p class="sub">Mỗi người được admin xếp vào một bậc, làm điểm xuất phát:</p>
     <div class="tiers">
-      <div style="background:var(--lime)"><b data-v="tA">1100</b><small>Bậc A · mạnh</small></div>
-      <div style="background:var(--mint)"><b data-v="tB">1000</b><small>Bậc B · trung bình</small></div>
-      <div style="background:var(--sky)"><b data-v="tC">900</b><small>Bậc C · đang lên</small></div>
+      <div style="background:var(--lime)"><b data-v="tA">1050</b><small>Bậc A</small></div>
+      <div style="background:var(--mint)"><b data-v="tB">1000</b><small>Bậc B</small></div>
+      <div style="background:var(--sky)"><b data-v="tC">900</b><small>Bậc C</small></div>
+      <div style="background:#FFB347"><b data-v="tD">800</b><small>Bậc D</small></div>
+      <div style="background:#D9A6FF"><b data-v="tE">700</b><small>Bậc E</small></div>
     </div>
     <ul>
       <li>Máy <b>ghép sẵn toàn bộ trận ghi thử</b> từ đầu: mỗi người số trận gần bằng nhau, đổi đồng đội liên tục, hai đội cân bậc. Mỗi trận có một số cố định (#1, #2…), xem ở mục <b>Ghi thử</b> trên menu.</li>
-      <li>Buổi nào <b>đủ 4 người của trận nào thì đánh trận đó</b>, không cần theo thứ tự. Thiếu người thì admin ghép thêm ngay tại sân cho người có mặt.</li>
-      <li>Ai cũng xem được lịch trận và kết quả. Muốn ghi tỷ số phải có <b>mã PIN của CLB</b>.</li>
+      <li>Buổi nào <b>đủ 4 người của trận nào thì đánh trận đó</b>, không cần theo thứ tự. Không trận nào đủ người thì mọi người chơi giao lưu, không ghi điểm.</li>
+      <li>Thành viên đăng nhập bằng <b>mã riêng của mình</b> là xem được lịch trận, kết quả và ghi tỷ số.</li>
       <li>Trong ghi thử <b>chưa công bố điểm</b>. Hết ghi thử, máy tính điểm khởi đầu từ <b>toàn bộ</b> trận cùng lúc, trận trước hay sau đều có giá trị như nhau.</li>
       <li>Người đánh ít trận thì điểm khởi đầu nằm gần bậc của mình. Đánh càng nhiều thì kết quả thật càng quyết định.</li>
     </ul>
@@ -197,7 +200,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <h2><span class="no">6</span>Quy định khác</h2>
     <ul>
       <li><b>Chọn đồng đội:</b> khi chơi thật, các bạn tự chọn đồng đội.</li>
-      <li><b>Người mới vào CLB:</b> admin xếp bậc A/B/C, bắt đầu từ điểm của bậc, <span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span>.</li>
+      <li><b>Người mới vào CLB:</b> admin xếp bậc A–E, bắt đầu từ điểm của bậc, <span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span>.</li>
       <li><b>Nghỉ lâu:</b> không bị trừ điểm. Quá 30 ngày không chơi thì có nhãn "lâu không chơi".</li>
       <li><b>Đổi luật:</b> mọi thay đổi cách tính đều tăng số phiên bản và thông báo rõ có tính lại lịch sử hay không.</li>
     </ul>
@@ -263,7 +266,7 @@ document.querySelectorAll('[data-soon]').forEach((b) => {
   const set = (k, v) => document.querySelectorAll(`[data-v="${k}"]`).forEach((el) => { el.textContent = v; });
   const vn = (x, d) => x.toFixed(d).replace('.', ',');
   function fill(P) {
-    set('tA', Math.round(P.tier.A)); set('tB', Math.round(P.tier.B)); set('tC', Math.round(P.tier.C));
+    set('tA', Math.round(P.tier.A)); set('tB', Math.round(P.tier.B)); set('tC', Math.round(P.tier.C)); set('tD', Math.round(P.tier.D)); set('tE', Math.round(P.tier.E));
     set('target', P.trialTarget); set('t12', Math.max(P.trialTarget, 24)); set('t30', Math.max(P.trialTarget, 60));
     set('share', Math.round(P.trialShare * 100)); set('minM', P.trialMinMatches); set('minP', P.trialMinPartners);
     set('nNew', P.nNew); set('kNew', P.kNew); set('kStd', P.kStd);

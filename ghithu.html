@@ -196,10 +196,11 @@ input.txt.em-in{width:100%;flex:none;height:48px;border-radius:12px;color:var(--
 .em-save{width:100%;height:56px;border-radius:16px;border:0;background:var(--lime);color:var(--ink);font-weight:800;font-size:17px;box-shadow:0 8px 24px rgba(198,244,50,.35)}
 .em-save:active{transform:scale(.98)}
 .two2{display:flex;gap:12px}
+.tiers.t5{display:flex}.tiers.t5 button{flex:1;width:auto}
 .two2 label{flex:1}
 .tiers.g button{width:auto;padding:0 14px}
 .tierb{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--ink)}
-.tierb.tA{background:#C6F432}.tierb.tB{background:#2BD4A4}.tierb.tC{background:#5BB8FF}
+.tierb.tA{background:#C6F432}.tierb.tB{background:#2BD4A4}.tierb.tC{background:#5BB8FF}.tierb.tD{background:#FFB347}.tierb.tE{background:#D9A6FF}
 </style>
 </head>
 <body>
@@ -232,7 +233,7 @@ let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null, preview = null
 const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
 /* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
 const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
-const TIERP = { A: 1100, B: 1000, C: 900 };
+const TIERP = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ini = (n) => { const w = String(n || '').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : String(n || '?').slice(0, 2)).toUpperCase(); };
@@ -354,7 +355,7 @@ function generate(n, pool, keep) {
   });
   const people = (pool || M.names).filter((p) => cnt[p] !== undefined);
   if (people.length < 4) return [];
-  const tier = (p) => TIERP[M.byName[p].tier] || 1000;
+  const tier = (p) => (M.P.tier || TIERP)[M.byName[p].tier] || TIERP[M.byName[p].tier] || 1000;
   const gapOf = (A, B) => Math.abs(tier(A[0]) + tier(A[1]) - tier(B[0]) - tier(B[1]));
   const known = (m) => [...m.A, ...m.B].every((p) => M.byName[p]);
   let unevenN = 0, totalN = 0;
@@ -678,13 +679,13 @@ function enterPool(m) {
 /* ---- tab Thành viên ---- */
 function renderMembers() {
   $('#dock').style.display = 'none';
-  const cnt = { A: 0, B: 0, C: 0 }; M.members.forEach((m) => cnt[m.tier]++);
+  const cnt = { A: 0, B: 0, C: 0, D: 0, E: 0 }; M.members.forEach((m) => cnt[m.tier]++);
   const n = M.members.length, warn = [];
-  if (n && Math.max(cnt.A, cnt.B, cnt.C) / n > 0.7) warn.push('Hơn 70% thành viên cùng một bậc: máy khó cân đội, nên xem lại bậc.');
+  if (n && Math.max(cnt.A, cnt.B, cnt.C, cnt.D, cnt.E) / n > 0.7) warn.push('Hơn 70% thành viên cùng một bậc: máy khó cân đội, nên xem lại bậc.');
   if (n && n < 8) warn.push(`Mới có ${n} thành viên. Ghi thử cần tối thiểu 8 người để ghép đa dạng đồng đội.`);
   $('#body').innerHTML = `
     ${warn.length ? `<div class="warn" style="margin:12px 0 0">${warn.map((w) => '• ' + w).join('<br>')}</div>` : ''}
-    <div class="card"><h3>Danh sách<small>${n} người · A ${cnt.A} · B ${cnt.B} · C ${cnt.C}</small></h3>
+    <div class="card"><h3>Danh sách<small>${n} người · ${['A', 'B', 'C', 'D', 'E'].filter((t) => cnt[t]).map((t) => t + ' ' + cnt[t]).join(' · ')}</small></h3>
       ${n ? M.members.map((m) => { const pv = Object.assign({ full_name: m.fullName, gender: m.gender }, PRIV && PRIV[m.name]); return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}${pv && pv.is_admin ? ' <span class="tagx ok">Admin</span>' : ''}${pv && !pv.has_pin ? ' <span class="tagx">chưa có mã</span>' : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
         <button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>
         <span class="tierb t${m.tier}">${m.tier}</span>
@@ -706,14 +707,14 @@ function openAdd() {
     <div class="frm">
       <label>Biệt danh<input class="txt" id="nName" maxlength="20" placeholder="Sấm" autocomplete="off"></label>
       <label>Tên đầy đủ<input class="txt" id="nFull" maxlength="60" placeholder="Nguyễn Văn Sấm" autocomplete="off"></label>
-      <div class="two2"><label>Giới tính<span class="tiers g" id="nGender">${['Nam', 'Nữ'].map((g) => `<button type="button" data-ng="${g}">${g}</button>`).join('')}</span></label>
-        <label>Bậc<span class="tiers" id="nTier">${['A', 'B', 'C'].map((t) => `<button type="button" data-nt="${t}" class="${t === 'B' ? 'on' : ''}">${t}</button>`).join('')}</span></label></div>
+      <label>Giới tính<span class="tiers g" id="nGender">${['Nam', 'Nữ'].map((g) => `<button type="button" data-ng="${g}">${g}</button>`).join('')}</span></label>
+      <label>Bậc<span class="tiers t5" id="nTier">${['A', 'B', 'C', 'D', 'E'].map((t) => `<button type="button" data-nt="${t}" class="${t === 'C' ? 'on' : ''}">${t}</button>`).join('')}</span></label>
     </div>
     <button class="primary" type="button" id="addBtn" style="margin-top:12px">Thêm</button>
     <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Thêm nhiều người một lần</summary>
-      <textarea class="bulk" id="bulk" placeholder="Mỗi dòng: Biệt danh, Tên đầy đủ, Nam/Nữ, Bậc&#10;Sấm, Nguyễn Văn Sấm, Nam, A&#10;Kem, Trần Thị Kem, Nữ, C"></textarea>
+      <textarea class="bulk" id="bulk" placeholder="Mỗi dòng: Biệt danh, Tên đầy đủ, Nam/Nữ, Bậc&#10;Sấm, Nguyễn Văn Sấm, Nam, B&#10;Kem, Trần Thị Kem, Nữ, D"></textarea>
       <button class="btn" type="button" id="bulkBtn" style="width:100%;margin-top:8px">Thêm danh sách</button></details>`);
-  let tier = 'B', gender = '';
+  let tier = 'C', gender = '';
   document.querySelectorAll('[data-nt]').forEach((b) => { b.onclick = () => { tier = b.dataset.nt; document.querySelectorAll('[data-nt]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   document.querySelectorAll('[data-ng]').forEach((b) => { b.onclick = () => { gender = b.dataset.ng; document.querySelectorAll('[data-ng]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   $('#nName').focus();
@@ -732,7 +733,7 @@ function openAdd() {
       const f = l.split(/[,;\t]/).map((x) => x.trim());
       const t = (f[f.length - 1] || '').toUpperCase(), g = f.find((x, i) => i > 0 && /^(nam|nữ|nu)$/i.test(x));
       const full = f.length >= 4 ? f[1] : (f.length === 3 && !g ? f[1] : '');
-      if (f[0] && ['A', 'B', 'C'].includes(t) && !M.byName[f[0]]) items.push({ nickname: f[0], full_name: full, gender: g ? (/^nam$/i.test(g) ? 'Nam' : 'Nữ') : '', tier: t });
+      if (f[0] && ['A', 'B', 'C', 'D', 'E'].includes(t) && !M.byName[f[0]]) items.push({ nickname: f[0], full_name: full, gender: g ? (/^nam$/i.test(g) ? 'Nam' : 'Nữ') : '', tier: t });
       else bad.push(l);
     });
     if (bad.length) toast(`Bỏ qua ${bad.length} dòng sai dạng hoặc trùng tên`);
@@ -750,10 +751,8 @@ function editMember(name) {
       <div class="em-nm"><b>${esc(name)}</b><small>${esc(nGames)}</small></div>${pv.is_admin ? '<span class="em-chip">Admin</span>' : ''}</div>
     <label class="em-lb" for="eFull">Tên đầy đủ</label>
     <input class="txt em-in" id="eFull" maxlength="60" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A" autocomplete="off">
-    <div class="em-two">
-      <div><div class="em-lb">Giới tính</div>${seg('eg', ['Nam', 'Nữ'], g)}</div>
-      <div><div class="em-lb">Bậc</div>${seg('et', ['A', 'B', 'C'], t, !!M.trial.closedAt)}</div>
-    </div>
+    <div class="em-lb">Giới tính</div>${seg('eg', ['Nam', 'Nữ'], g)}
+    <div class="em-lb">Bậc</div>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!M.trial.closedAt)}
     <div class="em-card">
       <div class="em-row"><span>Quyền admin</span><button type="button" class="em-tg${pv.is_admin ? ' on' : ''}" id="eAdm" role="switch" aria-checked="${pv.is_admin}" aria-label="Quyền admin"><i></i></button></div>
       <div class="em-row"><span>Mã đăng nhập<small>${pv.has_pin ? 'Đã đặt mã' : 'Chưa đặt mã'}</small></span>${pv.has_pin ? '<button type="button" class="em-lk" id="eRst">Đặt lại</button>' : ''}</div>
