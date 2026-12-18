@@ -97,6 +97,7 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .gm .s b{display:block;font-size:16px;font-weight:800}
 .gm .s small{font-size:12px;font-weight:800}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card.off .n{color:var(--sub)}.card.off .av{opacity:.6}.card.off{margin-top:16px}
 .addm{display:block;width:calc(100% - 24px);margin:12px 12px 0;min-height:52px;border-radius:18px;border:1.5px dashed rgba(198,244,50,.55);background:rgba(198,244,50,.06);color:var(--lime);font-weight:800;font-size:14px}
 .seg{flex:1;display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.seg button{flex:1;height:38px;border:0;background:transparent;color:var(--sub);font-weight:800;font-size:14px}.seg button.on{background:var(--lime);color:var(--ink)}
 .bt{height:38px;padding:0 14px;border-radius:12px;font-weight:800;font-size:14px;border:1.5px solid var(--line);background:transparent}.bt.y{background:var(--lime);color:var(--ink);border-color:var(--lime)}.bt:disabled{opacity:.5}
@@ -127,7 +128,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181147';
+window.PB_BUILD = '202612181157';
 (function () {
   var busy = false;
   function check() {
@@ -143,7 +144,7 @@ window.PB_BUILD = '202612181147';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181147"></script>
+<script src="pb.js?v=202612181157"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. */
 let M = null, loadErr = '';
@@ -190,7 +191,9 @@ function renderList() {
       </button>`;
     }).join('') : '<div class="none">Không có ai ở bậc này.</div>'}</div>
     <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}</p>
-    ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}`;
+    ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}
+    ${PB.adminView() && M.inactive && M.inactive.length ? `<div class="card off"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
+      ${M.inactive.map((x) => `<div class="pp"><span class="av" style="--tc:${TC[x.tier] || TC.C}">${esc(ini(x.name))}</span><span class="n">${esc(x.name)}<small>${x.fullName ? esc(x.fullName) + ' · ' : ''}bậc ${x.tier}</small></span><button class="bt" type="button" data-back="${esc(x.name)}">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
   bindAdmin();
   document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tierF = b.dataset.t; renderList(); }; });
   document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sortF = b.dataset.s; renderList(); }; });
@@ -201,6 +204,15 @@ function renderList() {
 function reloadData() { PB.load(onModel, onErr); }
 function bindAdmin() {
   const ab = $('#addBtn'); if (ab) ab.onclick = openAdd;
+  document.querySelectorAll('[data-back]').forEach((b) => {
+    b.onclick = async () => {
+      const x = (M.inactive || []).find((y) => y.name === b.dataset.back); if (!x) return;
+      if (!await PB.ask({ t: `Cho ${x.name} quay lại CLB?`, d: `${x.name} đăng nhập được và được ghép trận trở lại.`, ok: 'Cho quay lại', icon: 'user' })) return;
+      b.disabled = true; b.textContent = 'Đang lưu…';
+      try { await PB.post({ action: 'upsert_member', nickname: x.name, tier: x.tier, active: true, only_update: true }); toast(`${x.name} đã quay lại CLB`); reloadData(); }
+      catch (e) { toast('Chưa lưu được: ' + (e.message || e)); b.disabled = false; b.textContent = 'Cho quay lại'; }
+    };
+  });
 }
 function openAdd() {
   let gender = '', tier = 'E';
@@ -295,7 +307,7 @@ async function editMember(name) {
     if (adm) adm.onclick = () => { const to = !pv.is_admin; act({ t: to ? `Cấp quyền admin cho ${name}?` : (name === me ? 'Bỏ quyền admin của chính bạn?' : `Bỏ quyền admin của ${name}?`), d: to ? `${name} sẽ nhập tỷ số, ghép trận và sửa thành viên được.` : '', ok: to ? 'Cấp quyền' : 'Bỏ quyền', danger: !to, icon: 'shield' }, { action: 'set_admin', nickname: name, is_admin: to }, to ? `${name} đã là admin` : `Đã bỏ quyền admin của ${name}`, () => { if (name === me) PB.setAdmin(to); }); };
     const rst = q1('#emRst');
     if (rst) rst.onclick = () => act({ t: `Đặt lại mã của ${name}?`, d: `Máy đang đăng nhập của ${name} sẽ bị thoát, lần sau ${name} tự đặt mã mới.`, ok: 'Đặt lại mã', danger: true, icon: 'key' }, { action: 'reset_pin', nickname: name }, `Đã đặt lại mã của ${name}`, () => { if (name === me) PB.logout(); });
-    q1('#emOff').onclick = () => act({ t: `Cho ${name} nghỉ?`, d: `Lịch sử trận vẫn giữ. ${name} không đăng nhập được cho tới khi admin cho quay lại ở trang Ghi thử.`, ok: 'Cho nghỉ', danger: true, icon: 'userx' }, { action: 'upsert_member', nickname: name, tier: m.tier, active: false, only_update: true }, `Đã cho ${name} nghỉ`, () => { location.hash = ''; });
+    q1('#emOff').onclick = () => act({ t: `Cho ${name} nghỉ?`, d: `Lịch sử trận vẫn giữ. ${name} không đăng nhập được cho tới khi admin cho quay lại (mục Đã nghỉ cuối trang Thành viên).`, ok: 'Cho nghỉ', danger: true, icon: 'userx' }, { action: 'upsert_member', nickname: name, tier: m.tier, active: false, only_update: true }, `Đã cho ${name} nghỉ`, () => { location.hash = ''; });
     const del = q1('#emDel');
     if (del) del.onclick = () => act({ t: `Xoá hẳn ${name} khỏi CLB?`, d: `Các trận ghép sẵn có ${name} cũng bị bỏ. Không hoàn tác được.`, ok: 'Xoá hẳn', danger: true, icon: 'trash' }, { action: 'delete_member', nickname: name }, `Đã xoá ${name}`, () => { location.hash = ''; });
   }
