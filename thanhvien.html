@@ -59,6 +59,12 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .hero .rating small{font-size:14px;color:var(--sub);font-weight:700;letter-spacing:0}
 .hero .chg{margin-top:6px;font-size:13px;font-weight:800}
 .iam{margin-top:12px;min-height:40px;padding:0 16px;border-radius:20px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);font-weight:800;font-size:13px}
+.iam.adm{display:block;margin:8px auto 0;border-color:rgba(255,179,71,.6);color:#FFB347;background:rgba(255,179,71,.08)}
+.sh .rw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-top:1px solid rgba(255,255,255,.1)}.sh .rw:first-child{border-top:0}.sh .rw span{font-weight:700;font-size:14px}.sh .rw small{display:block;font-weight:500;font-size:12px;color:var(--sub);margin-top:2px}
+.sh .box{margin-top:16px;padding:2px 14px;border-radius:16px;background:rgba(10,6,30,.35);border:1px solid rgba(255,255,255,.1)}
+.sh .lk{min-height:38px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:transparent;font-weight:800;font-size:13px}.sh .lk.red{border-color:rgba(255,107,107,.5);color:#FF8A8A}.sh .lk.on{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.sh [hidden]{display:none!important}
+.sh .hd{display:flex;align-items:center;gap:12px;margin-bottom:4px}.sh .hd .av{width:52px;height:52px;font-size:16px;border:2.5px solid var(--tc);position:relative}.sh .hd .av i{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--ink);font-size:11px;font-style:normal;display:grid;place-items:center}
 .iam.on{background:var(--lime);color:var(--ink);border-color:var(--lime)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 12px 0}
 .grid div{border-radius:16px;padding:10px;background:var(--card);border:1.5px solid var(--line)}
@@ -121,7 +127,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181136';
+window.PB_BUILD = '202612181147';
 (function () {
   var busy = false;
   function check() {
@@ -137,7 +143,7 @@ window.PB_BUILD = '202612181136';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181136"></script>
+<script src="pb.js?v=202612181147"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. */
 let M = null, loadErr = '';
@@ -231,6 +237,85 @@ function openAdd() {
   };
 }
 
+/* ---- admin sửa 1 thành viên: thông tin, bậc, ảnh, quyền admin, đặt lại mã, cho nghỉ, xoá khi thêm nhầm ---- */
+async function editMember(name) {
+  if (!PB.adminView()) return;
+  const m = M.byName[name], pl = M.players[name] || {};
+  if (!m) return;
+  let pv = { full_name: m.fullName || '', gender: m.gender || '', has_pin: false, is_admin: false, loaded: false };
+  let g = pv.gender, t = m.tier;
+  const nGames = M.published ? (pl.games || 0) : (pl.trialGames || 0);
+  const canDel = !M.published && !(pl.trialGames || pl.games);
+  const bg = document.createElement('div'); bg.className = 'shbg';
+  const seg = (attr, list, cur, dis) => `<span class="seg">${list.map((x) => `<button type="button" data-${attr}="${x}" class="${cur === x ? 'on' : ''}" aria-pressed="${cur === x}" ${dis ? 'disabled' : ''}>${x}</button>`).join('')}</span>`;
+  const draw = () => {
+    bg.innerHTML = `<div class="sh" role="dialog" aria-modal="true" aria-labelledby="emT" style="--tc:${TC[t]}"><div class="gr"></div>
+      <div class="hd"><button type="button" class="av" id="emPh" aria-label="Đổi ảnh của ${esc(name)}" style="cursor:pointer;padding:0">${avatar(name)}<i aria-hidden="true">✎</i></button><input type="file" id="emPhF" accept="image/*" hidden>
+        <div><h2 id="emT" style="margin:0">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận ghi thử'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
+      <label for="emF">Họ tên đầy đủ<input id="emF" maxlength="60" autocomplete="off" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A"></label>
+      <label id="emGl">Giới tính</label>${seg('eg', ['Nam', 'Nữ'], g)}
+      <label id="emTl">Bậc${M.trial && M.trial.closedAt ? ' (đã khoá sau ghi thử)' : ''}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
+      <div class="er" id="emE"></div>
+      <button class="go" type="button" id="emSave">Lưu thay đổi</button>
+      <div class="box">
+        <div class="rw"><span>Quyền admin<small>${pv.loaded ? (pv.is_admin ? 'Đang là admin' : 'Thành viên thường') : 'Đang tải…'}</small></span>${pv.loaded ? `<button type="button" class="lk${pv.is_admin ? ' red' : ''}" id="emAdm">${pv.is_admin ? 'Bỏ quyền' : 'Cấp quyền'}</button>` : ''}</div>
+        <div class="rw"><span>Mã đăng nhập<small>${pv.loaded ? (pv.has_pin ? 'Đã đặt mã' : 'Chưa đặt mã') : 'Đang tải…'}</small></span>${pv.loaded && pv.has_pin ? '<button type="button" class="lk red" id="emRst">Đặt lại mã</button>' : ''}</div>
+        <div class="rw"><span>Cho nghỉ CLB<small>Giữ lịch sử, khoá đăng nhập</small></span><button type="button" class="lk red" id="emOff">Cho nghỉ</button></div>
+        ${canDel ? '<div class="rw"><span>Xoá khỏi CLB<small>Chỉ khi thêm nhầm, chưa đánh trận nào</small></span><button type="button" class="lk red" id="emDel">Xoá</button></div>' : ''}
+      </div>
+      <button class="cx" type="button" id="emCx">Đóng</button></div>`;
+    bind();
+  };
+  const close = () => { bg.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape' && !document.querySelector('.pbAsk')) close(); };
+  const er = (x) => { const e = bg.querySelector('#emE'); if (e) e.textContent = x; };
+  const done = (msg, keepOpen) => { toast(msg); if (!keepOpen) close(); reloadData(); };
+  const act = async (q, body, msg, after) => {
+    if (q && !await PB.ask(q)) return;
+    try { await PB.post(body); if (after) after(); done(msg); } catch (e) { er(String(e.message || e)); }
+  };
+  function bind() {
+    const q1 = (x) => bg.querySelector(x);
+    q1('#emCx').onclick = close;
+    bg.querySelectorAll('[data-eg]').forEach((b) => { b.onclick = () => { g = b.dataset.eg; bg.querySelectorAll('[data-eg]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; });
+    bg.querySelectorAll('[data-et]').forEach((b) => { b.onclick = () => { t = b.dataset.et; bg.querySelectorAll('[data-et]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; });
+    q1('#emSave').onclick = async () => {
+      const b = q1('#emSave'); b.disabled = true; b.textContent = 'Đang lưu…';
+      try { await PB.post({ action: 'upsert_member', nickname: name, full_name: q1('#emF').value.trim().replace(/\s+/g, ' '), gender: g, tier: t, only_update: true }); done(`Đã lưu ${name}`); }
+      catch (e) { er(String(e.message || e)); b.disabled = false; b.textContent = 'Lưu thay đổi'; }
+    };
+    q1('#emPh').onclick = () => q1('#emPhF').click();
+    q1('#emPhF').onchange = async (ev) => {
+      const f = ev.target.files && ev.target.files[0]; if (!f) return;
+      er('Đang tải ảnh lên…');
+      try { const d = await PB.cropToDataURL(f); await PB.post({ action: 'set_photo', nickname: name, data: d }); PB.ls.set('pb_photos', null); done(`Đã đổi ảnh của ${name}`); }
+      catch (e) { er('Chưa đổi được ảnh: ' + (e.message || e)); }
+    };
+    const adm = q1('#emAdm');
+    if (adm) adm.onclick = () => { const to = !pv.is_admin; act({ t: to ? `Cấp quyền admin cho ${name}?` : (name === me ? 'Bỏ quyền admin của chính bạn?' : `Bỏ quyền admin của ${name}?`), d: to ? `${name} sẽ nhập tỷ số, ghép trận và sửa thành viên được.` : '', ok: to ? 'Cấp quyền' : 'Bỏ quyền', danger: !to, icon: 'shield' }, { action: 'set_admin', nickname: name, is_admin: to }, to ? `${name} đã là admin` : `Đã bỏ quyền admin của ${name}`, () => { if (name === me) PB.setAdmin(to); }); };
+    const rst = q1('#emRst');
+    if (rst) rst.onclick = () => act({ t: `Đặt lại mã của ${name}?`, d: `Máy đang đăng nhập của ${name} sẽ bị thoát, lần sau ${name} tự đặt mã mới.`, ok: 'Đặt lại mã', danger: true, icon: 'key' }, { action: 'reset_pin', nickname: name }, `Đã đặt lại mã của ${name}`, () => { if (name === me) PB.logout(); });
+    q1('#emOff').onclick = () => act({ t: `Cho ${name} nghỉ?`, d: `Lịch sử trận vẫn giữ. ${name} không đăng nhập được cho tới khi admin cho quay lại ở trang Ghi thử.`, ok: 'Cho nghỉ', danger: true, icon: 'userx' }, { action: 'upsert_member', nickname: name, tier: m.tier, active: false, only_update: true }, `Đã cho ${name} nghỉ`, () => { location.hash = ''; });
+    const del = q1('#emDel');
+    if (del) del.onclick = () => act({ t: `Xoá hẳn ${name} khỏi CLB?`, d: `Các trận ghép sẵn có ${name} cũng bị bỏ. Không hoàn tác được.`, ok: 'Xoá hẳn', danger: true, icon: 'trash' }, { action: 'delete_member', nickname: name }, `Đã xoá ${name}`, () => { location.hash = ''; });
+  }
+  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', key);
+  bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+  draw();
+  try {
+    const r = await PB.post({ action: 'members_private' });
+    const x = (r.members || []).find((y) => String(y.nickname).trim() === name);
+    if (x && bg.isConnected) {
+      const f = bg.querySelector('#emF'), typed = f ? f.value : null;
+      pv = { full_name: x.full_name || '', gender: x.gender || '', has_pin: !!x.has_pin, is_admin: !!x.is_admin, loaded: true };
+      if (!g) g = pv.gender;
+      draw();
+      if (typed !== null && typed !== (m.fullName || '')) bg.querySelector('#emF').value = typed;
+    }
+  } catch (e) { er('Chưa tải được trạng thái mã / quyền admin: ' + (e.message || e)); }
+}
+
 /* ---- hồ sơ ---- */
 function chartSvg(points) {
   const W = 360, H = 150, P = 10, ys = points.map((p) => p.y), lo = Math.min(...ys) - 8, hi = Math.max(...ys) + 8, n = points.length - 1 || 1;
@@ -273,6 +358,7 @@ function renderProfile(name) {
       ${pub ? `<div class="rating">${p.rating} <small>điểm</small></div>
       <div class="chg" style="color:${dcol(p.changeExact)}">Buổi gần nhất ${fmt(p.changeExact, 0)}</div>` : '<div class="chg" style="color:var(--sub)">Điểm trình độ chưa công bố trong giai đoạn ghi thử</div>'}
       ${name === me ? '<button class="iam on" type="button" id="iamBtn">✓ Đây là bạn · sửa thông tin</button>' : ''}
+      ${PB.adminView() ? `<button class="iam adm" type="button" id="admEdit">Sửa thành viên (admin)</button>` : ''}
     </section>
     <div class="grid">
       <div><small>Số trận</small><b>${games}</b></div>
@@ -297,6 +383,7 @@ function renderProfile(name) {
     </div>`;
   $('#backBtn').onclick = () => { location.hash = ''; };
   const ib = $('#iamBtn'); if (ib) ib.onclick = () => PB.openProfile();
+  const ae = $('#admEdit'); if (ae) ae.onclick = () => editMember(name);
 }
 
 let lastRoute = '';
