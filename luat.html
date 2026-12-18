@@ -113,7 +113,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 
   <section id="ghi-thu">
     <h2><span class="no">3</span>Giai đoạn ghi thử</h2>
-    <p>Trước khi tính điểm thật, CLB đánh <b>khoảng 2 tuần ghi thử</b> (16/12 – 30/12) để máy đo trình độ ban đầu của từng người.</p>
+    <p>Trước khi tính điểm thật, CLB đánh <b>giai đoạn ghi thử</b> để máy đo trình độ ban đầu của từng người. Ghi thử <b>không giới hạn thời gian</b>: đủ điều kiện bên dưới thì kết thúc.</p>
     <p class="sub">Mỗi người được admin xếp vào một bậc, làm điểm xuất phát:</p>
     <div class="tiers">
       <div style="background:var(--lime)"><b data-v="tA">1050</b><small>Bậc A</small></div>
@@ -125,7 +125,8 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <ul>
       <li>Máy <b>ghép sẵn toàn bộ trận ghi thử</b> từ đầu: mỗi người số trận gần bằng nhau, đổi đồng đội liên tục, hai đội cân bậc. Mỗi trận có một số cố định (#1, #2…), xem ở mục <b>Ghi thử</b> trên menu.</li>
       <li>Buổi nào <b>đủ 4 người của trận nào thì đánh trận đó</b>, không cần theo thứ tự. Không trận nào đủ người thì mọi người chơi giao lưu, không ghi điểm.</li>
-      <li>Thành viên đăng nhập bằng <b>mã riêng của mình</b> là xem được lịch trận, kết quả và ghi tỷ số.</li>
+      <li>Thành viên đăng nhập bằng <b>mã riêng của mình</b> để xem lịch trận và kết quả. <b>Admin CLB</b> là người ghi tỷ số.</li>
+      <li>Trước mỗi buổi, bấm <b>Tôi đi</b> ở trang chủ. Admin ghép lại các trận chưa đánh ưu tiên cho người đã đăng ký, để buổi nào cũng có trận đánh.</li>
       <li>Trong ghi thử <b>chưa công bố điểm</b>. Hết ghi thử, máy tính điểm khởi đầu từ <b>toàn bộ</b> trận cùng lúc, trận trước hay sau đều có giá trị như nhau.</li>
       <li>Người đánh ít trận thì điểm khởi đầu nằm gần bậc của mình. Đánh càng nhiều thì kết quả thật càng quyết định.</li>
     </ul>
@@ -134,12 +135,12 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
       <li>Tổng số trận hợp lệ của cả CLB đạt <b>số lớn hơn giữa <span data-v="target">50</span> và 2 × số thành viên</b> (ví dụ 12 người cần <span data-v="t12">50</span> trận, 30 người cần <span data-v="t30">60</span> trận).</li>
       <li>Ít nhất <b><span data-v="share">80</span>% thành viên</b> đã đánh <b>từ <span data-v="minM">8</span> trận</b> và với <b>ít nhất <span data-v="minP">4</span> đồng đội khác nhau</b>.</li>
     </ol>
-    <p class="sub">Hết 30/12 mà chưa đủ thì kéo dài thêm tối đa 1 tuần.</p>
+    <p class="sub">Chưa đủ thì cứ đánh tiếp, không có hạn chót. Đủ rồi admin bấm hoàn thành, buổi kế tiếp bắt đầu tính điểm thật.</p>
   </section>
 
   <section id="trinh-do">
     <h2><span class="no">4</span>Điểm trình độ</h2>
-    <p>Điểm trình độ cộng dồn qua mọi trận, phản ánh <b>bạn đang chơi ở mức nào</b>. Từ <b>04/01/2027</b> bắt đầu tính thật.</p>
+    <p>Điểm trình độ cộng dồn qua mọi trận, phản ánh <b>bạn đang chơi ở mức nào</b>. Bắt đầu tính thật <b data-v="startTxt">sau khi CLB hoàn thành ghi thử</b>.</p>
     <h3>Mỗi trận, máy làm 3 việc</h3>
     <ol class="steps">
       <li><b>Đoán trước kết quả.</b> Sức mỗi đội = trung bình điểm của 2 người. Đội mạnh hơn được kỳ vọng thắng, và thắng cách biệt hơn.</li>
@@ -273,7 +274,7 @@ document.querySelectorAll('[data-soon]').forEach((b) => {
     const r = P.kNew / P.kStd; set('kRatio', Math.abs(r - 2) < 1e-9 ? 'gấp đôi' : `gấp ${vn(r, r % 1 ? 1 : 0)} lần`);
     set('seasonMin', P.seasonMin);
     const dmy = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
-    set('s1', `${dmy(P.officialStart)} – ${dmy(P.season1End)}`);
+    set('s1', P.startKnown ? `${dmy(P.officialStart)} – ${dmy(P.season1End)}` : `từ khi xong ghi thử (sớm nhất ${dmy(P.officialStart)}) – ${dmy(P.season1End)}`); if (P.startKnown) set('startTxt', 'từ ' + dmy(P.officialStart));
     const perSeason = 13 * (P.days.length || 3) * 5;
     set('seasonNote', `Với ${P.days.length || 3} buổi mỗi tuần, ước tính mỗi buổi khoảng 5 trận mỗi người, mức này tương đương đi khoảng ${Math.round(P.seasonMin / perSeason * 100)}% số buổi.`);
     const measured = isFinite(P.C) && P.C > 0, C = measured ? P.C : 0.72;

@@ -81,10 +81,17 @@ function requirePin_(body) {
     if (u.admin) return u;
     if (!body.pin) throw new Error('Chỉ admin mới làm được việc này');
   }
+  adminPinOk_(body.pin);
+  return { nick: 'admin', admin: true, master: true };
+}
+/* mã quản trị: sai 5 lần thì khoá 10 phút (chống dò mã) */
+function adminPinOk_(input) {
   const pin = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN');
   if (!pin) throw new Error('Chưa đặt ADMIN_PIN trong thuộc tính tập lệnh');
-  if (String(body.pin || '') !== String(pin)) throw new Error('Sai mã quản trị');
-  return { nick: 'admin', admin: true, master: true };
+  const cache = CacheService.getScriptCache(), fails = +(cache.get('fail_adminpin') || 0);
+  if (fails >= 5) throw new Error('Sai mã quản trị quá 5 lần. Thử lại sau 10 phút');
+  if (String(input || '') !== String(pin)) { cache.put('fail_adminpin', String(fails + 1), 600); throw new Error('Sai mã quản trị'); }
+  cache.remove('fail_adminpin');
 }
 
 /* ---------- đọc sheet ---------- */
@@ -152,8 +159,15 @@ function readAll_() {
 /* ---------- ghi ---------- */
 function now_() { return new Date(); }
 
+/* Ghi thử không giới hạn thời gian: chưa hoàn thành ghi thử thì mọi buổi là ghi thử.
+ * Chơi thật bắt đầu từ ngày sau hôm hoàn thành, và không sớm hơn official_start. */
 function phaseFor_(sessionId) {
-  const start = config_().official_start || '2027-01-04';
+  const cfg = config_(), closed = String(cfg.trial_closed_at || '');
+  if (!/^\d{4}-\d{2}-\d{2}/.test(closed)) return 'trial';
+  let start = cfg.official_start || '2027-01-04';
+  const d = new Date(closed.slice(0, 10) + 'T12:00:00+07:00'); d.setDate(d.getDate() + 1);
+  const next = Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+  if (next > start) start = next;
   return sessionId >= start ? 'official' : 'trial';
 }
 
@@ -225,7 +239,9 @@ function saveMatches_(b, u) {
   });
 
   const sh = sheet_('matches');
-  const keep = rows_('matches').filter((m) => m.session_id !== sid).map((m) =>
+  /* merge: chỉ thay các trận được gửi lên (và xoá các mã trong remove), giữ nguyên trận khác của buổi */
+  const touched = {}; incoming.forEach((r) => { touched[String(r[0]).replace(/^'/, '')] = 1; }); (b.remove || []).forEach((id) => { touched[String(id)] = 1; });
+  const keep = rows_('matches').filter((m) => (b.merge ? !(m.session_id === sid && touched[m.match_id]) : m.session_id !== sid)).map((m) =>
     COLS.matches.map((c, i) => (i < 2 ? "'" + m[c] : (c === 'updated_at' && m[c] ? new Date(m[c]) : m[c]))));
   const all = keep.concat(incoming);
   const last = sh.getLastRow();
@@ -453,7 +469,11 @@ function closeTrial_(b) {
   if (all.length) sh.getRange(2, 1, all.length, COLS.ratings.length).setValues(all);
   setConfig_('c_coef', res.C);
   setConfig_('trial_closed_at', "'" + Utilities.formatDate(stamp, TZ, "yyyy-MM-dd HH:mm"));
-  sessions.filter((s) => trialSids.includes(s.session_id) && s.status !== 'closed').forEach((s) => ensureSession_(s.session_id, { status: 'closed', closed_at: stamp }));
+  const today = Utilities.formatDate(stamp, TZ, 'yyyy-MM-dd');
+  sessions.filter((s) => trialSids.includes(s.session_id) && s.status !== 'closed').forEach((s) => {
+    if (s.session_id > today) ensureSession_(s.session_id, { phase: phaseFor_(s.session_id) });   // buổi đăng ký trước cho ngày sau: chuyển sang chơi thật
+    else ensureSession_(s.session_id, { status: 'closed', closed_at: stamp });
+  });
   return out;
 }
 
@@ -548,8 +568,7 @@ function login_(b) {
 }
 function claimAdmin_(b) {
   const u = verifyToken_(b.token);
-  const pin = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN');
-  if (!pin || String(b.admin_pin || '') !== String(pin)) throw new Error('Sai mã quản trị');
+  adminPinOk_(b.admin_pin);
   authWrite_(u.nick, { is_admin: true });
   return { ok: true, nickname: u.nick, is_admin: true };
 }

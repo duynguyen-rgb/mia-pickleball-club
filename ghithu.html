@@ -259,7 +259,7 @@ function check(sa, sb) {
 function sessionChoices() {
   const cur = PB.nextSession(M.P, new Date(), 2), out = [cur.date], d = new Date(cur.date);
   while (out.length < 4) { d.setDate(d.getDate() - 1); if (M.P.days.includes(d.getDay())) out.push(new Date(d)); }
-  return out.filter((x) => PB.sidOf(x) < M.P.officialStart);
+  return out.filter((x) => M.P.phaseOf(PB.sidOf(x)) === 'trial');
 }
 function loadSession(sid) {
   SID = sid;
@@ -269,11 +269,11 @@ function loadSession(sid) {
   const going = s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : [];
   let local = null;
   try { local = JSON.parse(store.get(key)); } catch (e) {}
-  T = { key, closed: !!M.trial.closedAt, present: [], live: [], done: srv, dirty: false };
+  T = { key, closed: !!M.trial.closedAt, present: [], live: [], done: srv, dirty: false, base: Object.fromEntries(srv.map((m) => [m.id, sigOf(m)])) };
   if (local) {
     T.present = local.present || [];
     T.order = local.order || [];
-    if (local.dirty && !T.closed) { T.done = local.done; T.dirty = true; }
+    if (local.dirty && !T.closed) { T.done = local.done; T.dirty = true; T.base = local.base || {}; }
   }
   const played = new Set(T.done.flatMap((m) => [...m.A, ...m.B]));
   T.present = M.names.filter((n) => T.present.includes(n) || (!local && going.includes(n)) || played.has(n) || (local && going.includes(n) && !(local.removed || []).includes(n)));
@@ -281,6 +281,7 @@ function loadSession(sid) {
   if (!T.order) T.order = [];
   persist();
 }
+const sigOf = (m) => [m.A.join('+'), m.B.join('+'), m.sa, m.sb].join('|');
 const persist = () => store.set(T.key, JSON.stringify(T));
 const saveResults = () => {
   T.dirty = true; persist(); sync = { st: 'pending', msg: '' }; showSync();
@@ -292,13 +293,17 @@ async function pushNow() {
   if (saving) { await saving.catch(() => {}); if (!T.dirty) return true; }
   sync = { st: 'saving', msg: '' }; showSync();
   const snap = JSON.stringify(T.done);
-  const body = { action: 'save_matches', session: { session_id: SID, phase: 'trial', courts: '' },
-    matches: T.done.map((m, i) => ({ match_id: m.id, round_no: i + 1, court_no: '', a1: m.A[0], a2: m.A[1], b1: m.B[0], b2: m.B[1],
+  /* chỉ gửi trận mình vừa thêm/sửa/xoá: nhiều admin nhập cùng lúc không ghi đè nhau */
+  const base = T.base || {}, sent = T.done.map((m, i) => ({ m, i })).filter((x) => base[x.m.id] !== sigOf(x.m));
+  const gone = Object.keys(base).filter((id) => !T.done.some((m) => m.id === id));
+  const body = { action: 'save_matches', merge: true, remove: gone, session: { session_id: SID, phase: 'trial', courts: '' },
+    matches: sent.map(({ m, i }) => ({ match_id: m.id, round_no: i + 1, court_no: '', a1: m.A[0], a2: m.A[1], b1: m.B[0], b2: m.B[1],
       score_a: check(m.sa, m.sb).s === 'ok' ? +m.sa : '', score_b: check(m.sa, m.sb).s === 'ok' ? +m.sb : '', status: check(m.sa, m.sb).s === 'ok' ? 'played' : 'planned' })) };
   saving = PB.post(body);
   try {
     await saving;
-    if (JSON.stringify(T.done) === snap) { T.dirty = false; persist(); }
+    T.base = T.base || {}; sent.forEach(({ m }) => { T.base[m.id] = sigOf(JSON.parse(snap).find((x) => x.id === m.id) || m); }); gone.forEach((id) => { delete T.base[id]; });
+    if (JSON.stringify(T.done) === snap) { T.dirty = false; persist(); softRefresh(true); } else persist();
     sync = { st: T.dirty ? 'pending' : 'saved', msg: '' }; showSync();
     if (T.dirty) saveTimer = setTimeout(pushNow, 800);
     return !T.dirty;
@@ -584,7 +589,7 @@ function renderPool() {
       ${closedAt ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận dự kiến mỗi người (đã đánh + chưa đánh)</summary>
         ${M.names.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· bậc ${M.byName[p].tier}</small></span><span class="prog" style="width:52%"><span class="bar"><span style="width:${Math.min(100, (st.games[p] + plan[p]) / Math.max(1, M.P.trialMinMatches) * 100)}%"></span></span>${st.games[p]} + ${plan[p]}</span></div>`).join('')}
-        <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Ghép lại khi thêm/bớt thành viên hoặc sau mỗi buổi để bù cho người vắng; trận đã đánh giữ nguyên.</div></details></div>
+        <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Trước mỗi buổi nên bấm ghép lại: máy ưu tiên ghép cho người đã đăng ký đi buổi đó (mục Hôm nay), phần còn lại chia cho cả CLB. Trận đã đánh giữ nguyên.</div></details></div>
 
     <div class="card"><h3>Chưa đánh<small>${open.length} trận · chạm tên để đổi người</small></h3>
       ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
@@ -609,9 +614,13 @@ function renderPool() {
   });
   const g = $('#genBtn');
   if (g) g.onclick = () => {
-    const n = Math.max(more, 4);
-    if (open.length && !confirm(`Bỏ ${open.length} trận chưa đánh và ghép lại ${n} trận mới?`)) return;
-    savePool(generate(n), `Đã ghép ${n} trận`);
+    const n = Math.max(more, 4), reg = T ? T.present.filter((p) => M.byName[p]) : [];
+    const n1 = reg.length >= 4 ? Math.min(n, reg.length) : 0;
+    const how = n1 ? `${n1} trận đầu ưu tiên cho ${reg.length} người đã đăng ký buổi ${dm(SID)}, ${n - n1} trận còn lại chia cho cả CLB.` : 'Chưa đủ 4 người đăng ký buổi tới nên ghép cho cả CLB.';
+    if (!confirm(`${open.length ? `Bỏ ${open.length} trận chưa đánh và ghép lại ${n} trận mới.` : `Ghép ${n} trận.`}\n${how}`)) return;
+    const first = n1 ? generate(n1, reg) : [];
+    const rest = (n - n1 > 0 ? generate(n - n1, null, first) : []).map((x) => ({ ...x, id: x.id + 'b' }));
+    savePool(first.concat(rest), `Đã ghép ${n} trận`);
   };
   const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
   document.querySelectorAll('[data-open]').forEach((el) => {
@@ -881,6 +890,13 @@ function apply(model) {
   if (!focus) render();
 }
 function refresh() { PB.load(apply, (e) => toast('Chưa tải lại được: ' + (e.message || e))); }
+/* tự cập nhật: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở */
+function softRefresh(force) {
+  if (document.hidden || !M || (T && T.dirty) || (!force && $('#shade').classList.contains('open'))) return;
+  PB.load(apply, () => {});
+}
+document.addEventListener('visibilitychange', () => softRefresh());
+setInterval(softRefresh, 45000);
 render();
 PB.load((m) => { apply(m); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang dùng bản lưu trên máy'); });

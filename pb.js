@@ -80,6 +80,15 @@
     };
     if (!P.days.length) P.days = [1, 3, 5];
     const today = sidOf(new Date());
+    /* Ghi thử không giới hạn thời gian: chơi thật chỉ bắt đầu sau khi admin hoàn thành ghi thử (và không sớm hơn official_start). */
+    {
+      const nextDay = (sid) => { const d = dateOf(sid); d.setDate(d.getDate() + 1); return sidOf(d); };
+      const closedDay = /^\d{4}-\d{2}-\d{2}/.test(P.trialClosedAt) ? P.trialClosedAt.slice(0, 10) : '';
+      P.startKnown = !!closedDay; P.earliestStart = P.officialStart;
+      if (closedDay) { if (nextDay(closedDay) > P.officialStart) P.officialStart = nextDay(closedDay); }
+      else if (today >= P.officialStart) P.officialStart = nextDay(today);
+      P.phaseOf = (sid) => (!closedDay ? 'trial' : sid >= P.officialStart ? 'official' : 'trial');
+    }
 
     /* thành viên */
     const members = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active !== false)
@@ -90,7 +99,7 @@
     /* buổi */
     const sessions = {};
     const sess = (sid) => (sessions[sid] = sessions[sid] || {
-      sid, date: dateOf(sid), phase: sid >= P.officialStart ? 'official' : 'trial', status: 'open', courts: '', closedAt: '',
+      sid, date: dateOf(sid), phase: P.phaseOf(sid), status: 'open', courts: '', closedAt: '',
       matches: [], attendance: {}
     });
     (raw.sessions || []).forEach((s) => {
@@ -271,7 +280,7 @@
     };
 
     return {
-      P, today, members, names, byName, players, sessions, matches, rowsBySid, published, phaseNow: today >= P.officialStart ? 'official' : 'trial',
+      P, today, members, names, byName, players, sessions, matches, rowsBySid, published, phaseNow: P.phaseOf(today),
       skill, season, trial, history, generatedAt: raw.generated_at || ''
     };
   }

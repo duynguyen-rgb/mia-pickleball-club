@@ -114,7 +114,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TC = { A: '#C6F432', B: '#2BD4A4', C: '#5BB8FF', D: '#FFB347', E: '#D9A6FF' };
 const ini = (n) => n.slice(0, 2).toUpperCase();
-const avatar = (n) => { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${esc(p)}" alt="">` : esc(ini(n)); };
+const avatar = (n) => { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${esc(p)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(ini(n))}'))">` : esc(ini(n)); };
 const pad = PB.pad;
 const fmt = (v, dec = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dec).replace('.', ',');
 const dcol = (v) => (v > 0.05 ? 'var(--up)' : v < -0.05 ? 'var(--down)' : 'var(--sub)');
