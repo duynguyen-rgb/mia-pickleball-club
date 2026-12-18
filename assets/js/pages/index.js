@@ -38,14 +38,14 @@ function openGoing(sid) {
   const chip = (n) => `<span class="pbChip${n === me ? ' me' : ''}"><span class="av">${av(n)}</span>${esc(n)}</span>`;
   /* nhóm trống thì ẩn cho gọn, riêng nhóm Đi luôn hiện */
   const sec = (cls, title, list) => `<div class="pbGrp ${cls}"><h3><span>${title}</span><b>${list.length}</b></h3>${list.length ? `<div class="pbChips">${list.map(chip).join('')}</div>` : '<div class="pbEmpty">Chưa ai đăng ký.</div>'}</div>`;
-  PB.ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${dshort(d)}</h2>`
+  PB.ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${dshort(d)}/${d.getFullYear()}</h2>`
     + sec('go', 'ĐI', g.going) + (g.no.length ? sec('no', 'BÁO KHÔNG ĐI', g.no) : '') + (g.none.length ? sec('', 'CHƯA TRẢ LỜI', g.none) : ''));
 }
 async function toggleGoing(sid, going) {
   busy = true; (pending[sid] ||= {})[me] = going; render();
   try {
     await PB.post({ action: 'going', session_id: sid, nickname: me, going });
-    toast(going ? 'Đã ghi tên bạn vào buổi tới' : 'Đã hủy đăng ký');
+    toast(going ? 'Đã ghi tên bạn vào buổi tới' : 'Đã báo không đi');
     busy = false; PB.load((m) => { M = m; delete pending[sid]; render(); });
   } catch (e) { delete pending[sid][me]; busy = false; toast('Chưa lưu được: ' + (e.message || e)); render(); }
 }
@@ -55,8 +55,12 @@ function goBtn(cls, offCls, nx) {
   const s = M.sessions[nx.sid];
   if (s && s.status === 'closed') return '';
   if (!me) return `<a class="${cls}" href="buoi.html">Chọn tên để đăng ký</a>`;
-  const on = goingList(nx.sid).includes(me);
-  return `<button class="${cls}${on ? ' ' + offCls : ''}" type="button" id="goBtn" ${busy ? 'disabled' : ''}>${busy ? 'Đang lưu…' : on ? 'Hủy, tôi không đi' : '✋ Tôi đi'}</button>`;
+  if (busy) return `<button class="${cls}" type="button" disabled>Đang lưu…</button>`;
+  const g = attendGroups(nx.sid);
+  /* đã đăng ký: 1 nút hủy · đã báo nghỉ: ghi rõ + nút đổi ý · chưa trả lời: 2 nút Tôi đi / Không đi */
+  if (g.going.includes(me)) return `<button class="${cls} ${offCls}" type="button" id="goBtn" data-go="0">Hủy, tôi không đi</button>`;
+  if (g.no.includes(me)) return `<div class="go2row"><span class="gonote">Bạn đã báo không đi</span><button class="${cls} ${offCls}" type="button" id="goBtn" data-go="1">Đổi ý, tôi đi</button></div>`;
+  return `<div class="go2row"><button class="${cls}" type="button" id="goBtn" data-go="1">✋ Tôi đi</button><button class="${cls} ${offCls}" type="button" id="noBtn" data-go="0">Không đi</button></div>`;
 }
 
 /* ---------- giai đoạn ghi thử: buổi tối nay + đường đua 8 trận + vua thắng tuần ---------- */
@@ -137,8 +141,7 @@ function render() {
   if (!M) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1><p>${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải…'}</p></div>`; return; }
   if (!M.names.length) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1></div><div class="empty">Chưa có thành viên. Admin CLB đang chuẩn bị danh sách.</div>`; return; }
   if (M.published) renderOfficial(); else renderTrial();
-  const gb = $('#goBtn');
-  if (gb) { const nx = PB.nextSession(M.P); gb.onclick = () => toggleGoing(nx.sid, !goingList(nx.sid).includes(me)); }
+  document.querySelectorAll('#goBtn, #noBtn').forEach((x) => { x.onclick = () => toggleGoing(PB.nextSession(M.P).sid, x.dataset.go === '1'); });
   const gl = $('#goList'); if (gl) gl.onclick = () => openGoing(PB.nextSession(M.P).sid);
 }
 
