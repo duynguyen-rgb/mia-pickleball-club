@@ -553,7 +553,6 @@
     const mem = ((raw && raw.members) || []).find((m) => String(m.nickname).trim() === s.nick) || {};
     const photo = photoOf(s.nick, mem.photo_url);
     const el = document.createElement('div'); el.id = 'pbProf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Thông tin của tôi');
-    const row = (k, v, extra) => `<div class="pp-pr"><span class="pp-k">${k}</span><span class="pp-v">${v}</span>${extra || ''}</div>`;
     const chip = (t, on) => `<span class="pp-ch${on ? ' pp-on' : ''}">${t}</span>`;
     el.innerHTML = `<div class="pp-w">
       <div class="pp-top"><h2>Thông tin của tôi</h2><button type="button" class="pp-x" id="ppX" aria-label="Đóng">✕</button></div>

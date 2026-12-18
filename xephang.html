@@ -31,16 +31,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 header{padding:18px 16px 2px;display:flex;align-items:center;gap:10px}
 header img{height:16px;width:auto}
 .club{flex:1;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
-.iconbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);display:flex;align-items:center;justify-content:center}
 .titlebar{padding:0 16px}
 h1{margin:18px 0 0;font-size:34px;font-weight:800;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.updated{display:block;margin-top:2px;font-size:12px;color:var(--sub)}
 .tabs{display:flex;gap:10px;margin:14px 16px 0}
 .tab{flex:1;height:48px;padding:0 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-weight:800;font-size:15px;box-shadow:0 2px 0 var(--line);transition:transform .1s}
 .tab:active{transform:translateY(1px)}
 .tab[aria-selected="true"]{background:var(--tabOn);color:var(--tabOnText);border-color:var(--tabOn);box-shadow:0 3px 10px rgba(15,23,42,.25)}
-.demo{margin:10px 16px 0;padding:8px 12px;border-radius:12px;background:var(--chip);font-size:12px;color:var(--sub)}
-.demo b{color:var(--text)}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:14px 16px 0}
 .pcol{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;cursor:pointer;background:none;border:0;padding:0}
 .pav{border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;overflow:hidden;animation:drop .5s ease-out both}
@@ -188,7 +184,6 @@ const store = PB.ls;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = (n) => n.slice(0, 2).toUpperCase();
 const photoOf = (n) => (M && M.byName[n] ? M.byName[n].photo : '');
-const tierOf = (n) => (M && M.byName[n] ? M.byName[n].tier : '');
 const avatar = (n) => photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : esc(initials(n));
 const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
 
