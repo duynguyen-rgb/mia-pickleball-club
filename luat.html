@@ -256,5 +256,6 @@ document.querySelectorAll('[data-soon]').forEach((b) => {
   b.onclick = () => { const t = document.getElementById('toast'); t.textContent = `Màn "${b.textContent}" đang làm`; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600); };
 });
 </script>
+<script src="pb.js"></script>
 </body>
 </html>

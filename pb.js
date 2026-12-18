@@ -410,6 +410,58 @@
   const me = () => { const s = session(); return s ? s.nick : ''; };
   const setMe = () => {};
 
-  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  /* ---------- thanh trên cùng: chữ thương hiệu sát trái, người đang đăng nhập ở góc phải ---------- */
+  const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function initials(n) { const w = String(n || '').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : String(n || '?').slice(0, 2)).toUpperCase(); }
+  function userMenu() {
+    const s = session(); if (!s) return;
+    if (typeof root.PB.onUserClick === 'function') return root.PB.onUserClick();
+    let m = document.getElementById('pbUMenu');
+    if (m) { m.remove(); return; }
+    m = document.createElement('div'); m.id = 'pbUMenu';
+    m.innerHTML = `<b>${escH(s.nick)}</b><small>${s.admin ? 'Admin CLB' : 'Thành viên'}</small><button type="button">Đăng xuất trên máy này</button>`;
+    document.body.appendChild(m);
+    m.querySelector('button').onclick = () => { if (confirm('Đăng xuất? Lần sau phải chọn tên và nhập mã lại.')) logout(); };
+    setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  }
+  function decorate() {
+    const s = session();
+    document.querySelectorAll('header, .brand').forEach((h) => {
+      if (!h.querySelector('img[src*="logo"]')) return;
+      h.classList.add('pbTop');
+      const want = s ? s.nick + '|' + (s.admin ? 1 : 0) : '';
+      let u = h.querySelector('.pbU');
+      if (u && u.dataset.k === want) return;
+      if (u) u.remove();
+      if (!s) return;
+      u = document.createElement('button'); u.type = 'button'; u.className = 'pbU'; u.dataset.k = want;
+      u.setAttribute('aria-label', 'Tài khoản: ' + s.nick);
+      u.innerHTML = `<span class="pbUa">${escH(initials(s.nick))}</span><span class="pbUn">${escH(s.nick)}${s.admin ? '<small>Admin</small>' : ''}</span>`;
+      u.onclick = (e) => { e.stopPropagation(); userMenu(); };
+      h.appendChild(u);
+    });
+  }
+  if (typeof document !== 'undefined') {
+    const st = document.createElement('style'); st.id = 'pbTopCss';
+    st.textContent = `.pbTop{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important}
+.pbTop>img{flex:none;height:16px!important;width:auto}
+.brand.pbTop{padding:18px 16px 2px!important}
+.pbTop{padding-bottom:14px!important}
+.pbTop .club,.brand.pbTop>span{flex:0 1 auto!important;text-align:left!important;margin:0!important}
+.pbU{margin-left:auto;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;min-height:40px}
+.pbTop .pbU .pbUn{display:flex;flex-direction:column;align-items:flex-start;font-size:14px!important;font-weight:700;letter-spacing:0!important;color:#fff!important;line-height:1.15;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbTop .pbU .pbUn small{font-size:10px;font-weight:700;letter-spacing:.06em;color:#C6F432}
+.pbTop .pbU .pbUa{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#C6F432;color:#1B1446!important;letter-spacing:0!important;font-size:14px!important;font-weight:800;flex:none}
+#pbUMenu{position:fixed;top:56px;right:12px;z-index:60;min-width:200px;background:#241B5C;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px;color:#fff}
+#pbUMenu b{font-size:15px}#pbUMenu small{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:8px}
+#pbUMenu button{height:42px;border-radius:10px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:inherit;font-weight:700}`;
+    const put = () => { if (!document.getElementById('pbTopCss')) document.head.appendChild(st); decorate(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
+    let q = 0;
+    new MutationObserver(() => { if (q) return; q = 1; (root.requestAnimationFrame || setTimeout)(() => { q = 0; decorate(); }); })
+      .observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, decorate, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);
