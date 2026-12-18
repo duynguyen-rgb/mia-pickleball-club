@@ -707,7 +707,7 @@ function renderMembers() {
   $('#body').innerHTML = `
     ${warn.length ? `<div class="warn" style="margin:12px 0 0">${warn.map((w) => '• ' + w).join('<br>')}</div>` : ''}
     <div class="card"><h3>Danh sách<small>${n} người · ${['A', 'B', 'C', 'D', 'E'].filter((t) => cnt[t]).map((t) => t + ' ' + cnt[t]).join(' · ')}</small></h3>
-      ${n ? M.members.map((m) => { const pv = Object.assign({ full_name: m.fullName, gender: m.gender }, PRIV && PRIV[m.name]); return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}${pv && pv.is_admin ? ' <span class="tagx ok">Admin</span>' : ''}${pv && !pv.has_pin ? ' <span class="tagx">chưa có mã</span>' : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
+      ${n ? M.members.map((m) => { const pv = Object.assign({ full_name: m.fullName, gender: m.gender }, PRIV && PRIV[m.name]); return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}${pv && pv.is_admin ? ' <span class="tagx ok">Admin</span>' : ''}${PRIV && PRIV[m.name] && !PRIV[m.name].has_pin ? ' <span class="tagx">chưa có mã</span>' : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
         <button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>
         <span class="tierb t${m.tier}">${m.tier}</span>
         <button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button></div>`; }).join('') : '<div class="note">Chưa có ai.</div>'}
