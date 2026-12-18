@@ -4,7 +4,7 @@ let M = null, loadErr = '';
 const BRAND = PB.ui.TOPBAR;
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
-let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
+let me = PB.me(), picking = false, who = PB.ls.get('pb_thu_who') || '';   // who: đang lọc trận theo ai ('' = tất cả)
 let PRIV = null;   // tên đầy đủ + giới tính + trạng thái mã: chỉ admin tải, không lưu trên máy
 const genderOf = (p) => (PRIV && PRIV[p] && PRIV[p].gender) || (M && M.byName[p] && M.byName[p].gender) || '';
 async function loadPrivate() {
@@ -13,6 +13,18 @@ async function loadPrivate() {
   catch (e) { if (/admin/i.test(String(e.message))) { PB.setAdmin(false); render(); } }
 }
 const isMine = (m) => PB.match.isMine(m, me);
+const ofWho = (m) => !who || m.A.includes(who) || m.B.includes(who);
+/* nút lọc trận theo 1 người bất kỳ (dùng chung mục Hôm nay và Lịch trận) */
+const whoBtn = () => `<button class="minebtn${who ? ' on' : ''}" type="button" id="whoBtn">${who ? '✓ Trận của ' + esc(who) : 'Xem trận của ai?'} ▾</button>`;
+function bindWho() {
+  const b = $('#whoBtn'); if (!b) return;
+  b.onclick = () => {
+    const pres = new Set(T ? T.present : []), names = M.names.slice().sort((a, c) => (pres.has(c) - pres.has(a)));
+    openSheet(`<h2>Xem trận của ai?</h2><p>Chọn một người để chỉ hiện các trận có người đó.</p>
+      <div class="people p0 whopick"><button class="minebtn${who ? '' : ' on'}" type="button" data-who="">Tất cả</button>${names.map((n) => `<button class="minebtn${n === who ? ' on' : ''}" type="button" data-who="${esc(n)}">${esc(n)}${n === me ? ' (tôi)' : ''}</button>`).join('')}</div>`);
+    document.querySelectorAll('[data-who]').forEach((x) => { x.onclick = () => { who = x.dataset.who; PB.ls.set('pb_thu_who', who); closeSheet(); render(); }; });
+  };
+}
 const nm = (p) => PB.match.nameHtml(p, me);
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
 let preview = null;
@@ -200,8 +212,8 @@ function renderToday() {
     ${PB.match.presenceHtml(M, T)}
 
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
-      ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
-      ${list.length ? list.filter((x) => !mineOnly || isMine(x.d || x.m)).map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
+      ${whoBtn()}
+      ${list.length ? list.filter((x) => ofWho(x.d || x.m)).map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
         ${T.closed || !isAdm() ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
         : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''} g6" data-open="${esc(x.m.id)}">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
         : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res c-sub fs12">chờ đánh</span></div>`).join('')
@@ -217,7 +229,7 @@ function renderToday() {
     };
   });
   PB.match.bindPresence(M, T, SID, isAdm(), renderToday, toast);
-  const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
+  bindWho();
   PB.match.bindScoreRows(free, draft, () => $('#todayErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
     const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast('Đã ghi kết quả'); };
     if (!PB.match.canEnter(T)) return askPin(go);
@@ -262,7 +274,7 @@ function editDone(i) {
 }
 /* ---- trận đã đánh theo buổi (tab Lịch trận) ---- */
 function histCard(sid, list, ro, dd) {
-  const shown = list.filter((m) => !mineOnly || isMine(m));
+  const shown = list.filter(ofWho);
   const bys = new Set(shown.map((m) => { const x = M.matches.find((y) => y.id === m.id); return x ? x.by + '|' + (x.at || '').slice(0, 16) : ''; }));
   const one = bys.size === 1 && isAdm() && shown.length ? whoLog(shown[0].id).replace('class="wholog"', 'class="wholog" style="margin:-4px 0 6px"') : '';
   const log = (m) => (one ? '' : whoLog(m.id));
@@ -303,8 +315,8 @@ function renderPool() {
 </div>
 
     <div class="card"><h3>Chưa đánh<small>${open.length} trận${adm ? " · chạm tên để đổi người" : ""}</small></h3>
-      ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
-      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; return `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">
+      ${whoBtn()}
+      ${open.length ? open.map((m, i) => { if (!ofWho(m)) return ''; return `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">
         ${numTag(m.id)}${teams(m, i, !closedAt && adm)}
         ${canEnter ? PB.match.scoreCells(draft, m) : ''}
         ${closedAt || !adm ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
@@ -329,7 +341,7 @@ function renderPool() {
     const rest = (n - n1 > 0 ? generate(n - n1, null, first) : []).map((x) => ({ ...x, id: x.id + 'b' }));
     savePool(first.concat(rest), `Đã ghép ${n} trận`);
   };
-  const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
+  bindWho();
   PB.match.bindScoreRows(open, draft, () => $('#openErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
     const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast(`Đã ghi ${sa}–${sb} vào buổi ${dm(SID)}`); };
     if (!PB.match.canEnter(T)) return askPin(go);

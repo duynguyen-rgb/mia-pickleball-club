@@ -4,7 +4,7 @@ let M = null, loadErr = '', busy = false, me = PB.me();
 const pending = {};   // lựa chọn đi / nghỉ vừa bấm, chờ máy chủ xác nhận
 const { $, esc, dshort, hhmm, toast, DOW_LONG } = PB.ui;
 const av = (n) => PB.ui.avatar(M, n);
-const logo = PB.ui.TOPBAR;
+const logo = PB.ui.TOPBAR + (PB.ui.greet() ? `<div class="greet">${PB.ui.greet()}</div>` : '');
 
 /* sân đấu: lấy từ config (venue_name, venue_address, venue_map_url); trống thì không hiện */
 function venueRow(P) {

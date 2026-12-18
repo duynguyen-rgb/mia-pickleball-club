@@ -79,7 +79,8 @@
   function fireworks(stage, cv) {
     const ctx = cv.getContext('2d');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const C = ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'];
+    const C = theme === 'noel' ? ['#E63946', '#2FBF71', '#FFFFFF', '#FFD23F', '#E63946', '#9AE6B4']
+      : theme === 'tet' ? ['#FFD23F', '#E63946', '#FFB703', '#FFFFFF', '#FF7A45', '#FFE08A'] : ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'];
     let W = 0, H = 0, parts = [], rockets = [], raf = 0, timer = 0, until = 0, dead = false;
     const starts = [];
     function size() {
@@ -142,6 +143,55 @@
     });
     return { show, size, stop };
   }
+  /* ---------- giao diện mùa lễ: tự bật / tắt theo ngày (giờ máy người xem) ----------
+   * Gắn lớp th-<lễ> lên <html>; màu và trang trí nằm trong app.css.
+   * Xem trước: localStorage pb_theme = noel | tet | off. */
+  const HOLIDAYS = [
+    { key: 'noel', from: '12-20', to: '12-26', yearly: true },
+    { key: 'tet', from: '2027-01-30', to: '2027-02-14' }
+  ];
+  const theme = (() => {
+    const force = PB.ls.get('pb_theme');
+    if (force === 'off') return '';
+    if (force) return force;
+    const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const ymd = d.getFullYear() + '-' + md;
+    const h = HOLIDAYS.find((x) => (x.yearly ? md >= x.from && md <= x.to : ymd >= x.from && ymd <= x.to));
+    return h ? h.key : '';
+  })();
+  if (theme && root.document) root.document.documentElement.classList.add('th-' + theme);
+  /* lời chúc đầu Trang chủ theo lễ */
+  const GREET = { noel: '🎄 Giáng sinh vui vẻ nha cả nhà', tet: '🧧 Xuân Đinh Mùi · khai cuộc đầu năm' };
+  /* tuyết rơi nhẹ phía sau nội dung (Noel). Dừng khi chuyển tab, tắt hẳn nếu máy bật giảm chuyển động */
+  function snow() {
+    if (!root.document || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'); cv.className = 'pbSnow'; cv.setAttribute('aria-hidden', 'true');
+    document.body.prepend(cv);
+    const ctx = cv.getContext('2d'); let W = 0, H = 0, flakes = [];
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    size(); addEventListener('resize', size);
+    /* 2 lớp: xa (nhỏ, chậm, mờ) và gần (to, có quầng sáng) để có chiều sâu */
+    const N = Math.round(Math.min(70, W * H / 7500));
+    for (let i = 0; i < N; i++) { const near = Math.random() < .35; flakes.push({ x: Math.random() * W, y: Math.random() * H, near, r: near ? 2 + Math.random() * 1.6 : .9 + Math.random() * 1, s: near ? .45 + Math.random() * .45 : .2 + Math.random() * .3, a: near ? .95 : .6, w: Math.random() * 6.28 }); }
+    const frame = () => {
+      if (!document.hidden) {
+        ctx.clearRect(0, 0, W, H);
+        flakes.forEach((f) => {
+          f.y += f.s; f.w += .012; f.x += Math.sin(f.w) * (f.near ? .45 : .2);
+          if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+          ctx.globalAlpha = f.a; ctx.shadowBlur = f.near ? 3 : 0; ctx.shadowColor = '#FFFFFF'; ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        });
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  if (theme === 'noel' && root.document) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', snow); else snow();
+  }
+
   /* tên thứ trong tuần, chỉ số theo Date.getDay() */
   const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -210,6 +260,7 @@
   const TOPBAR = '<div class="pbTop"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></div>';
 
   const ui = {
+    theme, greet: () => GREET[theme] || '',
     TOPBAR, DOW, DOW_LONG, podium, badgeOf,
     fireworks,
     $: (s) => document.querySelector(s),

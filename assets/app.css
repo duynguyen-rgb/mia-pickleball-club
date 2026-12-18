@@ -178,6 +178,38 @@ nav.tabbar{display:flex;justify-content:center;background:var(--night);border-to
 @keyframes sway{from{transform:translateX(-50%) rotate(-6deg)}to{transform:translateX(-50%) rotate(6deg)}}
 @keyframes glow{0%,100%{box-shadow:0 0 0 6px rgba(198,244,50,.35),0 0 28px 6px rgba(198,244,50,.65)}50%{box-shadow:0 0 0 9px rgba(198,244,50,.18),0 0 44px 12px rgba(198,244,50,.85)}}
 
+/* ---------- Giao diện mùa lễ (lớp th-<lễ> trên <html>, do pb-ui gắn theo ngày) ----------
+   Chỉ đổi nền, khung cam và điểm nhấn; chữ, logo, bố cục giữ nguyên.  */
+.pbSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+/* body thành lớp xếp riêng để tuyết / cây (z-index:-1) nằm trên nền body, kể cả bố cục máy tính */
+html[class*="th-"] body{position:relative;z-index:0}
+.greet{margin:-6px 12px 0;padding:8px 12px;border-radius:12px;font-size:13px;font-weight:700;text-align:center;background:rgba(255,255,255,.08);color:#fff}
+/* Noel tươi sáng (học theo các app lớn: nền sáng màu, vui, trẻ; không tối, không trầm): nền đỏ Noel, khung buổi tới xanh lá,
+   linh vật ông già Noel cầm vợt (Higgsfield, assets/img/noel-santa.webp), đồi tuyết trắng dưới đáy, tuyết rơi. Bố cục và màu lime giữ nguyên. */
+html.th-noel{--violet:#DC4A52;--night2:#C02832;--night:#8E131C;--orange:#12915A;--stage1:#B5222C;--stage2:#7A0F18;--bg:var(--night);--sheet:var(--night2);
+  --sub:rgba(255,255,255,.86);--card:rgba(255,255,255,.16);--line:rgba(255,255,255,.3);--avatar:rgba(255,255,255,.24);--chip:rgba(255,255,255,.2)}
+html.th-noel #pbGate,html.th-noel #pbProf{background:var(--page)}
+html.th-noel .mebar{background:#12915A;color:#fff}
+/* chữ cam của app chìm trên nền đỏ: đổi sang vàng nhạt */
+html.th-noel .race .more,html.th-noel .bh a,html.th-noel .pg-join{color:#FFE08A}
+html.th-noel .greet{margin:0 16px;padding:0;background:none;color:#fff;font-size:13px;font-weight:800;text-align:left}
+html.th-noel .hero{position:relative;box-shadow:0 12px 28px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.3)}
+html.th-noel .hero .d{font-size:38px}
+html.th-noel .hero::after{content:"";position:absolute;right:-12px;top:-30px;width:126px;height:126px;pointer-events:none;
+  background:url("img/noel-santa.webp") center/contain no-repeat;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));animation:santa 4s ease-in-out infinite}
+@keyframes santa{50%{transform:translateY(-5px) rotate(-2deg)}}
+html.th-noel .hero .venue{margin-top:18px}
+html.th-noel .box,html.th-noel .lead,html.th-noel .card{box-shadow:0 8px 20px rgba(0,0,0,.14)}
+html.th-noel .stage{box-shadow:0 12px 28px rgba(0,0,0,.25),inset 0 0 0 1.5px rgba(255,255,255,.45);
+  background:radial-gradient(120% 70% at 50% 18%,rgba(255,255,255,.3) 0%,transparent 60%),linear-gradient(180deg,var(--stage1),var(--stage2))}
+html.th-noel nav.tabbar{background:var(--night);border-top-color:rgba(255,255,255,.25)}
+/* đồi tuyết trắng dưới đáy màn hình, phía sau nội dung */
+html.th-noel body::after{content:"";position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100vw,440px);height:150px;z-index:-1;pointer-events:none;
+  background:radial-gradient(70% 100% at 20% 100%,#fff 0 60%,transparent 61%),radial-gradient(80% 90% at 85% 100%,rgba(255,255,255,.85) 0 60%,transparent 61%)}
+/* Tết (làm sau): nền đỏ son, điểm vàng kim */
+html.th-tet{--violet:#8E1B1B;--night2:#5E0F0F;--night:#360808;--orange:#D4A017;--stage1:#7A1414;--stage2:#420A0A}
+html.th-tet .greet{background:rgba(212,160,23,.9);color:#3A0A0A}
+
 /* ---------- Tiện ích nhỏ: dùng thay cho style="" viết thẳng trong code trang (!important để luôn thắng như style cũ) ---------- */
 .m0{margin:0!important}.mt6{margin:6px 0 0!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mb10{margin:0 0 10px!important}.p0{padding:0!important}.g6{gap:6px!important}
 .tc{text-align:center!important}.fs12{font-size:12px!important}.c-sub{color:var(--sub)!important}.c-ok{color:var(--ok)!important}.wfull{width:100%!important}
