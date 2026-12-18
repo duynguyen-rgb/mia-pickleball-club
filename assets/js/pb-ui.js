@@ -79,9 +79,7 @@
   function fireworks(stage, cv) {
     const ctx = cv.getContext('2d');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const NIGHT_C = ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'], DAY_C = ['#EF4F24', '#0BA58A', '#2B7FE0', '#F2A900', '#7FAE00', '#E0457B'];
-    const night = () => !document.documentElement.classList.contains('day');
-    const pal = () => (night() ? NIGHT_C : DAY_C);
+    const C = ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'];
     let W = 0, H = 0, parts = [], rockets = [], raf = 0, timer = 0, until = 0, dead = false;
     const starts = [];
     function size() {
@@ -89,7 +87,7 @@
       W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
     }
     function explode(x, y, c) {
-      const C = pal(), n = 46 + Math.random() * 20, c2 = C[(Math.random() * C.length) | 0];
+      const n = 46 + Math.random() * 20, c2 = C[(Math.random() * C.length) | 0];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + Math.random() * .2, sp = 1.6 + Math.random() * 2.6;
         parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: .012 + Math.random() * .012, c: Math.random() < .25 ? c2 : c, s: 1.6 + Math.random() * 1.4 });
@@ -98,12 +96,12 @@
     function launch(tx, ty) {
       if (dead || !W) return;
       const x = tx ?? W * (.12 + Math.random() * .76), y = ty ?? H * (.10 + Math.random() * .22);
-      rockets.push({ x: x + (Math.random() - .5) * 30, y: H, tx: x, ty: y, c: pal()[(Math.random() * 5) | 0] });
+      rockets.push({ x: x + (Math.random() - .5) * 30, y: H, tx: x, ty: y, c: C[(Math.random() * 5) | 0] });
       loop();
     }
     function frame() {
       ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = night() ? 'lighter' : 'source-over';
+      ctx.globalCompositeOperation = 'lighter';
       rockets = rockets.filter((r) => {
         const py = r.y; r.y += (r.ty - r.y) * .09 - 2.2; r.x += (r.tx - r.x) * .08;
         ctx.strokeStyle = r.c; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
@@ -144,12 +142,80 @@
     });
     return { show, size, stop };
   }
+  /* tên thứ trong tuần, chỉ số theo Date.getDay() */
+  const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+  /* bục top 3 (thứ tự hạng 2 · 1 · 3). av(name) vẽ ảnh; link(p) trả đường dẫn thì dùng thẻ a, không thì nút data-name */
+  const PODIUM = { 1: { av: 66, h: 84, fs: 60, col: '#C6F432', step: 'repeating-linear-gradient(135deg,#C6F432 0 14px,#BDEA2A 14px 28px)' },
+    2: { av: 56, h: 62, fs: 46, col: '#2BD4A4', step: '#2BD4A4' }, 3: { av: 56, h: 46, fs: 38, col: '#5BB8FF', step: '#5BB8FF' } };
+  const badgeOf = (p) => p.label || (p.rankChange >= 2 ? 'Mới lên top' : p.rank === 1 ? 'Dẫn đầu' : 'Bám đuổi');
+  function podium(ranked, av, link) {
+    return [ranked[1], ranked[0], ranked[2]].filter(Boolean).map((p) => {
+      const L = PODIUM[p.rank], href = link && link(p);
+      const inner = `<span class="pav" style="width:${L.av}px;height:${L.av}px;border:4px solid ${L.col}">${av(p.name)}</span>
+      <span class="pname">${escH(p.name)}</span><span class="prating">${p.rating} điểm</span><span class="pbadge">${escH(badgeOf(p))}</span>
+      <span class="step" style="height:${L.h}px;background:${L.step}"><span style="font-size:${L.fs}px">${p.rank}</span></span>`;
+      const aria = `aria-label="Hạng ${p.rank}: ${escH(p.name)}, ${p.rating} điểm"`;
+      return href ? `<a class="pcol r${p.rank}" href="${escH(href)}" ${aria}>${inner}</a>` : `<button class="pcol r${p.rank}" type="button" data-name="${escH(p.name)}" ${aria}>${inner}</button>`;
+    }).join('');
+  }
+
+  /* ---------- đăng ký đi / nghỉ: dùng chung Trang chủ và Buổi chơi ----------
+   * pend[sid][tên] = true/false: lựa chọn vừa bấm, chờ máy chủ xác nhận (để màn hình đổi ngay) */
+  const goingOf = (s) => (s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : []);
+  const attend = {
+    goingOf,
+    /* ai đi buổi sid (tính cả lựa chọn chưa lưu xong), theo thứ tự danh sách thành viên */
+    going(M, sid, pend) {
+      const set = new Set(goingOf(M.sessions[sid]));
+      Object.entries(pend[sid] || {}).forEach(([n, v]) => { v ? set.add(n) : set.delete(n); });
+      return M.names.filter((n) => set.has(n));
+    },
+    /* 3 nhóm: đi / báo không đi / chưa trả lời */
+    groups(M, sid, pend) {
+      const going = attend.going(M, sid, pend), s = M.sessions[sid], att = s ? s.attendance : {}, p = pend[sid] || {};
+      const no = M.names.filter((n) => !going.includes(n) && (p[n] === false || (p[n] === undefined && att[n] === 'absent')));
+      return { going, no, none: M.names.filter((n) => !going.includes(n) && !no.includes(n)) };
+    },
+    /* nút của người đã chọn tên: đã đi → Hủy · đã báo nghỉ → ghi chú + Đổi ý · chưa trả lời → Tôi đi / Không đi */
+    buttons(g, me, cls, offCls) {
+      if (g.going.includes(me)) return `<button class="${cls} ${offCls}" type="button" id="goBtn" data-go="0">Hủy, tôi không đi</button>`;
+      if (g.no.includes(me)) return `<div class="go2row"><span class="gonote">Bạn đã báo không đi</span><button class="${cls} ${offCls}" type="button" id="goBtn" data-go="1">Đổi ý, tôi đi</button></div>`;
+      return `<div class="go2row"><button class="${cls}" type="button" id="goBtn" data-go="1">✋ Tôi đi</button><button class="${cls} ${offCls}" type="button" id="noBtn" data-go="0">Không đi</button></div>`;
+    },
+    /* gắn bấm cho các nút trên; fn(true = đi, false = không đi) */
+    bind(fn) { document.querySelectorAll('#goBtn, #noBtn').forEach((x) => { x.onclick = () => fn(x.dataset.go === '1'); }); },
+    /* lưu lên máy chủ. o: { sid, me, going, pend, setBusy(b), redraw(), loaded(M) } */
+    async save(o) {
+      o.setBusy(true); (o.pend[o.sid] ||= {})[o.me] = o.going; o.redraw();
+      try {
+        await PB.post({ action: 'going', session_id: o.sid, nickname: o.me, going: o.going });
+        ui.toast(o.going ? 'Đã ghi tên bạn vào buổi tới' : 'Đã báo không đi');
+        o.setBusy(false);
+        PB.load((m) => { o.loaded(m); delete o.pend[o.sid]; o.redraw(); });
+      } catch (e) { delete o.pend[o.sid][o.me]; o.setBusy(false); ui.toast('Chưa lưu được: ' + (e.message || e)); o.redraw(); }
+    },
+    /* tấm danh sách 3 nhóm, tên dạng thẻ kèm ảnh. Nhóm trống thì ẩn, riêng nhóm Đi luôn hiện */
+    sheet(M, sid, pend, me) {
+      const d = PB.dateOf(sid), g = attend.groups(M, sid, pend);
+      const chip = (n) => `<span class="pbChip${n === me ? ' me' : ''}"><span class="av">${ui.avatar(M, n)}</span>${escH(n)}</span>`;
+      const sec = (cls, title, list) => `<div class="pbGrp ${cls}"><h3><span>${title}</span><b>${list.length}</b></h3>${list.length ? `<div class="pbChips">${list.map(chip).join('')}</div>` : '<div class="pbEmpty">Chưa ai đăng ký.</div>'}</div>`;
+      ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${ui.dshort(d)}/${d.getFullYear()}</h2>`
+        + sec('go', 'ĐI', g.going) + (g.no.length ? sec('no', 'BÁO KHÔNG ĐI', g.no) : '') + (g.none.length ? sec('', 'CHƯA TRẢ LỜI', g.none) : ''));
+    }
+  };
+
+  /* thanh trên cùng: logo (về trang chủ) + tên CLB; pb-auth gắn thêm nút tài khoản vào bên phải */
+  const TOPBAR = '<div class="pbTop"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></div>';
+
   const ui = {
+    TOPBAR, DOW, DOW_LONG, podium, badgeOf,
     fireworks,
     $: (s) => document.querySelector(s),
     esc: escH,
     /* thông báo ngắn ở phần tử #toast của trang */
-    toast(msg, ms) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2000); },
+    toast(msg, ms) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2200); },
     ini: (n) => String(n).slice(0, 2).toUpperCase(),
     /* ảnh đại diện trong mô hình M; ảnh lỗi thì hiện 2 chữ đầu */
     avatar(M, n) { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${escH(p)}" alt="" data-ini="${escH(ui.ini(n))}">` : escH(ui.ini(n)); },
@@ -170,5 +236,5 @@
     },
     dcol: (v) => (v > 0.05 ? 'var(--ok)' : v < -0.05 ? 'var(--bad)' : 'var(--sub)')
   };
-  Object.assign(PB, { escH, initials, cropToDataURL, ask, ui });
+  Object.assign(PB, { escH, initials, cropToDataURL, ask, ui, attend });
 })(window);

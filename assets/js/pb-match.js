@@ -20,9 +20,7 @@
   const sigOf = (m) => [m.A.join('+'), m.B.join('+'), m.sa, m.sb].join('|');
   const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
   const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7);
-  const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-  const goingOf = (s) => (s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : []);
+  const { DOW, DOW_LONG } = PB.ui, { goingOf } = PB.attend;
 
   /* ---------- trạng thái buổi đang nhập (T) ----------
    * T.done: trận đã có tỷ số (gồm cả trận vừa nhập chưa lưu lên), T.live: trận đang đánh (chỉ trên máy này),
@@ -103,7 +101,7 @@
   function presenceHtml(M, T) {
     const present = new Set(T.present);
     return `<div class="lbl" style="margin:18px 0 8px"><span>Có mặt (<b>${T.present.length}</b>) · chạm để bật/tắt</span></div>
-    <div class="people" style="padding:0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>`;
+    <div class="people p0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>`;
   }
   function bindPresence(M, T, sid, isAdm, after, toast) {
     document.querySelectorAll('[data-p]').forEach((b) => {
@@ -133,7 +131,7 @@
     openSheet(`<h2>${o.title}</h2><p>${o.intro}</p>
     ${o.teams ? `<div class="slots"><div class="slot"><small>ĐỘI A</small><div>${m.A.map(esc).join(' + ')}</div></div><div class="slot"><small>ĐỘI B</small><div>${m.B.map(esc).join(' + ')}</div></div></div>` : ''}
     <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" ${o.sa !== undefined ? `value="${esc(o.sa)}"` : 'placeholder="A"'} aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" ${o.sb !== undefined ? `value="${esc(o.sb)}"` : 'placeholder="B"'} aria-label="Điểm đội B"></div>
-    <div class="err" id="eErr" style="text-align:center"></div>
+    <div class="err tc" id="eErr"></div>
     <button class="primary" id="eSave" type="button"${o.sa === undefined ? ' disabled' : ''}>${o.saveText}</button>
     ${o.onDelete ? `<button class="danger" id="eDel" type="button">${o.delText}</button>` : ''}`);
     const a = $('#eA'), b = $('#eB'), sv = $('#eSave'), er = $('#eErr');
@@ -183,7 +181,7 @@
     if (PB.memberView() && (PB.session() || {}).admin) { PB.ui.toast('Đang xem như thành viên. Vào hồ sơ, chọn giao diện Admin để làm việc này', 2200); return; }
     openSheet(`<h2>Cần quyền admin</h2><p>${what} chỉ admin CLB làm được. Nếu bạn là admin, nhập <b>mã quản trị</b> một lần để nhận quyền cho tài khoản <b>${esc(me)}</b>.</p>
     <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã quản trị" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
-    <div class="err" id="pinErr" style="text-align:center"></div>
+    <div class="err tc" id="pinErr"></div>
     <button class="primary" id="pinGo" type="button">Nhận quyền admin</button>
     <button class="ghost" id="pinNo" type="button" style="width:100%;margin-top:8px;height:44px">Để sau, chỉ xem</button>`);
     const inp = $('#pinIn'), go = $('#pinGo'), er = $('#pinErr');
@@ -213,5 +211,23 @@
   function combos(arr, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-  PB.match = { check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
+  /* ---------- tiện ích nhỏ của 2 trang ---------- */
+  /* tên người chơi, tô sáng nếu là mình */
+  const nameHtml = (p, me) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
+  const isMine = (m, me) => !!me && (m.A.includes(me) || m.B.includes(me));
+  /* tự tải lại dữ liệu: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở hoặc đang mở tấm trượt.
+     o: { apply(model), model(), state() }. Trả về { refresh() (báo lỗi), soft(force) (im lặng) } */
+  function autoRefresh(o) {
+    const refresh = () => PB.load(o.apply, (e) => PB.ui.toast('Chưa tải lại được: ' + (e.message || e)));
+    const soft = (force) => {
+      const T = o.state();
+      if (document.hidden || !o.model() || (T && T.dirty) || (!force && $('#shade').classList.contains('open'))) return;
+      PB.load(o.apply, () => {});
+    };
+    document.addEventListener('visibilitychange', () => soft());
+    setInterval(soft, 45000);
+    return { refresh, soft };
+  }
+
+  PB.match = { nameHtml, isMine, autoRefresh, check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
 })(typeof window !== 'undefined' ? window : globalThis);

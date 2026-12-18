@@ -1,11 +1,10 @@
 /* Dữ liệu thật: đọc từ Google Sheet qua PB (assets/js). */
 let M = null, loadErr = '';
-const { $, esc, ini, dcol } = PB.ui;
+const { $, esc, ini, dcol, toast } = PB.ui;
 const TC = { A: '#C6F432', B: '#2BD4A4', C: '#5BB8FF', D: '#FFB347', E: '#D9A6FF' };
 const avatar = (n) => PB.ui.avatar(M, n);
-const pad = PB.pad;
 const fmt = PB.ui.signed;
-const header = `<header><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></header>`;
+const header = PB.ui.TOPBAR;
 let me = PB.me();
 const rankOf = (n) => { const r = M.skill.ranked.find((p) => p.name === n); return r ? r.rank : 0; };
 
@@ -122,7 +121,7 @@ async function editMember(name) {
   const draw = () => {
     bg.innerHTML = `<div class="sh" role="dialog" aria-modal="true" aria-labelledby="emT" style="--tc:${TC[t]}"><div class="gr"></div>
       <div class="hd"><button type="button" class="av" id="emPh" aria-label="Đổi ảnh của ${esc(name)}" style="cursor:pointer;padding:0">${avatar(name)}<i aria-hidden="true">✎</i></button><input type="file" id="emPhF" accept="image/*" hidden>
-        <div><h2 id="emT" style="margin:0">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận ghi thử'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
+        <div><h2 class="m0" id="emT">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận ghi thử'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
       <label for="emF">Họ tên đầy đủ<input id="emF" maxlength="60" autocomplete="off" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A"></label>
       <label id="emGl">Giới tính</label>${seg('eg', ['Nam', 'Nữ'], g)}
       <label id="emTl">Bậc${M.trial && M.trial.closedAt ? ' (đã khoá sau ghi thử)' : ''}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
@@ -200,11 +199,26 @@ function chartSvg(points) {
     <circle cx="${X(last.x)}" cy="${Y(last.y)}" r="4.5" fill="#C6F432"/>
   </svg>`;
 }
+/* nhật ký trận ghi thử của 1 người, cùng dạng với p.log của chơi thật (không có biến động điểm) */
+function trialLog(name) {
+  const out = [];
+  M.matches.filter((m) => m.played && M.sessions[m.sid] && M.sessions[m.sid].phase === 'trial').forEach((m) => {
+    const aw = m.sa > m.sb;
+    [[m.A, m.B, m.sa, m.sb, aw], [m.B, m.A, m.sb, m.sa, !aw]].forEach(([mine, opp, my, their, win]) => {
+      const i = mine.indexOf(name);
+      if (i >= 0) out.push({ sid: m.sid, round: m.round, phase: 'trial', partner: mine[1 - i], opp, my, their, win, d: null, m });
+    });
+  });
+  return out;
+}
 function renderProfile(name) {
   if (!M) { renderList(); return; }
   const p = M.players[name];
   if (!p) { location.hash = ''; return; }
-  const P = M.P, pub = M.published, matches = p.log, games = p.games, prov = games < P.nNew, rk = rankOf(name);
+  const P = M.P, pub = M.published, rk = rankOf(name);
+  /* chơi thật: trận của buổi đã chốt (p.log). Ghi thử: mọi trận hợp lệ đã nhập của giai đoạn ghi thử, kể cả buổi chưa chốt */
+  const matches = pub ? p.log : trialLog(name), games = matches.length, prov = games < P.nNew;
+  const wins = matches.filter((m) => m.win).length, partners = new Set(matches.map((m) => m.partner)).size;
   let streak = 0; for (let i = matches.length - 1; i >= 0 && matches[i].win === matches[matches.length - 1].win; i--) streak++;
   const lastWin = matches.length ? matches[matches.length - 1].win : null;
   const byP = {}, byO = {};
@@ -218,24 +232,23 @@ function renderProfile(name) {
   const dd = (sid) => `${sid.slice(8, 10)}/${sid.slice(5, 7)}`;
   const sessions = new Set(matches.map((m) => m.sid)).size;
   const pts = M.history(name);
-  const status = pub ? (prov ? `Tạm tính ${games}/${P.nNew} trận` : `Hạng ${rk}/${M.skill.ranked.length} trình độ`) : `Ghi thử ${p.trialGames}/${P.trialMinMatches} trận · ${p.trialPartners}/${P.trialMinPartners} đồng đội`;
   $('#app').innerHTML = `
     <button class="back" type="button" id="backBtn">‹ Thành viên</button>
     <section class="hero" style="--tc:${TC[p.tier]}">
       <span class="av">${avatar(name)}</span>
       <h2>${esc(name)}</h2>
       ${(M.byName[name] || {}).fullName || (M.byName[name] || {}).gender ? `<div class="line">${esc([(M.byName[name] || {}).fullName, (M.byName[name] || {}).gender].filter(Boolean).join(' · '))}</div>` : ''}
-      <div class="line">Bậc ${p.tier} · ${status}${p.away ? ' · Lâu không chơi' : ''}</div>
-      ${pub ? `<div class="rating">${p.rating} <small>điểm</small></div>
-      <div class="chg" style="color:${dcol(p.changeExact)}">Buổi gần nhất ${fmt(p.changeExact, 0)}</div>` : '<div class="chg" style="color:var(--sub)">Điểm trình độ chưa công bố trong giai đoạn ghi thử</div>'}
+      ${pub ? `<div class="line">Bậc ${p.tier} · ${prov ? `Tạm tính ${games}/${P.nNew} trận` : `Hạng ${rk}/${M.skill.ranked.length} trình độ`}${p.away ? ' · Lâu không chơi' : ''}</div>
+      <div class="rating">${p.rating} <small>điểm</small></div>
+      <div class="chg" style="color:${dcol(p.changeExact)}">Buổi gần nhất ${fmt(p.changeExact, 0)}</div>` : ''}
       ${name === me ? '<button class="iam on" type="button" id="iamBtn">✓ Đây là bạn · sửa thông tin</button>' : ''}
       ${PB.adminView() ? `<button class="iam adm" type="button" id="admEdit">Sửa thành viên (admin)</button>` : ''}
     </section>
     <div class="grid">
       <div><small>Số trận</small><b>${games}</b></div>
-      <div><small>Thắng – Thua</small><b>${p.wins}–${games - p.wins}</b></div>
-      <div><small>Tỷ lệ thắng</small><b>${games ? Math.round(p.wins / games * 100) + '%' : '–'}</b></div>
-      <div><small>Số đồng đội</small><b>${p.partners}</b></div>
+      <div><small>Thắng – Thua</small><b>${wins}–${games - wins}</b></div>
+      <div><small>Tỷ lệ thắng</small><b>${games ? Math.round(wins / games * 100) + '%' : '–'}</b></div>
+      <div><small>Số đồng đội</small><b>${partners}</b></div>
       <div><small>Chuỗi hiện tại</small><b style="color:${lastWin ? 'var(--lime)' : lastWin === false ? 'var(--bad)' : 'var(--sub)'}">${matches.length ? `${streak} ${lastWin ? 'thắng' : 'thua'}` : '–'}</b></div>
       <div><small>Buổi đã đi</small><b>${sessions}</b></div>
     </div>
@@ -250,7 +263,7 @@ function renderProfile(name) {
     <div class="card"><h3>Trận gần đây<small>${Math.min(8, matches.length)} trận</small></h3>
       ${matches.length ? matches.slice(-8).reverse().map((m) => `<div class="gm"><span class="wl ${m.win ? 'w' : 'l'}">${m.win ? 'T' : 'B'}</span>
         <span class="t">cùng <b>${esc(m.partner)}</b> gặp ${m.opp.map(esc).join(' + ')}<small>${dd(m.sid)}${m.phase === 'trial' ? ' · ghi thử' : ''}</small></span>
-        <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : '<div class="mini"><small>Chưa có trận nào được chốt.</small></div>'}
+        <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : `<div class="mini"><small>${pub ? 'Chưa có trận nào được chốt.' : 'Chưa có trận ghi thử nào.'}</small></div>`}
     </div>`;
   $('#backBtn').onclick = () => { location.hash = ''; };
   const ib = $('#iamBtn'); if (ib) ib.onclick = () => PB.openProfile();
@@ -265,7 +278,6 @@ function route() {
   lastRoute = location.hash;
 }
 addEventListener('hashchange', route);
-function toast(msg) { PB.ui.toast(msg, 1600); }
 route();
 function onModel(model) {
   me = PB.me();

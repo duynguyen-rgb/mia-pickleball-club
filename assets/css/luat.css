@@ -1,0 +1,48 @@
+/* MIA Pickleball Club — giao diện riêng trang luat.html. Phần dùng chung ở assets/app.css. */
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:var(--page) fixed var(--night);-webkit-font-smoothing:antialiased;line-height:1.55}
+a{color:inherit}
+.app{max-width:440px;margin:0 auto;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transform:uppercase}
+.lead{margin:8px 16px 0;font-size:14px;color:var(--sub)}
+section{margin:6px 12px 14px;padding:16px;border-radius:22px;background:var(--card);border:1.5px solid var(--line)}
+h2{margin:0 0 10px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 .no{width:30px;height:30px;flex:none;border-radius:50%;background:var(--lime);color:var(--ink);font-size:15px;display:flex;align-items:center;justify-content:center}
+h3{margin:16px 0 6px;font-size:15px;font-weight:800}
+p{margin:0 0 10px;font-size:14px}
+ul{margin:0 0 10px;padding-left:20px;font-size:14px}
+li{margin:4px 0}
+b{font-weight:800}
+.sub{color:var(--sub)}
+.hl{color:var(--lime);font-weight:800}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.big div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,255,255,.06)}
+.big b{display:block;font-size:24px;line-height:1.1}
+.big small{font-size:11px;color:var(--sub)}
+.score{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.score span{font-size:13px;font-weight:800;padding:4px 10px;border-radius:10px}
+.ok{background:rgba(198,244,50,.18);color:var(--lime)}
+.no-ok{background:rgba(255,138,154,.16);color:var(--bad);text-decoration:line-through}
+.ex{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+.exrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.exrow .what{flex:1;font-size:13px}
+.exrow .what small{display:block;color:var(--sub);font-size:12px}
+.exrow .pts{font-size:20px;font-weight:800;white-space:nowrap}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 12px}
+.tiers div{padding:10px 4px!important}
+.tiers div{border-radius:16px;padding:10px;text-align:center;color:var(--ink)}
+.tiers b{display:block;font-size:19px}
+.tiers small{font-size:12px;font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:34px;margin:8px 0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.14);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.note{padding:10px 12px;border-radius:14px;background:rgba(239,79,36,.16);border:1px solid rgba(239,79,36,.45);font-size:13px;margin:6px 0 10px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-child{padding-bottom:0}
+summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:28px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;color:var(--lime);flex:none}
+details[open] summary::after{content:"–"}
+details p{margin-top:8px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(255,255,255,.10);padding:1px 5px;border-radius:6px}
+.formula{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(0,0,0,.25);padding:10px 12px;border-radius:12px;margin:6px 0 10px;line-height:1.7;overflow-x:auto}
+.ver{margin:4px 16px 0;font-size:12px;color:var(--sub);text-align:center}

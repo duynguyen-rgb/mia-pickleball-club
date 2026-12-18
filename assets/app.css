@@ -1,22 +1,20 @@
-/* MIA Pickleball Club — phần giao diện giống hệt nhau giữa các trang: bộ màu, menu dưới, đầu trang, thông báo ngắn.
-   Nạp TRƯỚC <style> của trang; trang nào cần khác thì viết đè trong <style> của trang đó. */
+/* MIA Pickleball Club — giao diện dùng chung mọi trang: bộ màu, thanh trên cùng, menu dưới, thông báo ngắn, bố cục máy tính,
+   phần do assets/js dựng (chọn tên, hồ sơ, hộp xác nhận, tấm trượt), bục top 3, tiện ích nhỏ.
+   Nạp TRƯỚC file riêng của trang (assets/css/<trang>.css); trang nào cần khác thì viết đè ở file của trang đó. */
 /* ---------- Bộ màu: đổi màu ở đây, mọi trang đổi theo ----------
-   Màu thương hiệu: cố định, giao diện sáng/tối của trang Xếp hạng KHÔNG ghi đè (menu dưới, thông báo luôn tối). */
+   Cả app một nền tối (Sân đêm neon). */
 :root{
   --night:#150F3C; --night2:#261A6E; --violet:#43309A; --lime:#C6F432; --ink:#1B1446; --orange:#EF4F24;
   --mint:#2BD4A4; --sky:#5BB8FF; --toast:#0F172A; --tabText:#D6D1F5;
   --page:radial-gradient(130% 80% at 50% 0%,var(--violet) 0%,var(--night2) 45%,var(--night) 100%);
-  /* Màu theo vai trò (nền tối). Ghi thử và Admin dùng thẻ đậm hơn (ghi đè --card, --line); Xếp hạng có bộ sáng riêng. */
+  /* Màu theo vai trò (nền tối). Ghi thử và Chơi thật dùng thẻ đậm hơn (ghi đè --card, --line). */
   --bg:var(--night); --text:#FFFFFF; --sub:#C3BDEB; --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.12);
   --chip:rgba(255,255,255,.12); --div:rgba(255,255,255,.10); --edge:rgba(255,255,255,.20); --avatar:rgba(255,255,255,.14);
   --ok:#3DDC97; --bad:#FF8A9A; --sheet:var(--night2); --stage1:#3A2A8C; --stage2:#1E155A;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-header{padding:18px 16px 2px;display:flex;align-items:center;gap:10px}
-header img{height:16px;width:auto}
 a.home{display:inline-flex;align-items:center;line-height:0;-webkit-tap-highlight-color:transparent}
-.club{flex:1;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -37,3 +35,150 @@ nav.tabbar{display:flex;justify-content:center;background:var(--night);border-to
     background-size:var(--deskW) 100vh!important;background-position:center top!important;background-repeat:no-repeat!important}
   nav.tabbar,.dock,.shade,.shbg,#pbProf,.pbAsk,#pbGate,#pbSheet{left:calc(50% - var(--deskW) / 2)!important;right:calc(50% - var(--deskW) / 2)!important}
 }
+
+/* ---------- Phần do assets/js dựng: thanh trên cùng, trang chọn tên, Thông tin của tôi, hộp xác nhận, tấm trượt, xin vào CLB ---------- */
+/* ---- thanh trên cùng, Thông tin của tôi, hộp xác nhận, xin vào CLB ---- */
+.pbTop{display:flex;align-items:center;gap:8px;padding:18px 16px 14px}
+.pbTop>a.home{flex:none}
+.pbTop>a.home>img{height:16px;width:auto}
+.pbTop .club{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
+.pbU{margin-left:auto;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;min-height:40px}
+.pbTop .pbU .pbUn{display:flex;flex-direction:column;align-items:flex-start;font-size:14px;font-weight:700;letter-spacing:0;color:#fff;line-height:1.15;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbTop .pbU .pbUn small{font-size:10px;font-weight:700;letter-spacing:.06em;color:#C6F432}
+.pbTop .pbU .pbUa{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#C6F432;color:#1B1446;letter-spacing:0;font-size:14px;font-weight:800;flex:none}
+.pbTop .pbU .pbUa img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pbProf{position:fixed;inset:0;z-index:90;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf .pp-w{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+#pbProf .pp-top{display:flex;align-items:center;justify-content:space-between}#pbProf h2{margin:0;font-size:22px;font-weight:800}
+#pbProf .pp-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:18px}
+#pbProf .pp-hero{display:flex;flex-direction:column;align-items:center;margin-top:14px}
+#pbProf .pp-av{position:relative;width:96px;height:96px;border-radius:50%;border:0;padding:0;background:#C6F432;color:#1B1446;display:grid;place-items:center;font:800 32px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbProf .pp-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pbProf .pp-cam{position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;background:#fff;color:#1B1446;display:grid;place-items:center;border:3px solid #2A1F72}
+#pbProf .pp-nm{margin-top:12px;font-size:24px;font-weight:800;line-height:1.2}
+#pbProf .pp-fn{margin-top:2px;font-size:13px;color:#C3BDEB}
+#pbProf .pp-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+#pbProf .pp-ch{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.1);color:#E6E2FF}
+#pbProf .pp-ch.pp-on{background:rgba(198,244,50,.16);color:#C6F432}
+#pbProf .pp-avm{display:flex;gap:8px;margin-top:10px}
+#pbProf .pp-b2,#pbProf .pp-b3{min-height:40px;padding:0 16px;border-radius:20px;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbProf .pp-b2{background:#C6F432;color:#1B1446;border:0}#pbProf .pp-b3{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
+#pbProf .pp-pr .pp-cv{color:#C3BDEB;font-size:20px;line-height:1;margin-left:8px;transition:transform .15s}#pbProf .pp-pr.pp-open .pp-cv{transform:rotate(90deg)}
+#pbProf .pp-seg{margin-left:auto;display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08)}#pbProf .pp-seg button{border:0;border-radius:9px;padding:7px 12px;background:transparent;color:#C3BDEB;font:inherit;font-size:13px;font-weight:700}#pbProf .pp-seg button.on{background:#C6F432;color:#1B1446}.pbU small.pbMv{color:#FFB347!important}
+#pbProf .pp-pr.pp-act .pp-v{font-size:14px}#pbProf .pp-box{padding:2px 0 6px}
+#pbProf .pp-hint.pp-c{text-align:center;margin-top:12px}
+#pbProf .pp-sec{margin-top:14px;padding:6px 14px;border-radius:16px;background:rgba(15,10,45,.55);border:1px solid rgba(255,255,255,.1)}
+#pbProf .pp-pr{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid rgba(255,255,255,.08);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:#fff;font:inherit;padding:0;text-align:left}
+#pbProf .pp-sec>.pp-pr:last-of-type,#pbProf .pp-sec>.pp-box:last-child{border-bottom:0}#pbProf .pp-pr .pp-k{flex:1;color:#C3BDEB;font-size:13px}#pbProf .pp-pr .pp-v{font-size:15px;font-weight:700}
+#pbProf .pp-pr.pp-act{cursor:pointer}
+#pbProf .pp-hint{font-size:12px;color:#C3BDEB;margin:6px 0 8px;line-height:1.45}
+#pbProf .pp-in{width:100%;height:48px;margin-top:8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:600 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf .pp-in.pp-pin{text-align:center;letter-spacing:.25em}
+#pbProf .pp-in.pp-pin::placeholder{letter-spacing:normal;font-size:14px}
+#pbProf .pp-go{width:100%;min-height:48px;margin:8px 0 10px;border-radius:14px;border:0;background:#C6F432;color:#1B1446;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif}#pbProf .pp-go:disabled{opacity:.5}
+#pbProf .pp-er{min-height:18px;margin-top:6px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}#pbProf .pp-er.pp-ok{color:#7CE3A1}
+#pbProf .pp-out{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbProf [hidden]{display:none!important}
+#pbJbar{display:block;width:100%;min-height:36px;margin:0;padding:8px 12px;border:0;border-radius:0;background:#EF4F24;color:#fff;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;position:relative;z-index:6}
+#pbJbar .pbJbi{display:flex;align-items:center;justify-content:center;gap:8px;max-width:440px;margin:0 auto}
+#pbJbar .pbJbi>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pbJbar b{flex:none;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#pbJbar i{flex:none;width:8px;height:8px;border-radius:50%;background:#FFE27A;box-shadow:0 0 0 0 rgba(255,226,122,.7);animation:pbJp 1.6s infinite}
+@keyframes pbJp{70%{box-shadow:0 0 0 7px rgba(255,226,122,0)}100%{box-shadow:0 0 0 0 rgba(255,226,122,0)}}
+#pbJpop{z-index:190}.pbJc{max-width:360px!important;text-align:left!important;padding:16px 16px 6px!important;max-height:86vh;overflow:auto}
+.pbJct{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.pbJct b{font-size:18px;font-weight:800}
+.pbJx{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:16px;cursor:pointer}
+.pbJr{padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}.pbJr:first-child{border-top:0}
+.pbJn{font-size:17px;font-weight:800}.pbJs{font-size:13px;color:#C3BDEB;margin-top:2px}.pbJk{font-size:12px;font-weight:700;color:#C3BDEB;margin-top:10px}
+.pbJt{display:flex;margin-top:6px;border:1.5px solid rgba(255,255,255,.16);border-radius:12px;overflow:hidden}.pbJt button{flex:1;height:42px;border:0;background:transparent;color:#C3BDEB;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJt button.on{background:#C6F432;color:#1B1446}
+.pbJa{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+.pbJno,.pbJyes{min-height:46px;border-radius:14px;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJno{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.22)}.pbJyes{background:#C6F432;color:#1B1446;border:0}.pbJno:disabled,.pbJyes:disabled{opacity:.5}
+#pbNote{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:#0F172A;color:#fff;padding:10px 16px;border-radius:20px;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}#pbNote.on{opacity:1}
+.pbAsk{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,6,32,.72);animation:pbAskF .16s ease-out;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+.pbAsk.pbAskOut{opacity:0;transition:opacity .14s}
+.pbAskC{width:100%;max-width:320px;background:#241A5C;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 18px 16px;text-align:center;color:#fff;animation:pbAskS .18s ease-out}
+.pbAskI{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(198,244,50,.14);color:#C6F432}
+.pbAskD .pbAskI{background:rgba(255,107,107,.16);color:#FF8A8A}
+.pbAskT{font-size:18px;font-weight:800;line-height:1.3}
+.pbAskX{margin-top:8px;font-size:14px;line-height:1.5;color:#C3BDEB;white-space:pre-line}
+.pbAskB{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pbAskB button{min-height:48px;border-radius:14px;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;padding:0 10px}
+.pbAskN{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
+.pbAskY{background:#C6F432;color:#1B1446;border:0;font-weight:800!important}
+.pbAskD .pbAskY{background:#FF6B6B;color:#fff}
+.pbAskB button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@keyframes pbAskF{from{opacity:0}}@keyframes pbAskS{from{opacity:0;transform:scale(.94)}}
+.pbNoAnim *{animation:none!important}
+/* ---- trang chọn tên (đăng nhập) ---- */
+#pbGate{position:fixed;inset:0;z-index:100;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .w{max-width:440px;margin:0 auto;padding:22px 16px 40px}
+#pbGate .lg{display:flex;align-items:center;justify-content:space-between}#pbGate .lg img{height:16px}#pbGate .lg span{font-size:11px;font-weight:700;letter-spacing:.08em;color:#C3BDEB}
+#pbGate h1{margin:26px 0 4px;font-size:32px;font-weight:800;text-transform:uppercase}#pbGate p{margin:0;color:#C3BDEB;font-size:13px;line-height:1.5}
+#pbGate .q{width:100%;height:46px;margin:16px 0 4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:inherit;font-size:15px}
+#pbGate .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#pbGate .g button{min-height:64px;border-radius:16px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+#pbGate .g small{font-size:10px;font-weight:600;color:#C3BDEB}
+#pbGate .who{margin-top:22px;font-size:22px;font-weight:800}
+#pbGate .pin{width:100%;height:58px;margin-top:12px;border-radius:16px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;text-align:center;font:700 28px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.4em}
+#pbGate .go{width:100%;min-height:52px;margin-top:14px;border-radius:16px;border:0;background:#C6F432;color:#1B1446;font:800 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .go:disabled{opacity:.5}
+#pbGate .bk{margin-top:16px;border:0;background:none;color:#C3BDEB;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;padding:6px 0}
+#pbGate .er{min-height:20px;margin-top:10px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}
+#pbGate .jn{width:100%;min-height:52px;margin-top:16px;border-radius:16px;border:1.5px dashed rgba(198,244,50,.55);background:rgba(198,244,50,.06);color:#C6F432;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbGate .jw{margin-top:16px;padding:12px 14px;border-radius:16px;background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.4);font-size:13px;line-height:1.5;color:#FFE2B8}#pbGate .jw b{color:#fff}
+#pbGate .jw .jl{display:inline-block;margin-top:6px;border:0;background:none;padding:0;color:#C6F432;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#pbGate label.f{display:block;margin-top:14px;font-size:13px;font-weight:600;color:#C3BDEB}
+#pbGate .in{display:block;width:100%;height:48px;margin-top:6px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:600 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#pbGate .sg button{min-height:46px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbGate .sg button.on{background:#C6F432;border-color:#C6F432;color:#1B1446}
+#pbGate .ok{width:64px;height:64px;margin:30px auto 0;border-radius:50%;display:grid;place-items:center;background:rgba(198,244,50,.14);color:#C6F432}
+#pbGate .ct{text-align:center}#pbGate .ct .who{margin-top:14px}
+
+/* ---------- tấm trượt dùng chung (PB.ui.sheet) ---------- */
+#pbSheet{position:fixed;inset:0;z-index:95;background:rgba(10,6,32,.72);display:flex;align-items:flex-end;justify-content:center;font-family:'Be Vietnam Pro',system-ui,sans-serif;animation:pbAskF .16s ease-out}
+.pbSh{width:100%;max-width:440px;max-height:86vh;overflow:auto;background:#241A5C;border-top:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));color:#fff}
+.pbShG{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 12px}
+.pbSh h2{margin:0 0 4px;font-size:18px;font-weight:800}
+.pbShX{width:100%;height:44px;margin-top:14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+.pbGrp{margin-top:14px}
+.pbGrp h3{display:flex;justify-content:space-between;margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#C3BDEB}
+.pbGrp h3 b{color:#fff}
+.pbGrp.go h3{color:#C6F432}.pbGrp.no h3{color:#FF8A8A}
+.pbChips{display:flex;flex-wrap:wrap;gap:6px}
+.pbChip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 4px;border-radius:17px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600}
+.pbChip .av{width:26px;height:26px;border-radius:50%;background:#1B1446;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;overflow:hidden;box-shadow:none}
+.pbChip .av img{width:100%;height:100%;object-fit:cover}
+.pbChip.me{background:rgba(198,244,50,.18);color:#C6F432}
+.pbEmpty{font-size:13px;color:#C3BDEB}
+
+/* ---------- Bục top 3 + pháo hoa (trang Xếp hạng, Trang chủ chơi thật). HTML dựng bởi PB.ui.podium, pháo hoa PB.ui.fireworks ---------- */
+.stage{position:relative;margin:14px 12px 0;border-radius:26px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 70% at 50% 18%,rgba(198,244,50,.28) 0%,transparent 60%),linear-gradient(180deg,var(--stage1),var(--stage2));
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(198,244,50,.30)}
+.stage::before{content:"";position:absolute;left:50%;top:-30%;width:150%;height:110%;transform:translateX(-50%);z-index:-1;
+  background:conic-gradient(from 160deg at 50% 0%,transparent 0deg,rgba(198,244,50,.10) 8deg,transparent 16deg,transparent 28deg,rgba(198,244,50,.10) 34deg,transparent 42deg);
+  opacity:.9;animation:sway 7s ease-in-out infinite alternate}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.podium{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:18px 12px 0}
+.pcol{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;cursor:pointer;background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:none}
+.pav{border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;overflow:hidden;animation:drop .5s ease-out both}
+.pav img{width:100%;height:100%;object-fit:cover}
+.pname{margin-top:6px;font-size:15px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prating{font-size:13px;font-weight:700;color:var(--sub)}
+.pbadge{font-size:10px;font-weight:700;color:var(--lime);height:14px;white-space:nowrap}
+.step{margin-top:4px;width:100%;border-radius:18px 18px 6px 6px;transform-origin:bottom;display:flex;justify-content:center;overflow:hidden;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45);animation:up .55s cubic-bezier(.2,.9,.3,1.15) both}
+.step span{font-weight:800;line-height:1.05;letter-spacing:-.04em;color:#0F172A}
+.pcol.r1 .pav{box-shadow:0 0 0 6px rgba(198,244,50,.35),0 0 28px 6px rgba(198,244,50,.65);animation:drop .5s .5s ease-out both,glow 2.4s 1s ease-in-out infinite}
+.pcol.r2 .pav{box-shadow:0 0 0 5px rgba(43,212,164,.28),0 0 18px 2px rgba(43,212,164,.45);animation-delay:.35s}
+.pcol.r3 .pav{box-shadow:0 0 0 5px rgba(91,184,255,.28),0 0 18px 2px rgba(91,184,255,.45);animation-delay:.65s}
+.pcol.r1 .step{animation-delay:.15s}.pcol.r3 .step{animation-delay:.3s}
+@keyframes up{from{transform:scaleY(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes drop{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sway{from{transform:translateX(-50%) rotate(-6deg)}to{transform:translateX(-50%) rotate(6deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 6px rgba(198,244,50,.35),0 0 28px 6px rgba(198,244,50,.65)}50%{box-shadow:0 0 0 9px rgba(198,244,50,.18),0 0 44px 12px rgba(198,244,50,.85)}}
+
+/* ---------- Tiện ích nhỏ: dùng thay cho style="" viết thẳng trong code trang (!important để luôn thắng như style cũ) ---------- */
+.m0{margin:0!important}.mt6{margin:6px 0 0!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mb10{margin:0 0 10px!important}.p0{padding:0!important}.g6{gap:6px!important}
+.tc{text-align:center!important}.fs12{font-size:12px!important}.c-sub{color:var(--sub)!important}.c-ok{color:var(--ok)!important}.wfull{width:100%!important}
+.btnlink{display:flex!important;align-items:center!important;justify-content:center!important;text-decoration:none!important}

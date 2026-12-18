@@ -4,17 +4,16 @@
  * Trận gợi ý không lưu: mọi máy tự tính giống nhau từ người có mặt, trận đã đánh và điểm hiện tại.
  * Đọc/ghi Google Sheet qua PB (assets/js); phần dùng chung với trang Ghi thử ở assets/js/pb-match.js. */
 let M = null, loadErr = '';
-const BRAND = '<div class="brand"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span>PICKLEBALL CLUB</span></div>';
+const BRAND = PB.ui.TOPBAR;
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_off_tab') || 'today';
 let me = PB.me();
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang xem / nhập
-const { $, esc } = PB.ui;
-const { check, pk, dm, DOW, DOW_LONG, openSheet, closeSheet } = PB.match;
+const { $, esc, toast } = PB.ui;
+const { DOW, DOW_LONG } = PB.ui, { check, pk, dm, openSheet, closeSheet } = PB.match;
 const fmt1 = (v) => PB.ui.signed(v, 1);
-const nm = (p) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
-const isMine = (m) => !!me && (m.A.includes(me) || m.B.includes(me));
-const toast = (msg) => PB.ui.toast(msg, 2200);
+const nm = (p) => PB.match.nameHtml(p, me);
+const isMine = (m) => PB.match.isMine(m, me);
 
 /* Trọng số chọn trận gợi ý: chia đều số trận trong buổi > không lặp đồng đội > không lặp đối thủ > hai đội ngang điểm */
 const W_CNT = 25, W_PT = 40, W_OT = 6, W_GAP = 0.4, W_SEX = 30, SHOW_NEXT = 6;
@@ -89,21 +88,21 @@ const ptsTag = (m) => `<small class="wholog">${Math.round(teamPts(m.A))} gặp $
 /* ================= vẽ ================= */
 function render() {
   if (!M) {
-    $('#app').innerHTML = `${BRAND}<div class="empty" style="margin:18px 16px">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…'}</div>`;
+    $('#app').innerHTML = `${BRAND}<div class="empty load">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…'}</div>`;
     $('#dock').style.display = 'none'; return;
   }
   $('#dock').style.display = 'none';
   const d = SID ? PB.dateOf(SID) : null;
   $('#app').innerHTML = `
     ${BRAND}
-    <header><div><h1>Chơi thật</h1>${d ? `<div class="meta">${DOW_LONG[d.getDay()]} ${dm(SID)}${T && T.closed ? ' · <b style="color:var(--ok)">Đã chốt</b>' : ''}</div>` : ''}</div></header>
+    <header><div><h1>Chơi thật</h1>${d ? `<div class="meta">${DOW_LONG[d.getDay()]} ${dm(SID)}${T && T.closed ? ' · <b class="c-ok">Đã chốt</b>' : ''}</div>` : ''}</div></header>
     <div class="tabs4" role="group" aria-label="Mục">
       ${[['today', 'Hôm nay'], ['plan', 'Lịch trận'], ['close', 'Chốt buổi']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
     </div>
-    <div class="meta" id="sync" style="margin:6px 16px 0"></div>
+    <div class="meta syncm" id="sync"></div>
     <div class="sec" id="body"></div>`;
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; PB.ls.set('pb_off_tab', tab); render(); }; });
-  if (!M.P.trialClosedAt) { $('#body').innerHTML = '<div class="empty">Đang ở giai đoạn ghi thử. Chơi thật bắt đầu sau khi admin hoàn thành ghi thử.</div><a class="addm" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="ghithu.html">Mở trang Ghi thử ›</a>'; return; }
+  if (!M.P.trialClosedAt) { $('#body').innerHTML = '<div class="empty">Đang ở giai đoạn ghi thử. Chơi thật bắt đầu sau khi admin hoàn thành ghi thử.</div><a class="addm btnlink" href="ghithu.html">Mở trang Ghi thử ›</a>'; return; }
   if (!SID) { $('#body').innerHTML = `<div class="empty">Chưa có buổi chơi thật nào. Buổi đầu tiên: ${PB.dateOf(M.P.officialStart).toLocaleDateString('vi-VN')}.</div>`; return; }
   ({ today: renderToday, plan: renderPlan, close: renderClose }[tab] || renderToday)();
   showSync();
@@ -145,8 +144,8 @@ function renderToday() {
     ${dayPicker()}${remind()}
     ${T.closed ? `<div class="card"><h3>Buổi đã chốt<small>${doneOk().length} trận</small></h3><div class="note">Điểm đã tính. Xem điểm từng người ở mục <b>Chốt buổi</b>.</div></div>` : PB.match.presenceHtml(M, T)}
     ${open ? `<div class="card"><h3>Trận tiếp theo<small>${T.present.length < 4 ? 'cần ít nhất 4 người có mặt' : 'gợi ý theo người có mặt'}</small></h3>
-      ${next.length ? next.map((m) => adm ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px">${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
-        : `<div class="mrow${isMine(m) ? ' mine' : ''}">${teamsT(m)}<span class="res" style="color:var(--sub);font-size:12px">gợi ý</span></div>`).join('') + (adm ? '<div class="err" id="nextErr" style="margin:6px 0 0"></div>' : '')
+      ${next.length ? next.map((m) => adm ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}">${teamsT(m)}<span class="res c-sub fs12">gợi ý</span></div>`).join('') + (adm ? '<div class="err mt6" id="nextErr"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Chạm tên người có mặt ở trên để máy gợi ý trận.' : 'Hết trận gợi ý.'}</div>`}
       ${adm ? '<button class="addm" type="button" id="addBtn">+ Thêm trận tự chọn</button>' : ''}</div>` : ''}
     <div class="card"><h3>Đã đánh buổi này<small>${doneOk().length} trận</small></h3>
@@ -204,7 +203,7 @@ function openAdd() {
         <div class="slot${sel.A.length === 2 && sel.B.length < 2 ? ' on' : ''}"><small>ĐỘI B</small><div>${sel.B.map(esc).join(' + ') || '—'}</div></div></div>
       <div class="pick">${pool.map((n) => `<button type="button" data-s="${esc(n)}" class="${sel.A.includes(n) ? 'A' : sel.B.includes(n) ? 'B' : ''}">${esc(n)}</button>`).join('')}</div>
       <div class="scorebox"><input class="sc" id="sA" inputmode="numeric" maxlength="2" placeholder="A" aria-label="Điểm đội A" value="${esc(sa)}" ${full ? '' : 'disabled'}><b>–</b><input class="sc" id="sB" inputmode="numeric" maxlength="2" placeholder="B" aria-label="Điểm đội B" value="${esc(sb)}" ${full ? '' : 'disabled'}></div>
-      <div class="err" id="sErr" style="text-align:center"></div>
+      <div class="err tc" id="sErr"></div>
       <button class="primary" id="saveM" type="button" disabled>Lưu trận</button>`);
     document.querySelectorAll('[data-s]').forEach((b) => {
       b.onclick = () => {
@@ -238,12 +237,12 @@ function renderPlan() {
   $('#body').innerHTML = `
     ${dayPicker()}
     ${T.closed ? '' : `<div class="card"><h3>Lịch gợi ý buổi ${dm(SID)}<small>${list.length} trận · ${T.present.length} người</small></h3>
-      ${list.length ? list.map((m, i) => adm && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px"><span class="num">${i + 1}</span>${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
-        : `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span>${teamsT(m)}</div>`).join('') + (adm ? '<div class="err" id="planErr" style="margin:6px 0 0"></div>' : '')
+      ${list.length ? list.map((m, i) => adm && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}"><span class="num">${i + 1}</span>${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span>${teamsT(m)}</div>`).join('') + (adm ? '<div class="err mt6" id="planErr"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Cần ít nhất 4 người có mặt. Điểm danh ở mục Hôm nay.' : 'Mỗi người đã đủ khoảng 4 trận.'}</div>`}
-      ${T.present.length ? `<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận mỗi người (đã đánh + gợi ý)</summary>
+      ${T.present.length ? `<details class="mt8"><summary class="note" style="cursor:pointer">Số trận mỗi người (đã đánh + gợi ý)</summary>
         ${T.present.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· ${Math.round(ratingOf(p))} điểm</small></span><span class="d" style="font-size:16px">${per[p]} + ${plan[p] - per[p]}</span></div>`).join('')}</details>` : ''}
-      <div class="note" style="margin-top:8px">Máy gợi ý để mỗi người đánh khoảng 4 trận, ưu tiên người đánh ít, đổi đồng đội, hai đội gần điểm nhau. Đánh khác lịch cũng được: admin bấm <b>+ Thêm trận tự chọn</b> ở mục Hôm nay.</div></div>`}
+      <div class="note mt8">Máy gợi ý để mỗi người đánh khoảng 4 trận, ưu tiên người đánh ít, đổi đồng đội, hai đội gần điểm nhau. Đánh khác lịch cũng được: admin bấm <b>+ Thêm trận tự chọn</b> ở mục Hôm nay.</div></div>`}
     ${past.map((s) => `<div class="card"><h3>${DOW_LONG[s.date.getDay()]} ${dm(s.sid)}<small>${s.matches.filter((m) => m.played).length} trận · ${s.status === 'closed' ? 'đã chốt' : '<span style="color:var(--orange)">chưa chốt</span>'}</small></h3>
       ${s.matches.filter((m) => m.played).map((m) => { const aw = m.sa > m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}"><div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? 'color:var(--sub);font-weight:500' : ''}">${m.B.map(nm).join(' + ')}</div></div><span class="res">${m.sa}–${m.sb}</span></div>`; }).join('')}
       ${adm && s.status !== 'closed' ? `<button class="ghost" type="button" data-day="${s.sid}" style="width:100%;margin-top:8px;height:40px">Mở buổi này để sửa hoặc chốt</button>` : ''}</div>`).join('')}`;
@@ -259,11 +258,11 @@ function renderClose() {
   const canReopen = adm && T.closed && !laterClosed(SID);
   $('#body').innerHTML = `
     ${dayPicker()}${remind()}
-    <div class="card"><h3>Buổi ${dm(SID)}<small>${T.closed ? '<b style="color:var(--ok)">đã chốt</b>' : 'chưa chốt'}</small></h3>
-      <div class="big3" style="margin:0"><div><b>${ok.length}</b><small>trận hợp lệ</small></div><div><b>${people.size}</b><small>người đánh</small></div><div><b style="color:${bad.length ? 'var(--bad)' : 'inherit'}">${bad.length}</b><small>trận sai</small></div></div>
+    <div class="card"><h3>Buổi ${dm(SID)}<small>${T.closed ? '<b class="c-ok">đã chốt</b>' : 'chưa chốt'}</small></h3>
+      <div class="big3 m0"><div><b>${ok.length}</b><small>trận hợp lệ</small></div><div><b>${people.size}</b><small>người đánh</small></div><div><b style="color:${bad.length ? 'var(--bad)' : 'inherit'}">${bad.length}</b><small>trận sai</small></div></div>
       ${!T.closed ? `<div class="note" style="margin-top:10px">Chốt xong thì máy chủ tính điểm của buổi theo luật MIA Rating, bảng xếp hạng cập nhật. Cần sửa thì mở lại buổi.</div>
-        ${adm ? `<button class="primary" type="button" id="closeS" style="width:100%;margin-top:10px" ${!ok.length || bad.length || ub.length ? 'disabled' : ''}>Chốt buổi · ${ok.length} trận</button>
-        <div class="err" style="text-align:center">${bad.length ? 'Còn trận sai luật: sửa ở mục Hôm nay.' : ub.length ? `Chốt buổi ${ub.map(dm).join(', ')} trước.` : !ok.length ? 'Buổi chưa có trận nào.' : ''}</div>` : ''}` : ''}</div>
+        ${adm ? `<button class="primary wfull mt10" type="button" id="closeS" ${!ok.length || bad.length || ub.length ? 'disabled' : ''}>Chốt buổi · ${ok.length} trận</button>
+        <div class="err tc">${bad.length ? 'Còn trận sai luật: sửa ở mục Hôm nay.' : ub.length ? `Chốt buổi ${ub.map(dm).join(', ')} trước.` : !ok.length ? 'Buổi chưa có trận nào.' : ''}</div>` : ''}` : ''}</div>
     ${T.closed ? `<div class="card"><h3>Điểm sau buổi<small>${rows.length} người</small></h3>
       ${rows.length ? `<div class="sum">${rows.map((r, i) => `<div class="srow"><span class="n">${i === 0 && r.delta > 0.05 ? '⭐ ' : ''}${nm(r.name)}<small>${Math.round(r.before)} → ${Math.round(r.after)}</small></span><span class="d" style="color:${PB.ui.dcol(r.delta)}">${fmt1(r.delta)}</span></div>`).join('')}</div>` : '<div class="note">Đang tải điểm…</div>'}
       ${canReopen ? '<button class="ghost" type="button" id="reopenS" style="width:100%;height:44px">Mở lại buổi để sửa</button>' : adm && T.closed ? '<div class="note">Đã có buổi sau được chốt nên không mở lại được buổi này.</div>' : ''}</div>` : ''}`;
@@ -299,15 +298,10 @@ function apply(model) {
   const focus = document.activeElement && document.activeElement.tagName === 'INPUT';
   if (!focus) render();
 }
-function refresh() { PB.load(apply, (e) => toast('Chưa tải lại được: ' + (e.message || e))); }
+/* tự tải lại: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở */
+const auto = PB.match.autoRefresh({ apply: (m) => apply(m), model: () => M, state: () => T });
+const refresh = auto.refresh, softRefresh = auto.soft;
 addEventListener('pb:members', () => refresh());
-/* tự cập nhật: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở */
-function softRefresh(force) {
-  if (document.hidden || !M || (T && T.dirty) || (!force && $('#shade').classList.contains('open'))) return;
-  PB.load(apply, () => {});
-}
-document.addEventListener('visibilitychange', () => softRefresh());
-setInterval(softRefresh, 45000);
 render();
 PB.load((m) => { apply(m); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang dùng bản lưu trên máy'); });

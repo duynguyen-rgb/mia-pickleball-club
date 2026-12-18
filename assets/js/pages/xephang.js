@@ -1,19 +1,13 @@
-/* Dữ liệu thật: đọc từ Google Sheet qua PB (assets/js). Có bản lưu trên máy thì hiện ngay, bản mới tải ngầm. */
+/* Trang Bảng xếp hạng: bục top 3 + các hạng tiếp theo, 2 bảng Trình độ / Mùa. Dữ liệu thật qua PB (assets/js);
+ * có bản lưu trên máy thì hiện ngay, bản mới tải ngầm. */
 let M = null, loadErr = '';
 
-const { $, esc } = PB.ui;
-const store = PB.ls;
+const { $, esc, toast } = PB.ui;
 const avatar = (n) => PB.ui.avatar(M, n);   /* ảnh lỗi → chữ viết tắt (xử lý chung ở pb-ui) */
 const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
 
 let tab = 'skill';
 let me = PB.me();
-
-/* ---- giao diện: một nền Sân đêm neon ---- */
-function applyTheme() {
-  document.documentElement.classList.add('night');
-  $('#logo').src = 'assets/logo-chu.svg';
-}
 
 /* ---- tính bảng ---- */
 function board() {
@@ -26,12 +20,6 @@ function deltaText(p) {
   const pts = p.change > 0 ? `+${p.change}` : p.change < 0 ? `−${-p.change}` : '0';
   const c = p.change > 0 || p.rankChange > 0 ? 'var(--ok)' : p.change < 0 || p.rankChange < 0 ? 'var(--bad)' : 'var(--sub)';
   return { t: arrow + pts, c };
-}
-function badgeOf(p) {
-  if (p.label) return p.label;
-  if (p.rankChange >= 2) return 'Mới lên top';
-  if (p.rank === 1) return 'Dẫn đầu';
-  return 'Bám đuổi';
 }
 const formDots = (f) => f.split('').map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--win)' : 'var(--loss)'}"></span>`).join('');
 const notice = (title, body, extra) => `<div class="notice"><b>${title}</b><span>${body}</span>${extra || ''}</div>`;
@@ -72,7 +60,7 @@ function render() {
         <span class="av">${avatar(p.name)}</span>
         <span class="mid"><span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span></span>
           <span class="meta"><small>${p.trialPartners}/${M.P.trialMinPartners} đồng đội</small></span></span>
-        <span class="right"><b>${p.trialGames}</b><i style="color:var(--sub)">/${M.P.trialMinMatches} trận</i></span>
+        <span class="right"><b>${p.trialGames}</b><i class="c-sub">/${M.P.trialMinMatches} trận</i></span>
       </button></li>`;
     }).join('');
     $('#provWrap').innerHTML = '';
@@ -92,22 +80,7 @@ function render() {
   const { ranked, prov, need } = board();
   const mine = ranked.find((p) => p.name === me);
 
-  const look = {
-    1: { av: 66, h: 84, fs: 60, col: '#C6F432', step: 'repeating-linear-gradient(135deg,#C6F432 0 14px,#BDEA2A 14px 28px)', d: '.15s', d2: '.5s' },
-    2: { av: 56, h: 62, fs: 46, col: '#2BD4A4', step: '#2BD4A4', d: '0s', d2: '.35s' },
-    3: { av: 56, h: 46, fs: 38, col: '#5BB8FF', step: '#5BB8FF', d: '.3s', d2: '.65s' }
-  };
-  const top = [ranked[1], ranked[0], ranked[2]].filter(Boolean);
-  if (ranked.length) $('#podium').innerHTML = top.map((p) => {
-    const L = look[p.rank];
-    return `<button class="pcol r${p.rank}" type="button" data-name="${esc(p.name)}" aria-label="Hạng ${p.rank}: ${esc(p.name)}, ${p.rating} điểm">
-      <div class="pav" style="width:${L.av}px;height:${L.av}px;border:4px solid ${L.col};animation-delay:${L.d2}">${avatar(p.name)}</div>
-      <div class="pname">${esc(p.name)}</div>
-      <div class="prating">${p.rating} điểm</div>
-      <div class="pbadge">${esc(badgeOf(p))}</div>
-      <div class="step" style="height:${L.h}px;background:${L.step};animation-delay:${L.d}"><span style="font-size:${L.fs}px">${p.rank}</span></div>
-    </button>`;
-  }).join('');
+  if (ranked.length) $('#podium').innerHTML = PB.ui.podium(ranked, avatar);
   if (ranked.length) $('#list').innerHTML = ranked.slice(3).map((p, i) => {
     const d = deltaText(p);
     const near = mine && p.name !== me && Math.abs(p.exact - mine.exact) < M.P.near ? '<span class="near">ngang trình</span>' : '';
@@ -156,11 +129,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet
 function openPlayer(name) {
   const base = M.players[name];
   if (!base) return;
-  const link = `<a class="closebtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="thanhvien.html#tv-${encodeURIComponent(name)}">Xem hồ sơ đầy đủ</a>`;
+  const link = `<a class="closebtn btnlink" href="thanhvien.html#tv-${encodeURIComponent(name)}">Xem hồ sơ đầy đủ</a>`;
   if (tab === 'skill' && !M.published) {
-    openSheet(`<div style="display:flex;align-items:center;gap:12px">
-        <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
-        <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · đang ghi thử</p></div></div>
+    openSheet(`<div class="shead">
+        <span class="av av56">${avatar(name)}</span>
+        <div><h2>${esc(name)}</h2><p class="m0">Bậc ${base.tier} · đang ghi thử</p></div></div>
       <div class="stats">
         <div class="stat"><small>Trận ghi thử</small><b>${base.trialGames}/${M.P.trialMinMatches}</b></div>
         <div class="stat"><small>Đồng đội</small><b>${base.trialPartners}/${M.P.trialMinPartners}</b></div>
@@ -176,9 +149,9 @@ function openPlayer(name) {
   const provisional = !ranked.find((x) => x.name === name);
   const rate = p.games ? Math.round(p.wins / p.games * 100) : 0;
   const d = deltaText(p);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">
-      <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
-      <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · ${provisional ? `tạm tính ${p.games}/${need} trận` : 'hạng ' + p.rank + (tab === 'season' ? ' mùa này' : ' trình độ')}</p></div>
+  openSheet(`<div class="shead">
+      <span class="av av56">${avatar(name)}</span>
+      <div><h2>${esc(name)}</h2><p class="m0">Bậc ${base.tier} · ${provisional ? `tạm tính ${p.games}/${need} trận` : 'hạng ' + p.rank + (tab === 'season' ? ' mùa này' : ' trình độ')}</p></div>
     </div>
     <div class="stats">
       <div class="stat"><small>${tab === 'skill' ? 'Điểm trình độ' : 'Điểm mùa'}</small><b>${p.rating}</b></div>
@@ -189,7 +162,7 @@ function openPlayer(name) {
       <div class="stat"><small>Số đồng đội</small><b>${p.partners}</b></div>
     </div>
     ${p.form ? `<p>5 trận gần nhất</p>
-    <div class="meta" style="gap:6px">${p.form.split('').map((c) => `<span style="padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;background:${c === 'T' ? 'var(--win)' : 'var(--loss)'};color:${c === 'T' ? '#1B1446' : '#FFFFFF'}">${c === 'T' ? 'Thắng' : 'Thua'}</span>`).join('')}</div>` : ''}
+    <div class="meta g6">${p.form.split('').map((c) => `<span style="padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;background:${c === 'T' ? 'var(--win)' : 'var(--loss)'};color:${c === 'T' ? '#1B1446' : '#FFFFFF'}">${c === 'T' ? 'Thắng' : 'Thua'}</span>`).join('')}</div>` : ''}
     ${link}
     <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
 }
@@ -209,11 +182,9 @@ $('#meBar').onclick = () => {
 const celebrate = (ms) => { if (M && (tab === 'skill' ? M.skill : M.season).ranked.length && (tab === 'season' || M.published)) FX.show(ms); };
 $('#tabSkill').onclick = () => { tab = 'skill'; render(); celebrate(2500); };
 $('#tabSeason').onclick = () => { tab = 'season'; render(); celebrate(2500); };
-function toast(msg) { PB.ui.toast(msg, 1800); }
 
 /* ---- pháo hoa cụm top 3 (dùng chung ở pb-ui) ---- */
 const FX = PB.ui.fireworks($('#stage'), $('#fx'));
-applyTheme();
 render();
 let shown = false;
 PB.load((model) => {

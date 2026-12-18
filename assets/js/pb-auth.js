@@ -1,6 +1,6 @@
 /* MIA Pickleball Club — pb-auth: đăng nhập (mã riêng, máy nhớ 30 ngày), trang chọn tên + xin vào CLB,
  * Thông tin của tôi, thanh báo người xin vào cho admin, ảnh + tên người đang đăng nhập trên thanh trên cùng.
- * Nạp sau pb-core.js và pb-ui.js. Giao diện ở assets/pb.css. */
+ * Nạp sau pb-core.js và pb-ui.js. Giao diện ở assets/app.css. */
 (function (root) {
   const PB = root.PB, { ls, CACHE, escH, initials, ask, cropToDataURL } = PB;
   const photoOf = (...a) => PB.photoOf(...a);
@@ -77,7 +77,7 @@
           const r = await root.PB.post({ action: 'join_request', nickname: nick, full_name: full, gender, device: devId(), token: '' });
           ls.set(JKEY, r.nickname || nick); mine = { nickname: r.nickname || nick, status: 'pending' }; q = '';
           el.innerHTML = `<div class="w ct">${head}<div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
-            <div class="who">Đã gửi cho admin</div><p style="margin-top:8px">Admin CLB duyệt xong, quay lại trang này chọn tên <b style="color:#fff">${esc(r.nickname || nick)}</b> và đặt mã riêng.</p>
+            <div class="who">Đã gửi cho admin</div><p class="mt8">Admin CLB duyệt xong, quay lại trang này chọn tên <b style="color:#fff">${esc(r.nickname || nick)}</b> và đặt mã riêng.</p>
             <button class="go" id="jd" type="button" style="margin-top:22px">Về danh sách</button></div>`;
           el.querySelector('#jd').onclick = () => loadList();
         } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Gửi admin'; }
@@ -278,9 +278,7 @@
   function decorate() {
     const s = session();
     if (s && document.body) joinBar();
-    document.querySelectorAll('header, .brand').forEach((h) => {
-      if (!h.querySelector('img[src*="logo"]')) return;
-      h.classList.add('pbTop');
+    document.querySelectorAll('.pbTop').forEach((h) => {
       const ph = s ? myPhoto(s.nick) : '';
       const want = s ? s.nick + '|' + (s.admin ? (memberView() ? 2 : 1) : 0) + '|' + ph.length : '';
       let u = h.querySelector('.pbU');

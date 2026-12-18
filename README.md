@@ -6,23 +6,25 @@ Web tĩnh trên GitHub Pages, dữ liệu ở Google Sheet "MIA Pickleball Club 
 ## Cấu trúc
 
 ```
-index.html        Trang chủ: buổi tới, đăng ký đi, đường đua ghi thử / top 3
+index.html        Trang chủ: buổi tới, báo đi / nghỉ, đường đua ghi thử hoặc bục top 3, vua thắng 5 buổi gần nhất
 ghithu.html       Ghi thử: Hôm nay · Lịch trận (ghép sẵn) · Tiến độ hoàn thành
-xephang.html      Xếp hạng (sau khi hoàn thành ghi thử)
-buoi.html         Lịch sử từng buổi
+xephang.html      Xếp hạng: bục top 3 + các hạng tiếp theo, bảng Trình độ / Mùa
+buoi.html         Buổi chơi: buổi kế tiếp (báo đi / nghỉ), lịch sử từng buổi
 thanhvien.html    Thành viên: danh sách, hồ sơ; admin thêm / sửa / cho nghỉ / cho quay lại
 luat.html         Luật chơi và cách tính điểm
 admin.html        Chơi thật: trận gợi ý, nhập tỷ số, thêm trận tự chọn, chốt / mở lại buổi (cùng bố cục với Ghi thử)
 
-assets/app.css    Bộ màu chung (đổi màu ở đây) và phần giao diện giống nhau giữa các trang. Nạp TRƯỚC <style> của trang.
-assets/match.css  Giao diện chung của 2 trang nhập trận (ghithu.html, admin.html), thay cho <style> riêng.
-assets/pb.css     Giao diện các phần dùng chung trong assets/js. Nạp SAU <style> của trang.
+assets/app.css         Giao diện dùng chung mọi trang: bộ màu (đổi màu ở đây), thanh trên cùng, menu dưới, thông báo,
+                       bố cục máy tính, phần do assets/js dựng (chọn tên, hồ sơ, hộp xác nhận, tấm trượt), bục top 3, tiện ích nhỏ
+assets/css/<trang>.css Giao diện riêng từng trang (index.css cho index.html…); match.css dùng chung cho ghithu.html và admin.html
 assets/js/pb-core.js   Luật tính điểm, ngày, dựng mô hình dữ liệu, menu dưới, tải / gửi lên Apps Script
-assets/js/pb-ui.js     Hàm giao diện dùng chung (PB.ui: $, esc, toast, avatar…) và hộp xác nhận PB.ask()
+assets/js/pb-ui.js     Giao diện dùng chung (PB.ui): $, esc, toast, avatar, tên thứ, thanh trên cùng, bục top 3, pháo hoa,
+                       tấm trượt, hộp xác nhận PB.ask(); đăng ký đi / nghỉ (PB.attend) dùng chung Trang chủ và Buổi chơi
 assets/js/pb-auth.js   Đăng nhập, trang chọn tên + xin vào CLB, Thông tin của tôi, thanh báo cho admin
-assets/js/pb-match.js  Phần dùng chung của 2 trang nhập trận: kiểm tỷ số, tự lưu, điểm danh, hộp nhập tỷ số, xin quyền admin
+assets/js/pb-match.js  Phần dùng chung của 2 trang nhập trận: kiểm tỷ số, tự lưu, tự tải lại, điểm danh, hộp nhập tỷ số, xin quyền admin
 assets/js/pages/       Code riêng của từng trang, trùng tên trang (index.js cho index.html…)
 assets/logo-chu.svg
+pb.js                  Cầu nối tạm cho trang cũ còn trong bộ nhớ trình duyệt, xoá sau khoảng 25/12/2026
 
 apps-script/Code.gs    Cổng đọc/ghi Google Sheet (dán vào Apps Script của Sheet). Mục lục ở đầu file.
 tests/                 Bài thử: server/ (Apps Script, Sheet giả), web/ (code dùng chung của trang); chạy bằng tests/run.sh
@@ -30,16 +32,22 @@ tools/stamp.py         Đóng dấu phiên bản trước mỗi lần đẩy
 version.txt, CNAME
 ```
 
-Mỗi trang nạp theo thứ tự: `app.css` → `<style>` riêng của trang → `pb.css`; rồi `pb-core.js` → `pb-ui.js` → `pb-auth.js` → `assets/js/pages/<trang>.js`.
-Mọi hàm dùng chung nằm trong `window.PB`; trang chỉ giữ phần riêng của mình.
-Màu: dùng biến trong `app.css` (`var(--lime)`, `var(--sub)`…), không viết mã màu cứng vào CSS của trang. Ngoại lệ có chủ đích: `pb.css` (hộp thoại, màn chọn tên luôn nền tối kể cả khi trang Xếp hạng bật giao diện sáng) và bảng màu ảnh đại diện / pháo hoa trong JS.
+Mỗi trang nạp theo thứ tự: `app.css` → `css/<trang>.css`; rồi `pb-core.js` → `pb-ui.js` → `pb-auth.js` (→ `pb-match.js` ở 2 trang nhập trận) → `assets/js/pages/<trang>.js`.
+Mọi hàm dùng chung nằm trong `window.PB`; trang chỉ giữ phần riêng của mình. Thứ gì dùng ở từ 2 trang trở lên thì đưa vào file dùng chung.
+
+Quy ước:
+- Màu: dùng biến trong `app.css` (`var(--lime)`, `var(--sub)`…), không viết mã màu cứng vào CSS của trang. Ngoại lệ có chủ đích: bảng màu ảnh đại diện / pháo hoa / bục top 3.
+- Không viết `style=""` thẳng trong code trang, trừ giá trị tính lúc chạy (độ rộng thanh, màu theo điểm…). Kiểu lặp lại thì dùng tiện ích nhỏ trong `app.css` (`m0`, `mt8`, `tc`, `c-sub`…) hoặc thêm lớp vào CSS của trang.
+- Ảnh đại diện luôn vẽ bằng `PB.ui.avatar(M, tên)`: ảnh lỗi tự hiện chữ viết tắt.
+- Thanh trên cùng luôn là `PB.ui.TOPBAR` (hoặc cùng HTML đó ở trang tĩnh); `pb-auth.js` gắn nút tài khoản vào `.pbTop`.
+- Tên thứ trong tuần lấy từ `PB.ui.DOW` / `PB.ui.DOW_LONG` ("Thứ Hai"…).
 
 ## Quy trình sửa
 
 1. Sửa code, chạy thử trên bản demo, CEO duyệt.
 2. `python3 tools/stamp.py` — đóng dấu phiên bản mới vào mọi trang và `version.txt`.
    Trình duyệt đang mở web sẽ tự tải bản mới trong vòng 2 phút (đoạn "Tự cập nhật" đầu mỗi trang).
-3. `git push` — trên máy làm việc có hook chạy toàn bộ bài thử trước, không đạt thì không cho đẩy.
+3. `git push`. Bài thử chỉ chạy khi CEO yêu cầu, và luôn hỏi trước khi chạy nếu đụng tính điểm, chốt buổi hoặc Apps Script.
 
 ## Apps Script
 

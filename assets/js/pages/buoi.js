@@ -1,17 +1,11 @@
-/* Dữ liệu thật: đọc từ Google Sheet qua PB (assets/js). "Tôi đi" ghi thẳng vào tab attendance. */
-let M = null, loadErr = '', picking = false, busy = false;
-const pending = {};   // đăng ký vừa bấm, chờ máy chủ xác nhận
-
-const { $, esc, dshort, hhmm, ini, dcol } = PB.ui;
-const store = PB.ls;
-let me = PB.me();
-const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const DOW_LONG = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
-const pad = PB.pad;
+/* Trang Buổi chơi: buổi kế tiếp (ai đi, báo đi / nghỉ), các buổi gần đây và chi tiết từng buổi.
+ * Dữ liệu thật qua PB (assets/js). Đăng ký đi / nghỉ dùng chung PB.attend với Trang chủ. */
+let M = null, loadErr = '', picking = false, busy = false, me = PB.me();
+const pending = {};   // lựa chọn đi / nghỉ vừa bấm, chờ máy chủ xác nhận
+const { $, esc, dshort, hhmm, dcol, toast, DOW, DOW_LONG } = PB.ui;
 const av = (n) => PB.ui.avatar(M, n);
 const fmt = (v) => PB.ui.signed(v, 1);
-const header = `<header><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></header>`;
-const DAYNAME = { 1: 'Thứ 2', 2: 'Thứ 3', 3: 'Thứ 4', 4: 'Thứ 5', 5: 'Thứ 6', 6: 'Thứ 7', 0: 'Chủ nhật' };
+const header = PB.ui.TOPBAR;
 
 /* ---- tóm tắt 1 buổi ---- */
 function summary(s) {
@@ -36,12 +30,7 @@ function pill(s) {
 }
 
 /* ---- trang danh sách ---- */
-function goingList(sid) {
-  const s = M.sessions[sid], base = s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : [];
-  const set = new Set(base);
-  Object.entries(pending[sid] || {}).forEach(([n, v]) => { v ? set.add(n) : set.delete(n); });
-  return M.names.filter((n) => set.has(n));
-}
+const goingList = (sid) => PB.attend.going(M, sid, pending);
 function renderList() {
   if (!M) {
     $('#app').innerHTML = `${header}<h1>Buổi chơi</h1><p class="sched">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải…'}</p>`;
@@ -49,9 +38,7 @@ function renderList() {
   }
   if (me && !M.byName[me]) me = '';
   const P = M.P, nx = PB.nextSession(P), next = nx.date;
-  const list = goingList(nx.sid), mineGoing = !!me && list.includes(me);
-  const pm = (pending[nx.sid] || {})[me], ns = M.sessions[nx.sid];
-  const mineNo = !!me && !mineGoing && (pm === false || (pm === undefined && !!ns && ns.attendance[me] === 'absent'));
+  const list = goingList(nx.sid);
   const courts = Math.min(3, Math.floor(list.length / 4));
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const diff = Math.round((next - today) / 864e5);
@@ -59,18 +46,15 @@ function renderList() {
   const nextSess = M.sessions[nx.sid], closedNext = nextSess && nextSess.status === 'closed';
   const past = Object.values(M.sessions).filter((s) => s.sid <= M.today && (s.matches.length || s.status === 'closed') && !(s.sid === nx.sid && s.status !== 'closed' && !s.matches.some((m) => m.played)))
     .sort((a, b) => (a.sid < b.sid ? 1 : -1)).slice(0, 12);
-  const days = P.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAYNAME[d]).join(' · ');
+  const days = P.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DOW_LONG[d]).join(' · ');
 
   let action;
   if (!M.names.length) action = `<div class="hint">Chưa có danh sách thành viên. Admin CLB thêm vào Google Sheet trước.</div>`;
   else if (closedNext) action = `<div class="hint">Buổi này đã chốt.</div>`;
   else if (!me || picking) action = `<div class="hint" style="margin-top:14px;text-align:left">Bạn là ai? Chạm tên để đăng ký (chỉ lưu trên máy này)</div>
-      <div class="who" style="margin-top:8px">${M.names.map((n) => `<button class="chip" type="button" data-me="${esc(n)}" style="border:0;cursor:pointer"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>
+      <div class="who mt8">${M.names.map((n) => `<button class="chip" type="button" data-me="${esc(n)}" style="border:0;cursor:pointer"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>
       ${me ? '<button class="going off" id="cancelPick" type="button">Thôi, giữ tên cũ</button>' : ''}`;
-  else action = (busy ? '<button class="going" type="button" disabled>Đang lưu…</button>'
-      : mineGoing ? '<button class="going off" id="goBtn" type="button" data-go="0">Hủy, tôi không đi</button>'
-      : mineNo ? '<div class="go2row"><span class="gonote">Bạn đã báo không đi</span><button class="going off" id="goBtn" type="button" data-go="1">Đổi ý, tôi đi</button></div>'
-      : '<div class="go2row"><button class="going" id="goBtn" type="button" data-go="1">✋ Tôi đi</button><button class="going off" id="noBtn" type="button" data-go="0">Không đi</button></div>') + `
+  else action = (busy ? '<button class="going" type="button" disabled>Đang lưu…</button>' : PB.attend.buttons(PB.attend.groups(M, nx.sid, pending), me, 'going', 'off')) + `
       <div class="hint">Bạn đang là <b>${esc(me)}</b> · <button type="button" id="logoutBtn" style="border:0;background:none;color:inherit;text-decoration:underline;padding:4px;font:inherit">đăng xuất</button> · admin ghép cặp dựa trên danh sách này</div>`;
 
   $('#app').innerHTML = `${header}
@@ -85,7 +69,7 @@ function renderList() {
         <div><b>${courts || '–'}</b><small>sân dự kiến</small></div>
         <div><b>${courts ? Math.max(0, list.length - courts * 4) : '–'}</b><small>ngồi chờ mỗi lượt</small></div>
       </div>
-      <div class="who">${list.length ? list.map((n) => `<span class="chip${n === me ? ' me' : ''}"><span class="av">${av(n)}</span>${esc(n)}</span>`).join('') : '<span class="hint" style="margin:0">Chưa ai đăng ký.</span>'}</div>
+      <div class="who">${list.length ? list.map((n) => `<span class="chip${n === me ? ' me' : ''}"><span class="av">${av(n)}</span>${esc(n)}</span>`).join('') : '<span class="hint m0">Chưa ai đăng ký.</span>'}</div>
       ${action}
     </section>
     <div class="listhead">Các buổi gần đây</div>
@@ -101,24 +85,13 @@ function renderList() {
     }).join('') : '<div class="hint" style="margin:4px 4px 0;text-align:left">Chưa có buổi nào được ghi kết quả.</div>'}</div>
     ${M.phaseNow === 'trial' && !M.trial.closedAt ? '<a class="adminlink" href="ghithu.html">Dành cho admin CLB · nhập trận ghi thử ›</a>' : '<a class="adminlink" href="admin.html">Trận hôm nay · nhập tỷ số, chốt buổi ›</a>'}`;
 
-  document.querySelectorAll('#goBtn, #noBtn').forEach((x) => { x.onclick = () => toggleGoing(nx.sid, x.dataset.go === '1'); });
+  PB.attend.bind((going) => toggleGoing(nx.sid, going));
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; renderList(); }; });
   const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; renderList(); };
   const lo = $('#logoutBtn'); if (lo) lo.onclick = async () => { if (await PB.ask({ t: 'Đăng xuất trên máy này?', ok: 'Đăng xuất', danger: true, icon: 'out' })) PB.logout(); };
   document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { location.hash = 'buoi-' + b.dataset.key.replace(/-/g, ''); }; });
 }
-async function toggleGoing(sid, going) {
-  busy = true; (pending[sid] ||= {})[me] = going; renderList();
-  try {
-    await PB.post({ action: 'going', session_id: sid, nickname: me, going });
-    toast(going ? 'Đã ghi tên bạn vào buổi này' : 'Đã báo không đi');
-    busy = false;
-    PB.load((m) => { M = m; delete pending[sid]; route(); });
-  } catch (e) {
-    delete pending[sid][me]; busy = false;
-    toast('Chưa lưu được: ' + (e.message || e)); renderList();
-  }
-}
+const toggleGoing = (sid, going) => PB.attend.save({ sid, me, going, pend: pending, setBusy: (b) => { busy = b; }, redraw: renderList, loaded: (m) => { M = m; } });
 
 /* ---- trang chi tiết buổi ---- */
 let view = 'rounds';
@@ -187,7 +160,6 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-function toast(msg) { PB.ui.toast(msg, 2200); }
 route();
 PB.load((model) => { M = model; me = PB.me(); loadErr = ''; if (!busy) route(); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) route(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });

@@ -1,7 +1,7 @@
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua PB (assets/js). Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
-const BRAND = '<div class="brand"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span>PICKLEBALL CLUB</span></div>';
+const BRAND = PB.ui.TOPBAR;
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
@@ -12,8 +12,8 @@ async function loadPrivate() {
   try { const r = await PB.post({ action: 'members_private' }); PRIV = {}; r.members.forEach((m) => { PRIV[m.nickname] = { full_name: m.full_name || '', gender: m.gender || '', has_pin: !!m.has_pin, is_admin: !!m.is_admin }; }); if (tab === 'members') render(); }
   catch (e) { if (/admin/i.test(String(e.message))) { PB.setAdmin(false); render(); } }
 }
-const isMine = (m) => !!me && (m.A.includes(me) || m.B.includes(me));
-const nm = (p) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
+const isMine = (m) => PB.match.isMine(m, me);
+const nm = (p) => PB.match.nameHtml(p, me);
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
 let preview = null;
 
@@ -21,9 +21,9 @@ const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
 /* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
 const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
 const TIERP = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
-const { $, esc } = PB.ui;
+const { $, esc, toast } = PB.ui;
 const store = PB.ls, pad = PB.pad;
-const { DOW, DOW_LONG } = PB.match;
+const { DOW, DOW_LONG } = PB.ui;
 const { check, sigOf, pk, dm, rand, combos, openSheet, closeSheet } = PB.match;
 const fmt1 = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
 /* ================= dữ liệu buổi đang nhập ================= */
@@ -137,7 +137,7 @@ function myCard(st) {
   if (me && !M.byName[me]) me = '';
   if (!me || picking) return `<div class="mycard"><div class="h"><b>Bạn là ai?</b>${me ? '<button class="chg" type="button" id="cancelPick">Thôi</button>' : ''}</div>
     <div class="note" style="margin:4px 0 8px">Chạm tên để xem tiến độ và trận của bạn. Chỉ lưu trên máy này.</div>
-    <div class="people" style="padding:0">${M.names.map((n) => `<button class="pchip" type="button" data-me="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`;
+    <div class="people p0">${M.names.map((n) => `<button class="pchip" type="button" data-me="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`;
   const P = M.P, g = st.games[me], pt = st.partners[me].size, ok = g >= P.trialMinMatches && pt >= P.trialMinPartners;
   const used = usedIds(), wait = M.trial.pool.filter((x) => !used.has(x.id) && isMine(x)).length;
   return `<div class="mycard"><div class="h"><b>${esc(me)}</b><span class="tagx">Bậc ${M.byName[me].tier}</span>${ok ? '<span class="tagx ok">✓ Đủ điều kiện</span>' : ''}</div>
@@ -149,7 +149,7 @@ function myCard(st) {
 /* ================= vẽ ================= */
 function render() {
   if (!M) {
-    $('#app').innerHTML = `${BRAND}<div class="empty" style="margin:18px 16px">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…'}</div>`;
+    $('#app').innerHTML = `${BRAND}<div class="empty load">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải dữ liệu…'}</div>`;
     $('#dock').style.display = 'none'; return;
   }
   const st = trialStats(), closedAt = M.trial.closedAt;
@@ -162,7 +162,7 @@ function render() {
     <div class="tabs4" role="group" aria-label="Mục">
       ${[['today', 'Hôm nay'], ['pool', 'Lịch trận'], ['close', 'Tiến độ']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
     </div>
-    <div class="meta" id="sync" style="margin:6px 16px 0"></div>
+    <div class="meta syncm" id="sync"></div>
     <div class="sec" id="body"></div>`;
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; render(); }; });
   const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; render(); };
@@ -175,7 +175,7 @@ function render() {
 /* ---- tab Hôm nay ---- */
 function renderToday() {
   const dock = $('#dock');
-  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn ghi thử đã hoàn thành. Từ giờ trận và tỷ số ở trang Chơi thật.</div><a class="addm" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="admin.html">Mở trang Chơi thật ›</a>'; dock.style.display = 'none'; return; }
+  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn ghi thử đã hoàn thành. Từ giờ trận và tỷ số ở trang Chơi thật.</div><a class="addm btnlink" href="admin.html">Mở trang Chơi thật ›</a>'; dock.style.display = 'none'; return; }
   if (!SID) { $('#body').innerHTML = '<div class="empty">Không có buổi ghi thử nào để nhập.</div>'; dock.style.display = 'none'; return; }
   const st = trialStats(), busy = new Set(T.live.flatMap((m) => [...m.A, ...m.B]));
   const present = new Set(T.present);
@@ -202,9 +202,9 @@ function renderToday() {
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
       ${list.length ? list.map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
         ${T.closed || !isAdm() ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
-        : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''}" data-open="${esc(x.m.id)}" style="gap:6px">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
-        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res" style="color:var(--sub);font-size:12px">chờ đánh</span></div>`).join('')
-        + (canEnter ? '<div class="err" id="todayErr" style="margin:6px 0 0"></div>' : '')
+        : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''} g6" data-open="${esc(x.m.id)}">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
+        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res c-sub fs12">chờ đánh</span></div>`).join('')
+        + (canEnter ? '<div class="err mt6" id="todayErr"></div>' : '')
         : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
 </div>`;
 
@@ -296,17 +296,17 @@ function renderPool() {
       <div class="b">${m.B.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|B|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
     <div class="card"><h3>Tổng quan<small>${M.names.length} thành viên</small></h3>
-      <div class="big3" style="margin:0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
+      <div class="big3 m0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
       ${closedAt || !adm ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
 </div>
 
     <div class="card"><h3>Chưa đánh<small>${open.length} trận${adm ? " · chạm tên để đổi người" : ""}</small></h3>
       ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
-      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; return `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px">
+      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; return `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">
         ${numTag(m.id)}${teams(m, i, !closedAt && adm)}
         ${canEnter ? PB.match.scoreCells(draft, m) : ''}
         ${closedAt || !adm ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
-        + (canEnter ? '<div class="err" id="openErr" style="margin:6px 0 0"></div>' : '')
+        + (canEnter ? '<div class="err mt6" id="openErr"></div>' : '')
         : `<div class="note">${closedAt ? 'Ghi thử đã hoàn thành.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
 
     ${sids.length ? sids.map((sid) => {
@@ -371,7 +371,7 @@ function renderClose() {
   const trialRows = Object.values(M.rowsBySid).flatMap((o) => Object.values(o)).filter((r) => r.phase === 'trial').sort((a, b) => b.after - a.after);
   $('#body').innerHTML = `
     <div class="card"><h3>Điều kiện kết thúc<small>phải đạt cả hai</small></h3>
-      <div class="big3" style="margin:0"><div><b style="color:${st.total >= st.target ? 'var(--ok)' : 'inherit'}">${st.total}/${st.target}</b><small>trận hợp lệ</small></div>
+      <div class="big3 m0"><div><b style="color:${st.total >= st.target ? 'var(--ok)' : 'inherit'}">${st.total}/${st.target}</b><small>trận hợp lệ</small></div>
         <div><b style="color:${st.ok >= st.need ? 'var(--ok)' : 'inherit'}">${st.ok}/${st.need}</b><small>người đủ điều kiện</small></div>
         <div><b>${M.trial.sessions}</b><small>buổi đã ghi</small></div></div>
       ${!closedAt && trialReady(st) && isAdm() ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn ghi thử</button><div id="pv"></div>` : ''}</div>
@@ -398,8 +398,8 @@ function showPreview() {
   const ready = !r.problems.length;
   el.innerHTML = `
     <div class="big3" style="margin-top:12px"><div><b>${r.matches}</b><small>trận dùng để tính</small></div><div><b>${r.C.toFixed(2).replace('.', ',')}</b><small>hệ số C</small></div><div><b>${r.ok_members}/${r.need_members}</b><small>người đủ</small></div></div>
-    ${r.c_at_bound ? '<div class="warn" style="margin:0 0 10px">Hệ số C chạm biên (0,2 hoặc 1,0): dữ liệu chưa đủ để đo C. Đặc tả yêu cầu xem lại trước khi khoá, nên đánh thêm.</div>' : ''}
-    ${r.problems.length ? `<div class="warn" style="margin:0 0 10px">${r.problems.map((x) => '• ' + esc(x)).join('<br>')}</div>` : ''}
+    ${r.c_at_bound ? '<div class="warn mb10">Hệ số C chạm biên (0,2 hoặc 1,0): dữ liệu chưa đủ để đo C. Đặc tả yêu cầu xem lại trước khi khoá, nên đánh thêm.</div>' : ''}
+    ${r.problems.length ? `<div class="warn mb10">${r.problems.map((x) => '• ' + esc(x)).join('<br>')}</div>` : ''}
     <div class="sum">${r.players.map((p) => `<div class="srow"><span class="n">${esc(p.nickname)}<small>bậc ${p.prior} · ${p.games} trận · ${p.partners} đồng đội</small></span>
       <span class="d" style="color:${p.start - p.prior > 0.5 ? 'var(--ok)' : p.start - p.prior < -0.5 ? 'var(--bad)' : 'var(--sub)'}">${Math.round(p.start)}<small style="font:600 12px 'Be Vietnam Pro';margin-left:6px;color:var(--sub)">${fmt1(p.start - p.prior)}</small></span></div>`).join('')}</div>
     <button class="${ready ? 'primary' : 'danger'}" type="button" id="ctBtn">${ready ? 'Xác nhận hoàn thành' : 'Hoàn thành dù chưa đủ điều kiện'}</button>`;
@@ -424,7 +424,6 @@ function askPin(after) {
     if (typeof after === 'function') after();
   }, 'Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành ghi thử');
 }
-function toast(msg) { PB.ui.toast(msg, 2200); }
 
 function apply(model) {
   M = model; me = PB.me(); loadErr = '';
@@ -437,15 +436,10 @@ function apply(model) {
   const focus = document.activeElement && document.activeElement.tagName === 'INPUT';
   if (!focus) render();
 }
-function refresh() { PB.load(apply, (e) => toast('Chưa tải lại được: ' + (e.message || e))); }
+/* tự tải lại: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở */
+const auto = PB.match.autoRefresh({ apply: (m) => apply(m), model: () => M, state: () => T });
+const refresh = auto.refresh, softRefresh = auto.soft;
 addEventListener('pb:members', () => { PRIV = null; refresh(); });
-/* tự cập nhật: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở */
-function softRefresh(force) {
-  if (document.hidden || !M || (T && T.dirty) || (!force && $('#shade').classList.contains('open'))) return;
-  PB.load(apply, () => {});
-}
-document.addEventListener('visibilitychange', () => softRefresh());
-setInterval(softRefresh, 45000);
 render();
 PB.load((m) => { apply(m); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang dùng bản lưu trên máy'); });
