@@ -94,6 +94,8 @@
     const members = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active !== false)
       .map((m) => ({ name: String(m.nickname).trim(), tier: TIERS.includes(String(m.tier).trim().toUpperCase()) ? String(m.tier).trim().toUpperCase() : 'C', photo: photoOf(String(m.nickname).trim(), m.photo_url), fullName: m.full_name || '', gender: m.gender || '', joined: m.joined_date || '' }));
     const byName = Object.fromEntries(members.map((m) => [m.name, m]));
+    const inactive = (raw.members || []).filter((m) => m && String(m.nickname || '').trim() && m.active === false)
+      .map((m) => ({ name: String(m.nickname).trim(), tier: TIERS.includes(String(m.tier).trim().toUpperCase()) ? String(m.tier).trim().toUpperCase() : 'C', fullName: m.full_name || '' }));
     const names = members.map((m) => m.name);
 
     /* buổi */
@@ -280,7 +282,7 @@
     };
 
     return {
-      P, today, members, names, byName, players, sessions, matches, rowsBySid, published, phaseNow: P.phaseOf(today),
+      P, today, members, names, byName, inactive, players, sessions, matches, rowsBySid, published, phaseNow: P.phaseOf(today),
       skill, season, trial, history, generatedAt: raw.generated_at || ''
     };
   }

@@ -215,7 +215,7 @@ input.txt.em-in{width:100%;flex:none;height:48px;border-radius:12px;color:var(--
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181009';
+window.PB_BUILD = '202612181022';
 (function () {
   var busy = false;
   function check() {
@@ -231,7 +231,7 @@ window.PB_BUILD = '202612181009';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181009"></script>
+<script src="pb.js?v=202612181022"></script>
 <script>
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
@@ -731,14 +731,20 @@ function renderMembers() {
         <span class="tierb t${m.tier}">${m.tier}</span>
         <button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button></div>`; }).join('') : '<div class="note">Chưa có ai.</div>'}
       ${M.trial.closedAt ? '<div class="note">Ghi thử đã hoàn thành: đổi bậc không còn tác dụng.</div>' : ''}</div>
-    <button class="addm" type="button" id="openAdd">+ Thêm thành viên</button>`;
+    <button class="addm" type="button" id="openAdd">+ Thêm thành viên</button>
+    ${M.inactive && M.inactive.length ? `<div class="card"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
+      ${M.inactive.map((m) => `<div class="mrow"><div class="t"><div class="a" style="color:var(--sub)">${esc(m.name)}</div><small>${m.fullName ? esc(m.fullName) + ' · ' : ''}bậc ${m.tier}</small></div>
+        <button class="ghost" type="button" data-back="${esc(m.name)}" style="height:32px;padding:0 10px">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
   document.querySelectorAll('[data-medit]').forEach((b) => { b.onclick = () => editMember(b.dataset.medit); });
   $('#openAdd').onclick = openAdd;
   document.querySelectorAll('[data-mt]').forEach((b) => {
     b.onclick = () => { const [name, t] = b.dataset.mt.split('|'); if (M.byName[name].tier !== t) upsert([{ nickname: name, tier: t, only_update: true }]); };
   });
+  document.querySelectorAll('[data-back]').forEach((b) => {
+    b.onclick = () => { const m = M.inactive.find((x) => x.name === b.dataset.back); if (!m || !confirm(`Cho ${m.name} quay lại CLB?`)) return; upsert([{ nickname: m.name, tier: m.tier, active: true, only_update: true }]); };
+  });
   document.querySelectorAll('[data-off]').forEach((b) => {
-    b.onclick = () => { const name = b.dataset.off; if (!confirm(`Cho ${name} nghỉ? Lịch sử trận vẫn giữ.`)) return; upsert([{ nickname: name, tier: M.byName[name].tier, active: false, only_update: true }]); };
+    b.onclick = () => { const name = b.dataset.off; if (!confirm(`Cho ${name} nghỉ? Lịch sử trận vẫn giữ. ${name} sẽ không đăng nhập được nữa cho tới khi admin cho quay lại.`)) return; upsert([{ nickname: name, tier: M.byName[name].tier, active: false, only_update: true }]); };
   });
 }
 function openAdd() {

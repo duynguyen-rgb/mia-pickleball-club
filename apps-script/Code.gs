@@ -452,14 +452,16 @@ function closeTrial_(b) {
   const cfg = config_();
   if (cfg.trial_closed_at && !b.dry_run) throw new Error('Ghi thử đã chốt lúc ' + cfg.trial_closed_at);
   if (rows_('ratings').some((r) => r.phase === 'official')) throw new Error('Đã có điểm chơi thật. Không chốt lại ghi thử được');
-  const members = rows_('members').filter((m) => m.active !== false && m.nickname);
+  const everyone = rows_('members').filter((m) => m.nickname), members = everyone.filter((m) => m.active !== false);
   const TIER = { A: +cfg.tier_a_start || 1050, B: +cfg.tier_b_start || 1000, C: +cfg.tier_c_start || 900, D: +cfg.tier_d_start || 800, E: +cfg.tier_e_start || 700 };
+  /* điểm bậc lấy cho mọi người có tên, kể cả đã nghỉ: trận họ đã đánh vẫn tính đúng cho người cùng trận */
   const prior = {}; members.forEach((m) => { prior[m.nickname] = TIER[m.tier] || 1000; });
+  const tierAll = {}; everyone.forEach((m) => { tierAll[m.nickname] = TIER[m.tier] || 1000; });
   const sessions = rows_('sessions');
   const trialSids = sessions.filter((s) => (s.phase || phaseFor_(s.session_id)) === 'trial').map((s) => s.session_id);
   const ms = rows_('matches', ['check', 'winner']).filter((m) => trialSids.includes(m.session_id) && m.status === 'played' && m.check === 'OK')
     .map((m) => ({ sid: m.session_id, A: [m.a1, m.a2], B: [m.b1, m.b2], sa: +m.score_a, sb: +m.score_b }));
-  ms.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (prior[p] === undefined) prior[p] = 1000; }));
+  ms.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (prior[p] === undefined) prior[p] = tierAll[p] || 1000; }));
   const n = Object.keys(prior).length;
   const target = Math.max(+cfg.trial_target_matches || 50, 2 * members.length);
   const minM = +cfg.trial_min_matches_member || 8, minP = +cfg.trial_min_partners || 4, share = +cfg.trial_member_share || 0.8;
@@ -554,6 +556,7 @@ function verifyToken_(tok) {
   if (+parts[1] < Date.now()) throw new Error('AUTH: Hết hạn đăng nhập, mời đăng nhập lại');
   const nick = decodeURIComponent(parts[0]), a = authMap_()[nick];
   if (!a || !a.pin_hash || a.ver !== parts[2]) throw new Error('AUTH: Mã đã được đặt lại, mời đăng nhập lại');
+  if (!rows_('members').some((m) => m.nickname === nick && m.active !== false)) throw new Error('AUTH: ' + nick + ' đang ở trạng thái nghỉ CLB. Nhờ admin cho quay lại');
   return { nick, admin: a.admin };
 }
 function activeMember_(nick) {
@@ -580,6 +583,7 @@ function login_(b) {
   const nick = String(b.nickname || '').trim(), cache = CacheService.getScriptCache(), key = 'fail_' + nick;
   const fails = +(cache.get(key) || 0);
   if (fails >= 5) throw new Error('Sai mã quá 5 lần. Thử lại sau 10 phút');
+  activeMember_(nick);
   const a = authMap_()[nick];
   if (!a || !a.pin_hash) throw new Error('Tên này chưa có mã. Đặt mã mới để vào');
   if (hashPin_(String(b.pin || ''), a.salt) !== a.pin_hash) {
