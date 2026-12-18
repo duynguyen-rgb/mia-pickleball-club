@@ -123,16 +123,17 @@ let me = PB.me();
 const rankOf = (n) => { const r = M.skill.ranked.find((p) => p.name === n); return r ? r.rank : 0; };
 
 /* ---- danh sách ---- */
-let q = '', tierF = 'all', sortF = 'rating';
+let q = '', tierF = 'all', sortF = 'tier';
+const TORD = { A: 0, B: 1, C: 2, D: 3, E: 4 };
 function renderList() {
   if (!M) { $('#app').innerHTML = `${header}<h1>Thành viên</h1><p class="sub">${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải…'}</p>`; return; }
   if (!M.names.length) { $('#app').innerHTML = `${header}<h1>Thành viên</h1><div class="none">Chưa có thành viên. Admin CLB thêm danh sách vào Google Sheet, trang sẽ tự hiện.</div>`; return; }
   const pub = M.published, P = M.P, PL = M.players;
   if (!pub && sortF === 'rating') sortF = 'games';
   const list = M.names.filter((n) => (tierF === 'all' || PL[n].tier === tierF) && n.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (sortF === 'rating' ? PL[b].exact - PL[a].exact : sortF === 'games' ? (pub ? PL[b].games - PL[a].games : PL[b].trialGames - PL[a].trialGames) : 0) || a.localeCompare(b, 'vi'));
-  const counts = { A: 0, B: 0, C: 0 }; M.names.forEach((n) => counts[PL[n].tier]++);
-  const sorts = pub ? [['rating', 'Điểm'], ['games', 'Số trận'], ['name', 'Tên']] : [['games', 'Số trận'], ['name', 'Tên']];
+    .sort((a, b) => (sortF === 'tier' ? (TORD[PL[a].tier] - TORD[PL[b].tier]) || (pub ? PL[b].exact - PL[a].exact : M.names.indexOf(a) - M.names.indexOf(b)) : sortF === 'rating' ? PL[b].exact - PL[a].exact : sortF === 'games' ? (pub ? PL[b].games - PL[a].games : PL[b].trialGames - PL[a].trialGames) : 0) || a.localeCompare(b, 'vi'));
+  const counts = { A: 0, B: 0, C: 0, D: 0, E: 0 }; M.names.forEach((n) => counts[PL[n].tier]++);
+  const sorts = pub ? [['tier', 'Bậc'], ['rating', 'Điểm'], ['games', 'Số trận'], ['name', 'Tên']] : [['tier', 'Bậc'], ['games', 'Số trận'], ['name', 'Tên']];
   $('#app').innerHTML = `${header}
     <h1>Thành viên</h1>
     <div class="filters" role="group" aria-label="Lọc và sắp xếp">
@@ -150,7 +151,7 @@ function renderList() {
         <span class="rt">${right}</span>
       </button>`;
     }).join('') : '<div class="none">Không có ai ở bậc này.</div>'}</div>
-    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · Bậc A ${counts.A} · Bậc B ${counts.B} · Bậc C ${counts.C}${pub ? '' : ' · đang ghi thử'}</p>`;
+    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}</p>`;
   document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tierF = b.dataset.t; renderList(); }; });
   document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sortF = b.dataset.s; renderList(); }; });
   document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { location.hash = 'tv-' + encodeURIComponent(b.dataset.n); }; });
