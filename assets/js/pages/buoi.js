@@ -50,6 +50,8 @@ function renderList() {
   if (me && !M.byName[me]) me = '';
   const P = M.P, nx = PB.nextSession(P), next = nx.date;
   const list = goingList(nx.sid), mineGoing = !!me && list.includes(me);
+  const pm = (pending[nx.sid] || {})[me], ns = M.sessions[nx.sid];
+  const mineNo = !!me && !mineGoing && (pm === false || (pm === undefined && !!ns && ns.attendance[me] === 'absent'));
   const courts = Math.min(3, Math.floor(list.length / 4));
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const diff = Math.round((next - today) / 864e5);
@@ -65,7 +67,10 @@ function renderList() {
   else if (!me || picking) action = `<div class="hint" style="margin-top:14px;text-align:left">Bạn là ai? Chạm tên để đăng ký (chỉ lưu trên máy này)</div>
       <div class="who" style="margin-top:8px">${M.names.map((n) => `<button class="chip" type="button" data-me="${esc(n)}" style="border:0;cursor:pointer"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>
       ${me ? '<button class="going off" id="cancelPick" type="button">Thôi, giữ tên cũ</button>' : ''}`;
-  else action = `<button class="going${mineGoing ? ' off' : ''}" id="goBtn" type="button" ${busy ? 'disabled' : ''}>${busy ? 'Đang lưu…' : mineGoing ? 'Hủy, tôi không đi' : '✋ Tôi đi buổi này'}</button>
+  else action = (busy ? '<button class="going" type="button" disabled>Đang lưu…</button>'
+      : mineGoing ? '<button class="going off" id="goBtn" type="button" data-go="0">Hủy, tôi không đi</button>'
+      : mineNo ? '<div class="go2row"><span class="gonote">Bạn đã báo không đi</span><button class="going off" id="goBtn" type="button" data-go="1">Đổi ý, tôi đi</button></div>'
+      : '<div class="go2row"><button class="going" id="goBtn" type="button" data-go="1">✋ Tôi đi</button><button class="going off" id="noBtn" type="button" data-go="0">Không đi</button></div>') + `
       <div class="hint">Bạn đang là <b>${esc(me)}</b> · <button type="button" id="logoutBtn" style="border:0;background:none;color:inherit;text-decoration:underline;padding:4px;font:inherit">đăng xuất</button> · admin ghép cặp dựa trên danh sách này</div>`;
 
   $('#app').innerHTML = `${header}
@@ -96,7 +101,7 @@ function renderList() {
     }).join('') : '<div class="hint" style="margin:4px 4px 0;text-align:left">Chưa có buổi nào được ghi kết quả.</div>'}</div>
     ${M.phaseNow === 'trial' && !M.trial.closedAt ? '<a class="adminlink" href="ghithu.html">Dành cho admin CLB · nhập trận ghi thử ›</a>' : '<a class="adminlink" href="admin.html">Trận hôm nay · nhập tỷ số, chốt buổi ›</a>'}`;
 
-  const gb = $('#goBtn'); if (gb) gb.onclick = () => toggleGoing(nx.sid, !mineGoing);
+  document.querySelectorAll('#goBtn, #noBtn').forEach((x) => { x.onclick = () => toggleGoing(nx.sid, x.dataset.go === '1'); });
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; renderList(); }; });
   const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; renderList(); };
   const lo = $('#logoutBtn'); if (lo) lo.onclick = async () => { if (await PB.ask({ t: 'Đăng xuất trên máy này?', ok: 'Đăng xuất', danger: true, icon: 'out' })) PB.logout(); };
@@ -106,7 +111,7 @@ async function toggleGoing(sid, going) {
   busy = true; (pending[sid] ||= {})[me] = going; renderList();
   try {
     await PB.post({ action: 'going', session_id: sid, nickname: me, going });
-    toast(going ? 'Đã ghi tên bạn vào buổi này' : 'Đã hủy đăng ký');
+    toast(going ? 'Đã ghi tên bạn vào buổi này' : 'Đã báo không đi');
     busy = false;
     PB.load((m) => { M = m; delete pending[sid]; route(); });
   } catch (e) {

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612181606">
+<link rel="stylesheet" href="assets/app.css?v=202612181610">
 <style>
 body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:var(--page) fixed var(--night);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -88,6 +88,12 @@ button.stack{width:100%;border:0;background:none;padding:0;color:inherit;font:in
 .lead.king .av{box-shadow:0 0 0 2px #FFD25A}
 .lead.king .k{color:#FFD25A}
 .lead.king .tr{margin-left:auto;display:flex}
+.lead.kbox{display:block;padding:12px 14px 6px}
+.kbox .kh{display:flex;align-items:center;justify-content:space-between}
+.krow{display:flex;align-items:center;gap:12px;padding:8px 0;color:inherit;text-decoration:none}
+.krow+.krow{border-top:1px solid var(--div)}
+.kbox .av{width:42px;height:42px}
+.kmore{padding:6px 0 8px;font-size:12px;font-weight:700;color:var(--sub)}
 .lead .kv{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--sub)}
 .top3{display:flex;gap:10px}
 .top3 a{flex:1;border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;text-decoration:none}
@@ -105,7 +111,7 @@ button.stack{width:100%;border:0;background:none;padding:0;color:inherit;font:in
 .st3 small{font-size:12px;color:var(--sub)}
 .empty{margin:14px 12px 0;padding:16px;border-radius:16px;background:var(--card);text-align:center;font-size:13px;color:var(--sub)}
 </style>
-<link rel="stylesheet" href="assets/pb.css?v=202612181606">
+<link rel="stylesheet" href="assets/pb.css?v=202612181610">
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -114,7 +120,7 @@ button.stack{width:100%;border:0;background:none;padding:0;color:inherit;font:in
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181606';
+window.PB_BUILD = '202612181610';
 (function () {
   var busy = false;
   function check() {
@@ -130,9 +136,9 @@ window.PB_BUILD = '202612181606';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="assets/js/pb-core.js?v=202612181606"></script>
-<script src="assets/js/pb-ui.js?v=202612181606"></script>
-<script src="assets/js/pb-auth.js?v=202612181606"></script>
-<script src="assets/js/pages/index.js?v=202612181606"></script>
+<script src="assets/js/pb-core.js?v=202612181610"></script>
+<script src="assets/js/pb-ui.js?v=202612181610"></script>
+<script src="assets/js/pb-auth.js?v=202612181610"></script>
+<script src="assets/js/pages/index.js?v=202612181610"></script>
 </body>
 </html>
