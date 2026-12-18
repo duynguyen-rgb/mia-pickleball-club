@@ -108,13 +108,15 @@
 
     /* trận */
     const toNum = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+    /* khớp cột check trên Sheet: 4 tên phải có trong tab members (kể cả người đã nghỉ) */
+    const allNames = new Set((raw.members || []).map((m) => String(m.nickname || '').trim()).filter(Boolean));
     const matches = (raw.matches || []).filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(String(m.session_id || ''))).map((m) => {
       const x = {
         id: String(m.match_id || ''), sid: String(m.session_id), round: Number(m.round_no) || 0, court: Number(m.court_no) || 0,
         A: [m.a1, m.a2].map((s) => String(s || '').trim()), B: [m.b1, m.b2].map((s) => String(s || '').trim()),
         sa: toNum(m.score_a), sb: toNum(m.score_b), status: m.status || 'planned'
       };
-      x.played = x.status === 'played' && validScore(x.sa, x.sb) && new Set([...x.A, ...x.B]).size === 4 && [...x.A, ...x.B].every(Boolean);
+      x.played = x.status === 'played' && validScore(x.sa, x.sb) && new Set([...x.A, ...x.B]).size === 4 && [...x.A, ...x.B].every((p) => p && allNames.has(p));
       return x;
     }).sort((a, b) => (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0) || a.round - b.round || a.court - b.court || (a.id < b.id ? -1 : 1));
     matches.forEach((m) => sess(m.sid).matches.push(m));
@@ -131,7 +133,8 @@
     /* dựng lại diễn biến từng trận chơi thật (khớp cách máy chủ tính) */
     const matchDelta = new Map(), matchRatings = new Map();
     if (isFinite(P.C)) officialClosed.forEach((sid) => {
-      const R = {}, G = {}, list = sessions[sid].matches.filter((m) => m.played);
+      /* cùng thứ tự máy chủ tính: theo lượt rồi theo sân */
+      const R = {}, G = {}, list = sessions[sid].matches.filter((m) => m.played).slice().sort((a, b) => (a.round - b.round) || (a.court - b.court));
       const cnt = {}; list.forEach((m) => [...m.A, ...m.B].forEach((p) => { cnt[p] = (cnt[p] || 0) + 1; }));
       Object.values(rowsBySid[sid]).forEach((r) => { R[r.name] = r.before; G[r.name] = r.gamesTotal - (cnt[r.name] || 0); });
       list.forEach((m) => {

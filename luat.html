@@ -115,9 +115,9 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <p>Trước khi tính điểm thật, CLB đánh <b>khoảng 2 tuần ghi thử</b> (16/12 – 30/12) để máy đo trình độ ban đầu của từng người.</p>
     <p class="sub">Mỗi người được admin xếp vào một bậc, làm điểm xuất phát:</p>
     <div class="tiers">
-      <div style="background:var(--lime)"><b>1100</b><small>Bậc A · mạnh</small></div>
-      <div style="background:var(--mint)"><b>1000</b><small>Bậc B · trung bình</small></div>
-      <div style="background:var(--sky)"><b>900</b><small>Bậc C · đang lên</small></div>
+      <div style="background:var(--lime)"><b data-v="tA">1100</b><small>Bậc A · mạnh</small></div>
+      <div style="background:var(--mint)"><b data-v="tB">1000</b><small>Bậc B · trung bình</small></div>
+      <div style="background:var(--sky)"><b data-v="tC">900</b><small>Bậc C · đang lên</small></div>
     </div>
     <ul>
       <li>Máy <b>ghép sẵn toàn bộ trận ghi thử</b> từ đầu: mỗi người số trận gần bằng nhau, đổi đồng đội liên tục, hai đội cân bậc. Mỗi trận có một số cố định (#1, #2…), xem ở mục <b>Ghi thử</b> trên menu.</li>
@@ -128,8 +128,8 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     </ul>
     <h3>Khi nào kết thúc ghi thử</h3>
     <ol class="steps">
-      <li>Tổng số trận hợp lệ của cả CLB đạt <b>số lớn hơn giữa 50 và 2 × số thành viên</b> (ví dụ 12 người cần 50 trận, 30 người cần 60 trận).</li>
-      <li>Ít nhất <b>80% thành viên</b> đã đánh <b>từ 8 trận</b> và với <b>ít nhất 4 đồng đội khác nhau</b>.</li>
+      <li>Tổng số trận hợp lệ của cả CLB đạt <b>số lớn hơn giữa <span data-v="target">50</span> và 2 × số thành viên</b> (ví dụ 12 người cần <span data-v="t12">50</span> trận, 30 người cần <span data-v="t30">60</span> trận).</li>
+      <li>Ít nhất <b><span data-v="share">80</span>% thành viên</b> đã đánh <b>từ <span data-v="minM">8</span> trận</b> và với <b>ít nhất <span data-v="minP">4</span> đồng đội khác nhau</b>.</li>
     </ol>
     <p class="sub">Hết 30/12 mà chưa đủ thì kéo dài thêm tối đa 1 tuần.</p>
   </section>
@@ -146,19 +146,19 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <div class="note"><b>Luật vàng:</b> <span class="hl">thắng không bao giờ bị trừ</span>, thua không bao giờ được cộng.</div>
     <h3>Ví dụ (mỗi người trong đội được)</h3>
     <div class="ex">
-      <div class="exrow"><span class="what">Đội yếu thắng đội mạnh 11-8<small>đội 925 gặp đội 1100</small></span><span class="pts" style="color:var(--up)">+7,4</span></div>
-      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-0<small>1000 gặp 1000</small></span><span class="pts" style="color:var(--up)">+9,0</span></div>
-      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-7<small>1000 gặp 1000</small></span><span class="pts" style="color:var(--up)">+4,3</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thắng đậm đội yếu 11-3<small>1100 gặp 925</small></span><span class="pts" style="color:var(--up)">+3,0</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thắng sát đội yếu 11-9<small>1100 gặp 925</small></span><span class="pts" style="color:var(--up)">+0,2</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thua đội yếu 9-11<small>1100 gặp 925</small></span><span class="pts" style="color:var(--down)">−7,0</span></div>
+      <div class="exrow"><span class="what">Đội yếu thắng đội mạnh 11-8<small>đội 925 gặp đội 1100</small></span><span class="pts" data-ex="925,1100,11,8" style="color:var(--up)">+7,4</span></div>
+      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-0<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,0" style="color:var(--up)">+9,0</span></div>
+      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-7<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,7" style="color:var(--up)">+4,3</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thắng đậm đội yếu 11-3<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,3" style="color:var(--up)">+3,0</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thắng sát đội yếu 11-9<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,9" style="color:var(--up)">+0,2</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thua đội yếu 9-11<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,9,11" style="color:var(--down)">−7,0</span></div>
     </div>
-    <p class="sub">Các con số trên là ví dụ trong bản đặc tả để minh họa. Số thật phụ thuộc vào một hệ số được đo sau giai đoạn ghi thử.</p>
-    <h3>10 trận đầu biến động gấp đôi</h3>
-    <p>Người có dưới 10 trận (tính cả trận ghi thử) được cộng/trừ <b>gấp đôi</b>, để nhanh chóng về đúng trình. Từ trận thứ 10 trở đi biến động về mức thường.</p>
+    <p class="sub" id="exNote">Các con số trên là ví dụ trong bản đặc tả để minh họa. Số thật phụ thuộc vào một hệ số được đo sau giai đoạn ghi thử.</p>
+    <h3><span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span></h3>
+    <p>Người có dưới <span data-v="nNew">10</span> trận (tính cả trận ghi thử) được cộng/trừ <b data-v="kRatio">gấp đôi</b>, để nhanh chóng về đúng trình. Từ trận thứ <span data-v="nNew">10</span> trở đi biến động về mức thường.</p>
     <h3>Trên bảng xếp hạng</h3>
     <ul>
-      <li><b>Tạm tính:</b> dưới 10 trận thì nằm ở mục "Tạm tính", chưa vào bảng chính.</li>
+      <li><b>Tạm tính:</b> dưới <span data-v="nNew">10</span> trận thì nằm ở mục "Tạm tính", chưa vào bảng chính.</li>
       <li><b>Ngang trình:</b> hai người chênh nhau dưới 30 điểm được coi là ngang trình.</li>
       <li><b>Bằng điểm:</b> ai nhiều trận hơn đứng trước.</li>
       <li>Điểm lưu số lẻ, hiển thị số tròn.</li>
@@ -174,9 +174,9 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
       <div><b>0</b><small>Mùa mới, làm lại từ đầu</small></div>
     </div>
     <ul>
-      <li><b>Mùa 1:</b> 04/01/2027 – 31/03/2027.</li>
+      <li><b>Mùa 1:</b> <span data-v="s1">04/01/2027 – 31/03/2027</span>.</li>
       <li>Chỉ tính các trận <b>trong mùa</b>. Hết mùa, bảng mùa làm lại. Điểm trình độ vẫn giữ nguyên.</li>
-      <li>Cần đánh <b>tối thiểu 60 trận trong mùa</b> mới có tên trên bảng mùa. Với 3 buổi mỗi tuần, mỗi buổi khoảng 4–6 trận, mức này tương đương đi khoảng 1/3 số buổi.</li>
+      <li>Cần đánh <b>tối thiểu <span data-v="seasonMin">60</span> trận trong mùa</b> mới có tên trên bảng mùa. <span data-v="seasonNote">Với 3 buổi mỗi tuần, mỗi buổi khoảng 4–6 trận, mức này tương đương đi khoảng 1/3 số buổi.</span></li>
     </ul>
     <h3>Điểm mùa được tính thế nào</h3>
     <ol class="steps">
@@ -197,7 +197,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
     <h2><span class="no">6</span>Quy định khác</h2>
     <ul>
       <li><b>Chọn đồng đội:</b> khi chơi thật, các bạn tự chọn đồng đội.</li>
-      <li><b>Người mới vào CLB:</b> admin xếp bậc A/B/C, bắt đầu từ điểm của bậc, 10 trận đầu biến động gấp đôi.</li>
+      <li><b>Người mới vào CLB:</b> admin xếp bậc A/B/C, bắt đầu từ điểm của bậc, <span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span>.</li>
       <li><b>Nghỉ lâu:</b> không bị trừ điểm. Quá 30 ngày không chơi thì có nhãn "lâu không chơi".</li>
       <li><b>Đổi luật:</b> mọi thay đổi cách tính đều tăng số phiên bản và thông báo rõ có tính lại lịch sử hay không.</li>
     </ul>
@@ -238,7 +238,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
         Tỷ lệ điểm kỳ vọng = 0,5 + C × (E − 0,5)<br>
         Lõi = 0,5 × (Thắng − E) + (S − Tỷ lệ điểm kỳ vọng)<br>
         Biến động mỗi người = K × Lõi<br>
-        K = 24 khi dưới 10 trận, K = 12 khi đủ 10 trận
+        K = <span data-v="kNew">24</span> khi dưới <span data-v="nNew">10</span> trận, K = <span data-v="kStd">12</span> khi đủ <span data-v="nNew">10</span> trận
       </div>
       <p class="sub">"Thắng" = 1 nếu thắng, 0 nếu thua. C là hệ số đo từ dữ liệu ghi thử. Đội thắng có Lõi âm thì tính bằng 0, đội thua có Lõi dương thì tính bằng 0.</p>
     </details>
@@ -257,5 +257,36 @@ document.querySelectorAll('[data-soon]').forEach((b) => {
 });
 </script>
 <script src="pb.js"></script>
+<script>
+/* Luật đọc số từ tab config (qua dữ liệu đã đăng nhập); chưa đăng nhập thì giữ số mặc định viết sẵn */
+(function () {
+  const set = (k, v) => document.querySelectorAll(`[data-v="${k}"]`).forEach((el) => { el.textContent = v; });
+  const vn = (x, d) => x.toFixed(d).replace('.', ',');
+  function fill(P) {
+    set('tA', Math.round(P.tier.A)); set('tB', Math.round(P.tier.B)); set('tC', Math.round(P.tier.C));
+    set('target', P.trialTarget); set('t12', Math.max(P.trialTarget, 24)); set('t30', Math.max(P.trialTarget, 60));
+    set('share', Math.round(P.trialShare * 100)); set('minM', P.trialMinMatches); set('minP', P.trialMinPartners);
+    set('nNew', P.nNew); set('kNew', P.kNew); set('kStd', P.kStd);
+    const r = P.kNew / P.kStd; set('kRatio', Math.abs(r - 2) < 1e-9 ? 'gấp đôi' : `gấp ${vn(r, r % 1 ? 1 : 0)} lần`);
+    set('seasonMin', P.seasonMin);
+    const dmy = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
+    set('s1', `${dmy(P.officialStart)} – ${dmy(P.season1End)}`);
+    const perSeason = 13 * (P.days.length || 3) * 5;
+    set('seasonNote', `Với ${P.days.length || 3} buổi mỗi tuần, ước tính mỗi buổi khoảng 5 trận mỗi người, mức này tương đương đi khoảng ${Math.round(P.seasonMin / perSeason * 100)}% số buổi.`);
+    const measured = isFinite(P.C) && P.C > 0, C = measured ? P.C : 0.72;
+    document.querySelectorAll('[data-ex]').forEach((el) => {
+      const [a, b, sa, sb] = el.dataset.ex.split(',').map(Number);
+      let d = PB.core(a, b, sa, sb, C); if (sa > sb && d < 0) d = 0; if (sb > sa && d > 0) d = 0;
+      const v = Math.round(P.kStd * d * 10) / 10;
+      el.textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + vn(Math.abs(v), 1);
+    });
+    const note = document.getElementById('exNote');
+    if (note) note.textContent = measured
+      ? `Tính theo hệ số C = ${vn(C, 2)} đo được sau ghi thử, cho người đã đủ ${P.nNew} trận (K = ${P.kStd}).`
+      : `Tính tạm với hệ số C = ${vn(C, 2)} cho người đã đủ ${P.nNew} trận (K = ${P.kStd}). Hệ số C thật được đo khi hoàn thành giai đoạn ghi thử.`;
+  }
+  if (PB.session()) PB.load((m) => fill(m.P), () => {});
+})();
+</script>
 </body>
 </html>
