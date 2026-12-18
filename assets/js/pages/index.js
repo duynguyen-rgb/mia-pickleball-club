@@ -36,9 +36,10 @@ function attendGroups(sid) {
 function openGoing(sid) {
   const d = PB.dateOf(sid), g = attendGroups(sid);
   const chip = (n) => `<span class="pbChip${n === me ? ' me' : ''}"><span class="av">${av(n)}</span>${esc(n)}</span>`;
-  const sec = (cls, title, list, empty) => `<div class="pbGrp ${cls}"><h3><span>${title}</span><b>${list.length}</b></h3>${list.length ? `<div class="pbChips">${list.map(chip).join('')}</div>` : `<div class="pbEmpty">${empty}</div>`}</div>`;
-  PB.ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${dshort(d)}</h2><p class="pbShS">${g.going.length} đi · ${g.no.length} không đi · ${g.none.length} chưa trả lời</p>`
-    + sec('go', 'ĐI', g.going, 'Chưa ai đăng ký.') + sec('no', 'BÁO KHÔNG ĐI', g.no, 'Chưa ai báo nghỉ.') + sec('', 'CHƯA TRẢ LỜI', g.none, 'Ai cũng đã trả lời.'));
+  /* nhóm trống thì ẩn cho gọn, riêng nhóm Đi luôn hiện */
+  const sec = (cls, title, list) => `<div class="pbGrp ${cls}"><h3><span>${title}</span><b>${list.length}</b></h3>${list.length ? `<div class="pbChips">${list.map(chip).join('')}</div>` : '<div class="pbEmpty">Chưa ai đăng ký.</div>'}</div>`;
+  PB.ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${dshort(d)}</h2>`
+    + sec('go', 'ĐI', g.going) + (g.no.length ? sec('no', 'BÁO KHÔNG ĐI', g.no) : '') + (g.none.length ? sec('', 'CHƯA TRẢ LỜI', g.none) : ''));
 }
 async function toggleGoing(sid, going) {
   busy = true; (pending[sid] ||= {})[me] = going; render();
