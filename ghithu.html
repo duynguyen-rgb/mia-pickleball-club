@@ -215,7 +215,7 @@ input.txt.em-in{width:100%;flex:none;height:48px;border-radius:12px;color:var(--
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181022';
+window.PB_BUILD = '202612181027';
 (function () {
   var busy = false;
   function check() {
@@ -231,13 +231,13 @@ window.PB_BUILD = '202612181022';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181022"></script>
+<script src="pb.js?v=202612181027"></script>
 <script>
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
 const BRAND = '<div class="brand"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
-const isAdm = () => !!(PB.session() || {}).admin;
+const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
 let PRIV = null;   // tên đầy đủ + giới tính + trạng thái mã: chỉ admin tải, không lưu trên máy
@@ -520,8 +520,8 @@ function renderToday() {
 
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
       ${list.length ? list.map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
-        ${T.closed ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
-        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<button class="go" type="button" data-enter="${esc(x.m.id)}">Nhập tỷ số</button></div>`).join('')
+        ${T.closed || !isAdm() ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
+        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}${isAdm() ? `<button class="go" type="button" data-enter="${esc(x.m.id)}">Nhập tỷ số</button>` : '<span class="res" style="color:var(--sub);font-size:12px">chờ đánh</span>'}</div>`).join('')
         + (hidden > 0 ? `<button class="ghost" type="button" id="moreBtn" style="width:100%;margin-top:8px">Xem thêm ${hidden} trận</button>` : '')
         : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
 </div>`;
@@ -604,7 +604,7 @@ function saveOne(m, sa, sb) {
 function renderPool() {
   $('#dock').style.display = 'none';
   const st = trialStats(), open = openPool(), more = neededMore(), closedAt = M.trial.closedAt;
-  const canEnter = !closedAt && SID && !T.closed;
+  const adm = isAdm(), canEnter = adm && !closedAt && SID && !T.closed;
   const plan = {}; M.names.forEach((p) => { plan[p] = 0; }); open.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (plan[p] !== undefined) plan[p]++; }));
   const by = {};
   M.trial.played.forEach((m) => { if (m.sid !== SID) (by[m.sid] ||= []).push({ id: m.id, A: m.A, B: m.B, sa: String(m.sa), sb: String(m.sb) }); });
@@ -617,19 +617,19 @@ function renderPool() {
     ${canEnter ? `<div class="opts" style="margin:6px 0 0;flex-wrap:wrap">Ghi vào buổi <span class="grp">${choices.map((d) => `<button type="button" class="${PB.sidOf(d) === SID ? 'on' : ''}" data-day="${PB.sidOf(d)}">${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</button>`).join('')}</span></div>` : ''}
     <div class="card"><h3>Tổng quan<small>${M.names.length} thành viên</small></h3>
       <div class="big3" style="margin:0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
-      ${closedAt ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
+      ${closedAt || !adm ? '' : `<button class="btn" type="button" id="genBtn" style="width:100%;margin-top:10px" ${M.names.length < 4 ? 'disabled' : ''}>${open.length ? 'Ghép lại phần chưa đánh' : 'Tạo trận ghép sẵn'} · ${Math.max(more, 4)} trận</button>`}
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận dự kiến mỗi người (đã đánh + chưa đánh)</summary>
         ${M.names.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· bậc ${M.byName[p].tier}</small></span><span class="prog" style="width:52%"><span class="bar"><span style="width:${Math.min(100, (st.games[p] + plan[p]) / Math.max(1, M.P.trialMinMatches) * 100)}%"></span></span>${st.games[p]} + ${plan[p]}</span></div>`).join('')}
         <div class="note">Mục tiêu = số lớn hơn giữa ${M.P.trialTarget} và 2 × số thành viên. Trước mỗi buổi nên bấm ghép lại: máy ưu tiên ghép cho người đã đăng ký đi buổi đó (mục Hôm nay), phần còn lại chia cho cả CLB. Trận đã đánh giữ nguyên.</div></details></div>
 
-    <div class="card"><h3>Chưa đánh<small>${open.length} trận · chạm tên để đổi người</small></h3>
+    <div class="card"><h3>Chưa đánh<small>${open.length} trận${adm ? " · chạm tên để đổi người" : ""}</small></h3>
       ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
       ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; const d = draft[m.id] || { sa: '', sb: '' }, c = check(d.sa, d.sb); return `<div class="row ${c.s}${isMine(m) ? ' mine' : ''}" data-open="${i}" style="gap:6px">
-        ${numTag(m.id)}${teams(m, i, !closedAt)}
+        ${numTag(m.id)}${teams(m, i, !closedAt && adm)}
         ${canEnter ? `<input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.A.join(' và '))}" value="${esc(d.sa)}" data-side="sa">
         <input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.B.join(' và '))}" value="${esc(d.sb)}" data-side="sb">
         <button class="go" type="button" data-ok="${i}" ${c.s === 'ok' ? '' : 'disabled style="opacity:.35"'}>Lưu</button>` : ''}
-        ${closedAt ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
+        ${closedAt || !adm ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
         + (canEnter ? '<div class="err" id="openErr" style="margin:6px 0 0"></div>' : '')
         : `<div class="note">${closedAt ? 'Ghi thử đã hoàn thành.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
 
@@ -637,7 +637,7 @@ function renderPool() {
       const s = M.sessions[sid], closed = sid === SID ? T.closed : !!s && s.status === 'closed', dd = PB.dateOf(sid), list = by[sid];
       return `<div class="card"><h3>Đã đánh · ${DOW_LONG[dd.getDay()]} ${dm(sid)}<small>${list.length} trận</small></h3>
         ${list.filter((m) => !mineOnly || isMine(m)).map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? '' : 'color:var(--text);font-weight:600'}">${m.B.map(nm).join(' + ')}</div>${whoLog(m.id)}</div>
-          <span class="res">${esc(m.sa)}–${esc(m.sb)}</span>${closed || closedAt ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-key="${esc([...m.A, ...m.B].join('~'))}">Sửa</button>`}</div>`; }).join('')}</div>`;
+          <span class="res">${esc(m.sa)}–${esc(m.sb)}</span>${closed || closedAt || !adm ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-key="${esc([...m.A, ...m.B].join('~'))}">Sửa</button>`}</div>`; }).join('')}</div>`;
     }).join('') : ''}`;
 
   document.querySelectorAll('[data-day]').forEach((b) => {
@@ -727,16 +727,16 @@ function renderMembers() {
     ${warn.length ? `<div class="warn" style="margin:12px 0 0">${warn.map((w) => '• ' + w).join('<br>')}</div>` : ''}
     <div class="card"><h3>Danh sách<small>${n} người · ${['A', 'B', 'C', 'D', 'E'].filter((t) => cnt[t]).map((t) => t + ' ' + cnt[t]).join(' · ')}</small></h3>
       ${n ? M.members.map((m) => { const pv = Object.assign({ full_name: m.fullName, gender: m.gender }, PRIV && PRIV[m.name]); return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}${pv && pv.is_admin ? ' <span class="tagx ok">Admin</span>' : ''}${PRIV && PRIV[m.name] && !PRIV[m.name].has_pin ? ' <span class="tagx">chưa có mã</span>' : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
-        <button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>
+        ${isAdm() ? `<button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>` : ''}
         <span class="tierb t${m.tier}">${m.tier}</span>
-        <button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button></div>`; }).join('') : '<div class="note">Chưa có ai.</div>'}
+        ${isAdm() ? `<button class="del" type="button" data-off="${esc(m.name)}" aria-label="Cho ${esc(m.name)} nghỉ">✕</button>` : ''}</div>`; }).join('') : '<div class="note">Chưa có ai.</div>'}
       ${M.trial.closedAt ? '<div class="note">Ghi thử đã hoàn thành: đổi bậc không còn tác dụng.</div>' : ''}</div>
-    <button class="addm" type="button" id="openAdd">+ Thêm thành viên</button>
-    ${M.inactive && M.inactive.length ? `<div class="card"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
+    ${isAdm() ? '<button class="addm" type="button" id="openAdd">+ Thêm thành viên</button>' : ''}
+    ${isAdm() && M.inactive && M.inactive.length ? `<div class="card"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
       ${M.inactive.map((m) => `<div class="mrow"><div class="t"><div class="a" style="color:var(--sub)">${esc(m.name)}</div><small>${m.fullName ? esc(m.fullName) + ' · ' : ''}bậc ${m.tier}</small></div>
         <button class="ghost" type="button" data-back="${esc(m.name)}" style="height:32px;padding:0 10px">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
   document.querySelectorAll('[data-medit]').forEach((b) => { b.onclick = () => editMember(b.dataset.medit); });
-  $('#openAdd').onclick = openAdd;
+  if ($('#openAdd')) $('#openAdd').onclick = openAdd;
   document.querySelectorAll('[data-mt]').forEach((b) => {
     b.onclick = () => { const [name, t] = b.dataset.mt.split('|'); if (M.byName[name].tier !== t) upsert([{ nickname: name, tier: t, only_update: true }]); };
   });
@@ -907,6 +907,7 @@ $('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 /* Không phải admin: báo và cho nhận quyền admin bằng mã quản trị (chỉ admin CLB biết). */
 function askPin(after) {
+  if (PB.memberView() && (PB.session() || {}).admin) { toast('Đang xem như thành viên. Vào hồ sơ, chọn giao diện Admin để làm việc này'); return; }
   openSheet(`<h2>Cần quyền admin</h2><p>Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành ghi thử chỉ admin CLB làm được. Nếu bạn là admin, nhập <b>mã quản trị</b> một lần để nhận quyền cho tài khoản <b>${esc(me)}</b>.</p>
     <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã quản trị" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
     <div class="err" id="pinErr" style="text-align:center"></div>

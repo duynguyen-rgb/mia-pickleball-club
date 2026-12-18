@@ -320,6 +320,11 @@
     const s = { token: r.token, nick: r.nickname, admin: !!r.is_admin, exp: Math.min(r.exp || Infinity, Date.now() + 30 * 864e5) - 60000 };
     ls.set(SKEY, JSON.stringify(s)); ls.set('pb_me', s.nick); return s;
   }
+  /* Admin xem như thành viên: chỉ đổi giao diện trên máy này, quyền thật trên máy chủ không đổi */
+  const VKEY = 'pb_view_member';
+  function memberView() { return ls.get(VKEY) === '1'; }
+  function adminView() { const s = session(); return !!(s && s.admin) && !memberView(); }
+  function setMemberView(on) { ls.set(VKEY, on ? '1' : null); }
   function setAdmin(v) { const s = session(); if (s) { s.admin = !!v; ls.set(SKEY, JSON.stringify(s)); } }
   function logout() { ls.set(SKEY, null); ls.set(CACHE, null); ls.set('pb_me', null); location.reload(); }
 
@@ -506,6 +511,7 @@
           <input class="pp-in pp-pin" id="ppP1" type="password" inputmode="numeric" maxlength="6" placeholder="Mã mới 4–6 số" autocomplete="new-password" aria-label="Mã mới">
           <input class="pp-in pp-pin" id="ppP2" type="password" inputmode="numeric" maxlength="6" placeholder="Nhập lại mã mới" autocomplete="new-password" aria-label="Nhập lại mã mới">
           <div class="pp-er" id="ppPE"></div><button type="button" class="pp-go" id="ppPs">Đổi mã</button></div>
+        ${s.admin ? `<div class="pp-pr"><span class="pp-k">Giao diện</span><span class="pp-seg" role="group" aria-label="Chọn giao diện"><button type="button" id="ppVa" class="${memberView() ? '' : 'on'}">Admin</button><button type="button" id="ppVm" class="${memberView() ? 'on' : ''}">Thành viên</button></span></div>` : ''}
         ${s.admin ? '' : `<button type="button" class="pp-pr pp-act" id="ppAe"><span class="pp-k">Quyền admin</span><span class="pp-v">Nhập mã quản trị</span><span class="pp-cv" aria-hidden="true">›</span></button>
         <div class="pp-box" id="ppAbox" hidden><input class="pp-in pp-pin" id="ppA" type="password" inputmode="numeric" placeholder="Mã quản trị" autocomplete="off" aria-label="Mã quản trị">
           <div class="pp-er" id="ppAdE"></div><button type="button" class="pp-go" id="ppAs">Nhận quyền admin</button></div>`}
@@ -544,6 +550,7 @@
       try { const r = await root.PB.post({ action: 'rename_me', new_nickname: v }); saveSession(r); done(); }
       catch (x) { er.textContent = String(x.message || x); busy(b); }
     };
+    [['#ppVa', false], ['#ppVm', true]].forEach(([q, on]) => { const b = $p(q); if (b) b.onclick = () => { if (memberView() === on) return; setMemberView(on); location.reload(); }; });
     ['#ppP0', '#ppP1', '#ppP2', '#ppA'].forEach((q) => { const i = $p(q); if (i) i.oninput = () => { i.value = i.value.replace(/\D/g, ''); }; });
     $p('#ppPs').onclick = async () => {
       const b = $p('#ppPs'), er = $p('#ppPE'), o = $p('#ppP0').value, n1 = $p('#ppP1').value, n2 = $p('#ppP2').value;
@@ -570,14 +577,14 @@
       if (!h.querySelector('img[src*="logo"]')) return;
       h.classList.add('pbTop');
       const ph = s ? myPhoto(s.nick) : '';
-      const want = s ? s.nick + '|' + (s.admin ? 1 : 0) + '|' + ph.length : '';
+      const want = s ? s.nick + '|' + (s.admin ? (memberView() ? 2 : 1) : 0) + '|' + ph.length : '';
       let u = h.querySelector('.pbU');
       if (u && u.dataset.k === want) return;
       if (u) u.remove();
       if (!s) return;
       u = document.createElement('button'); u.type = 'button'; u.className = 'pbU'; u.dataset.k = want;
       u.setAttribute('aria-label', 'Tài khoản: ' + s.nick);
-      u.innerHTML = `<span class="pbUa">${ph ? `<img src="${escH(ph)}" alt="">` : escH(initials(s.nick))}</span><span class="pbUn">${escH(s.nick)}${s.admin ? '<small>Admin</small>' : ''}</span>`;
+      u.innerHTML = `<span class="pbUa">${ph ? `<img src="${escH(ph)}" alt="">` : escH(initials(s.nick))}</span><span class="pbUn">${escH(s.nick)}${s.admin ? (memberView() ? '<small class="pbMv">Xem như thành viên</small>' : '<small>Admin</small>') : ''}</span>`;
       u.onclick = (e) => { e.stopPropagation(); userMenu(); };
       h.appendChild(u);
     });
@@ -611,6 +618,7 @@
 #pbProf .pp-b2,#pbProf .pp-b3{min-height:40px;padding:0 16px;border-radius:20px;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
 #pbProf .pp-b2{background:#C6F432;color:#1B1446;border:0}#pbProf .pp-b3{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
 #pbProf .pp-pr .pp-cv{color:#C3BDEB;font-size:20px;line-height:1;margin-left:8px;transition:transform .15s}#pbProf .pp-pr.pp-open .pp-cv{transform:rotate(90deg)}
+#pbProf .pp-seg{margin-left:auto;display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08)}#pbProf .pp-seg button{border:0;border-radius:9px;padding:7px 12px;background:transparent;color:#C3BDEB;font:inherit;font-size:13px;font-weight:700}#pbProf .pp-seg button.on{background:#C6F432;color:#1B1446}.pbU small.pbMv{color:#FFB347!important}
 #pbProf .pp-pr.pp-act .pp-v{font-size:14px}#pbProf .pp-box{padding:2px 0 6px}
 #pbProf .pp-hint.pp-c{text-align:center;margin-top:12px}
 #pbProf .pp-sec{margin-top:14px;padding:6px 14px;border-radius:16px;background:rgba(15,10,45,.55);border:1px solid rgba(255,255,255,.1)}
@@ -632,6 +640,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -113,7 +113,7 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181022';
+window.PB_BUILD = '202612181027';
 (function () {
   var busy = false;
   function check() {
@@ -129,12 +129,12 @@ window.PB_BUILD = '202612181022';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181022"></script>
+<script src="pb.js?v=202612181027"></script>
 <script>
 /* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
 let M = null, loadErr = '';
 let NAMES = [], MEMBERS = {};                    // tên: [bậc, điểm, số trận đã có trước buổi này]
-let PIN = (PB.session() && PB.session().admin) ? 'session' : (PB.ls.get('pb_admin_pin') || '');
+let PIN = PB.adminView() ? 'session' : (PB.ls.get('pb_admin_pin') || '');
 let SESSION = null, SID = '', KEY = '', S = null, choices = [];
 let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null;
 
