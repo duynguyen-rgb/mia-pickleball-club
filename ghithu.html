@@ -488,8 +488,8 @@ function renderToday() {
         ${T.closed ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
         : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<button class="go" type="button" data-enter="${esc(x.m.id)}">Nhập tỷ số</button></div>`).join('')
         + (hidden > 0 ? `<button class="ghost" type="button" id="moreBtn" style="width:100%;margin-top:8px">Xem thêm ${hidden} trận</button>` : '')
-        : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Cần ít nhất 4 người có mặt.' : 'Không còn trận ghép sẵn nào đủ 4 người có mặt.'}</div>`}
-      ${!T.closed && T.present.length >= 4 ? `<button class="addm" type="button" id="extraBtn">+ Ghép thêm 4 trận cho người đang có mặt</button>` : ''}</div>`;
+        : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
+</div>`;
 
   document.querySelectorAll('[data-day]').forEach((b) => {
     b.onclick = async () => {
@@ -533,13 +533,6 @@ function renderToday() {
   });
   document.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => editDone(+b.dataset.edit); });
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { renderToday.all = true; renderToday(); };
-  const eb = $('#extraBtn');
-  if (eb) eb.onclick = () => {
-    const free2 = T.present.filter((p) => !busy.has(p));
-    if (free2.length < 4) return toast('Cần ít nhất 4 người có mặt và đang rảnh');
-    const add = generate(4, free2, openPool());
-    savePool(openPool().concat(add), `Đã ghép thêm ${add.length} trận cho người có mặt`);
-  };
 
   dock.style.display = 'none';
   const js = renderToday.scroll && document.querySelector('.justsaved');
