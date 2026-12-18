@@ -7,10 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612181314">
+<link rel="stylesheet" href="assets/app.css?v=202612181330">
 <style>
-:root{--text:#FFFFFF;--sub:#C3BDEB;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--lime:#C6F432;--mint:#2BD4A4;--sky:#5BB8FF;--orange:#EF4F24;--ink:#1B1446;--up:#3DDC97;--down:#FF8A9A}
-body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:radial-gradient(130% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%) fixed #150F3C;-webkit-font-smoothing:antialiased;line-height:1.55}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:var(--page) fixed var(--night);-webkit-font-smoothing:antialiased;line-height:1.55}
 a{color:inherit}
 .app{max-width:440px;margin:0 auto;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transform:uppercase}
@@ -32,7 +31,7 @@ b{font-weight:800}
 .score{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .score span{font-size:13px;font-weight:800;padding:4px 10px;border-radius:10px}
 .ok{background:rgba(198,244,50,.18);color:var(--lime)}
-.no-ok{background:rgba(255,138,154,.16);color:var(--down);text-decoration:line-through}
+.no-ok{background:rgba(255,138,154,.16);color:var(--bad);text-decoration:line-through}
 .ex{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
 .exrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
 .exrow .what{flex:1;font-size:13px}
@@ -58,7 +57,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(2
 .formula{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(0,0,0,.25);padding:10px 12px;border-radius:12px;margin:6px 0 10px;line-height:1.7;overflow-x:auto}
 .ver{margin:4px 16px 0;font-size:12px;color:var(--sub);text-align:center}
 </style>
-<link rel="stylesheet" href="assets/pb.css?v=202612181314">
+<link rel="stylesheet" href="assets/pb.css?v=202612181330">
 </head>
 <body>
 <div class="app">
@@ -139,12 +138,12 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(2
     <div class="note"><b>Luật vàng:</b> <span class="hl">thắng không bao giờ bị trừ</span>, thua không bao giờ được cộng.</div>
     <h3>Ví dụ (mỗi người trong đội được)</h3>
     <div class="ex">
-      <div class="exrow"><span class="what">Đội yếu thắng đội mạnh 11-8<small>đội 925 gặp đội 1100</small></span><span class="pts" data-ex="925,1100,11,8" style="color:var(--up)">+7,4</span></div>
-      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-0<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,0" style="color:var(--up)">+9,0</span></div>
-      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-7<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,7" style="color:var(--up)">+4,3</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thắng đậm đội yếu 11-3<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,3" style="color:var(--up)">+3,0</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thắng sát đội yếu 11-9<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,9" style="color:var(--up)">+0,2</span></div>
-      <div class="exrow"><span class="what">Đội mạnh thua đội yếu 9-11<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,9,11" style="color:var(--down)">−7,0</span></div>
+      <div class="exrow"><span class="what">Đội yếu thắng đội mạnh 11-8<small>đội 925 gặp đội 1100</small></span><span class="pts" data-ex="925,1100,11,8" style="color:var(--ok)">+7,4</span></div>
+      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-0<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,0" style="color:var(--ok)">+9,0</span></div>
+      <div class="exrow"><span class="what">Hai đội ngang nhau, thắng 11-7<small>1000 gặp 1000</small></span><span class="pts" data-ex="1000,1000,11,7" style="color:var(--ok)">+4,3</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thắng đậm đội yếu 11-3<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,3" style="color:var(--ok)">+3,0</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thắng sát đội yếu 11-9<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,9" style="color:var(--ok)">+0,2</span></div>
+      <div class="exrow"><span class="what">Đội mạnh thua đội yếu 9-11<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,9,11" style="color:var(--bad)">−7,0</span></div>
     </div>
     <p class="sub" id="exNote">Các con số trên là ví dụ trong bản đặc tả để minh họa. Số thật phụ thuộc vào một hệ số được đo sau giai đoạn ghi thử.</p>
     <h3><span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span></h3>
@@ -245,7 +244,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:rgba(2
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181314';
+window.PB_BUILD = '202612181330';
 (function () {
   var busy = false;
   function check() {
@@ -261,39 +260,9 @@ window.PB_BUILD = '202612181314';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="assets/js/pb-core.js?v=202612181314"></script>
-<script src="assets/js/pb-ui.js?v=202612181314"></script>
-<script src="assets/js/pb-auth.js?v=202612181314"></script>
-<script>
-/* Luật đọc số từ tab config (qua dữ liệu đã đăng nhập); chưa đăng nhập thì giữ số mặc định viết sẵn */
-(function () {
-  const set = (k, v) => document.querySelectorAll(`[data-v="${k}"]`).forEach((el) => { el.textContent = v; });
-  const vn = (x, d) => x.toFixed(d).replace('.', ',');
-  function fill(P) {
-    set('tA', Math.round(P.tier.A)); set('tB', Math.round(P.tier.B)); set('tC', Math.round(P.tier.C)); set('tD', Math.round(P.tier.D)); set('tE', Math.round(P.tier.E));
-    set('target', P.trialTarget); set('t12', Math.max(P.trialTarget, 24)); set('t30', Math.max(P.trialTarget, 60));
-    set('share', Math.round(P.trialShare * 100)); set('minM', P.trialMinMatches); set('minP', P.trialMinPartners);
-    set('nNew', P.nNew); set('kNew', P.kNew); set('kStd', P.kStd);
-    const r = P.kNew / P.kStd; set('kRatio', Math.abs(r - 2) < 1e-9 ? 'gấp đôi' : `gấp ${vn(r, r % 1 ? 1 : 0)} lần`);
-    set('seasonMin', P.seasonMin);
-    const dmy = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
-    set('s1', P.startKnown ? `${dmy(P.officialStart)} – ${dmy(P.season1End)}` : `từ khi xong ghi thử (sớm nhất ${dmy(P.officialStart)}) – ${dmy(P.season1End)}`); if (P.startKnown) set('startTxt', 'từ ' + dmy(P.officialStart));
-    const perSeason = 13 * (P.days.length || 3) * 5;
-    set('seasonNote', `Với ${P.days.length || 3} buổi mỗi tuần, ước tính mỗi buổi khoảng 5 trận mỗi người, mức này tương đương đi khoảng ${Math.round(P.seasonMin / perSeason * 100)}% số buổi.`);
-    const measured = isFinite(P.C) && P.C > 0, C = measured ? P.C : 0.72;
-    document.querySelectorAll('[data-ex]').forEach((el) => {
-      const [a, b, sa, sb] = el.dataset.ex.split(',').map(Number);
-      let d = PB.core(a, b, sa, sb, C); if (sa > sb && d < 0) d = 0; if (sb > sa && d > 0) d = 0;
-      const v = Math.round(P.kStd * d * 10) / 10;
-      el.textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + vn(Math.abs(v), 1);
-    });
-    const note = document.getElementById('exNote');
-    if (note) note.textContent = measured
-      ? `Tính theo hệ số C = ${vn(C, 2)} đo được sau ghi thử, cho người đã đủ ${P.nNew} trận (K = ${P.kStd}).`
-      : `Tính tạm với hệ số C = ${vn(C, 2)} cho người đã đủ ${P.nNew} trận (K = ${P.kStd}). Hệ số C thật được đo khi hoàn thành giai đoạn ghi thử.`;
-  }
-  if (PB.session()) PB.load((m) => fill(m.P), () => {});
-})();
-</script>
+<script src="assets/js/pb-core.js?v=202612181330"></script>
+<script src="assets/js/pb-ui.js?v=202612181330"></script>
+<script src="assets/js/pb-auth.js?v=202612181330"></script>
+<script src="assets/js/pages/luat.js?v=202612181330"></script>
 </body>
 </html>

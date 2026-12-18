@@ -14,11 +14,12 @@ thanhvien.html    Thành viên: danh sách, hồ sơ; admin thêm / sửa / cho 
 luat.html         Luật chơi và cách tính điểm
 admin.html        Admin nhập trận theo buổi (giai đoạn chơi thật)
 
-assets/app.css    Phần giao diện giống nhau giữa các trang (menu dưới, đầu trang, thông báo). Nạp TRƯỚC <style> của trang.
+assets/app.css    Bộ màu chung (đổi màu ở đây) và phần giao diện giống nhau giữa các trang. Nạp TRƯỚC <style> của trang.
 assets/pb.css     Giao diện các phần dùng chung trong assets/js. Nạp SAU <style> của trang.
 assets/js/pb-core.js   Luật tính điểm, ngày, dựng mô hình dữ liệu, menu dưới, tải / gửi lên Apps Script
 assets/js/pb-ui.js     Hàm giao diện dùng chung (PB.ui: $, esc, toast, avatar…) và hộp xác nhận PB.ask()
 assets/js/pb-auth.js   Đăng nhập, trang chọn tên + xin vào CLB, Thông tin của tôi, thanh báo cho admin
+assets/js/pages/       Code riêng của từng trang, trùng tên trang (index.js cho index.html…)
 assets/logo-chu.svg
 
 apps-script/Code.gs    Cổng đọc/ghi Google Sheet (dán vào Apps Script của Sheet). Mục lục ở đầu file.
@@ -27,8 +28,9 @@ tools/stamp.py         Đóng dấu phiên bản trước mỗi lần đẩy
 version.txt, CNAME
 ```
 
-Mỗi trang nạp theo thứ tự: `app.css` → `<style>` riêng của trang → `pb.css`; rồi `pb-core.js` → `pb-ui.js` → `pb-auth.js` → script riêng của trang.
+Mỗi trang nạp theo thứ tự: `app.css` → `<style>` riêng của trang → `pb.css`; rồi `pb-core.js` → `pb-ui.js` → `pb-auth.js` → `assets/js/pages/<trang>.js`.
 Mọi hàm dùng chung nằm trong `window.PB`; trang chỉ giữ phần riêng của mình.
+Màu: dùng biến trong `app.css` (`var(--lime)`, `var(--sub)`…), không viết mã màu cứng vào CSS của trang. Ngoại lệ có chủ đích: `pb.css` (hộp thoại, màn chọn tên luôn nền tối kể cả khi trang Xếp hạng bật giao diện sáng) và bảng màu ảnh đại diện / pháo hoa trong JS.
 
 ## Quy trình sửa
 

@@ -1,15 +1,27 @@
-/* MIA Pickleball Club — phần giao diện giống hệt nhau giữa các trang: menu dưới, đầu trang, thông báo ngắn.
+/* MIA Pickleball Club — phần giao diện giống hệt nhau giữa các trang: bộ màu, menu dưới, đầu trang, thông báo ngắn.
    Nạp TRƯỚC <style> của trang; trang nào cần khác thì viết đè trong <style> của trang đó. */
+/* ---------- Bộ màu: đổi màu ở đây, mọi trang đổi theo ----------
+   Màu thương hiệu: cố định, giao diện sáng/tối của trang Xếp hạng KHÔNG ghi đè (menu dưới, thông báo luôn tối). */
+:root{
+  --night:#150F3C; --night2:#261A6E; --violet:#43309A; --lime:#C6F432; --ink:#1B1446; --orange:#EF4F24;
+  --mint:#2BD4A4; --sky:#5BB8FF; --toast:#0F172A; --tabText:#D6D1F5;
+  --page:radial-gradient(130% 80% at 50% 0%,var(--violet) 0%,var(--night2) 45%,var(--night) 100%);
+  /* Màu theo vai trò (nền tối). Ghi thử và Admin dùng thẻ đậm hơn (ghi đè --card, --line); Xếp hạng có bộ sáng riêng. */
+  --bg:var(--night); --text:#FFFFFF; --sub:#C3BDEB; --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.12);
+  --chip:rgba(255,255,255,.12); --div:rgba(255,255,255,.10); --edge:rgba(255,255,255,.20); --avatar:rgba(255,255,255,.14);
+  --ok:#3DDC97; --bad:#FF8A9A; --sheet:var(--night2); --stage1:#3A2A8C; --stage2:#1E155A;
+}
 *{box-sizing:border-box}
 html,body{margin:0}
 header{padding:18px 16px 2px;display:flex;align-items:center;gap:10px}
 header img{height:16px;width:auto}
 .club{flex:1;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px solid rgba(255,255,255,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav.tabbar{display:flex;justify-content:center;background:var(--night);border-top:1px solid rgba(255,255,255,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabbar .in{display:flex;gap:4px;width:100%;max-width:440px}
-.ti{flex:1;min-width:0;min-height:58px;border:0;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px 'Be Vietnam Pro',system-ui,sans-serif;color:#D6D1F5;text-decoration:none;cursor:pointer;white-space:nowrap}
+.ti{flex:1;min-width:0;min-height:58px;border:0;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--tabText);text-decoration:none;cursor:pointer;white-space:nowrap}
 .ti svg{width:24px;height:24px}
-.ti.on{background:#C6F432;color:#1B1446;font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
+.ti.on{background:var(--lime);color:var(--ink);font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
 .ti:active{transform:scale(.96)}

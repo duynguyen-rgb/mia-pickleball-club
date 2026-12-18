@@ -7,21 +7,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612181314">
+<link rel="stylesheet" href="assets/app.css?v=202612181330">
 <style>
 :root{
   --bg:#FFFFFF; --blob1:#CFF7E8; --blob2:#D6ECFF; --text:#0F172A; --sub:#526072; --card:#FFFFFF; --avatar:#EEF2F6;
-  --chip:#F1F5F9; --line:#E2E8F0; --tag:#0B7F6A; --up:#0B7F6A; --down:#D92D4B; --win:#2BD4A4; --loss:#E2E8F0;
+  --chip:#F1F5F9; --line:#E2E8F0; --tag:#0B7F6A; --ok:#0B7F6A; --bad:#D92D4B; --win:#2BD4A4; --loss:#E2E8F0;
   --navOn:#C93A12; --meBg:#F6FFD9; --meEdge:#9BC31A; --tabOn:#0F172A; --tabOnText:#FFFFFF; --sheet:#FFFFFF; --shade:rgba(15,23,42,.45);
   --spot:#FFFBD6; --stage1:#F1FFD8; --stage2:#DFF2FF; --stageSh:rgba(15,23,42,.12); --stageEdge:rgba(155,195,26,.35); --ray:rgba(255,255,255,.75);
 }
 html.night{
   --bg:#150F3C; --text:#FFFFFF; --sub:#C3BDEB; --card:rgba(255,255,255,.08); --avatar:rgba(255,255,255,.14);
-  --chip:rgba(255,255,255,.10); --line:rgba(255,255,255,.12); --tag:#C6F432; --up:#3DDC97; --down:#FF8A9A; --win:#C6F432; --loss:rgba(255,255,255,.22);
+  --chip:rgba(255,255,255,.10); --line:rgba(255,255,255,.12); --tag:#C6F432; --ok:#3DDC97; --bad:#FF8A9A; --win:#C6F432; --loss:rgba(255,255,255,.22);
   --navOn:#C6F432; --meBg:rgba(198,244,50,.12); --meEdge:#C6F432; --tabOn:#C6F432; --tabOnText:#1B1446; --sheet:#261A6E; --shade:rgba(10,6,30,.65);
   --spot:rgba(198,244,50,.28); --stage1:#3A2A8C; --stage2:#1E155A; --stageSh:rgba(0,0,0,.45); --stageEdge:rgba(198,244,50,.30); --ray:rgba(198,244,50,.10);
 }
-html.night body{background:radial-gradient(130% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%) fixed}
+html.night body{background:var(--page) fixed}
 html,body{margin:0;height:100%}
 body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);
   background:radial-gradient(circle at 0% 0%,var(--blob1),transparent 45%),radial-gradient(circle at 100% 8%,var(--blob2),transparent 45%),var(--bg);
@@ -105,7 +105,7 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 .pick button{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:left;font-weight:700}
 .pick button.sel{border-color:var(--meEdge);background:var(--meBg)}
 .closebtn{margin-top:12px;width:100%;min-height:46px;border-radius:23px;border:0;background:var(--tabOn);color:var(--tabOnText);font-weight:800}
-.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{bottom:150px}
 .notice{position:relative;z-index:1;margin:6px 4px 18px;padding:18px 16px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:6px;text-align:center;color:#fff;width:100%}
 .notice b{font-size:18px;font-weight:800}
 .notice span{font-size:13px;line-height:1.45;color:var(--sub)}
@@ -114,7 +114,7 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 .tprog .tbar span{display:block;height:100%;background:#C6F432;border-radius:5px;color:inherit}
 .tprog small{font-size:12px;color:var(--sub)}
 </style>
-<link rel="stylesheet" href="assets/pb.css?v=202612181314">
+<link rel="stylesheet" href="assets/pb.css?v=202612181330">
 </head>
 <body>
 <div class="app">
@@ -148,7 +148,7 @@ html.night .mebar .chipme{background:#1B1446;color:#FFFFFF}
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181314';
+window.PB_BUILD = '202612181330';
 (function () {
   var busy = false;
   function check() {
@@ -164,298 +164,9 @@ window.PB_BUILD = '202612181314';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="assets/js/pb-core.js?v=202612181314"></script>
-<script src="assets/js/pb-ui.js?v=202612181314"></script>
-<script src="assets/js/pb-auth.js?v=202612181314"></script>
-<script>
-/* Dữ liệu thật: đọc từ Google Sheet qua pb.js. Có bản lưu trên máy thì hiện ngay, bản mới tải ngầm. */
-let M = null, loadErr = '';
-
-const { $, esc } = PB.ui;
-const store = PB.ls;
-const initials = (n) => n.slice(0, 2).toUpperCase();
-const photoOf = (n) => (M && M.byName[n] ? M.byName[n].photo : '');
-const avatar = (n) => photoOf(n) ? `<img src="${esc(photoOf(n))}" alt="">` : esc(initials(n));
-const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
-
-let tab = 'skill';
-let me = PB.me();
-
-/* ---- giao diện: một nền Sân đêm neon ---- */
-function applyTheme() {
-  document.documentElement.classList.add('night');
-  $('#logo').src = 'assets/logo-chu.svg';
-}
-
-/* ---- tính bảng ---- */
-function board() {
-  const src = tab === 'skill' ? M.skill : M.season;
-  return { ranked: src.ranked, prov: src.prov, need: src.need };
-}
-function deltaText(p) {
-  if (!p.rankChange && !p.change) return { t: '–', c: 'var(--sub)' };
-  const arrow = p.rankChange > 0 ? `▲${p.rankChange} · ` : p.rankChange < 0 ? `▼${-p.rankChange} · ` : '';
-  const pts = p.change > 0 ? `+${p.change}` : p.change < 0 ? `−${-p.change}` : '0';
-  const c = p.change > 0 || p.rankChange > 0 ? 'var(--up)' : p.change < 0 || p.rankChange < 0 ? 'var(--down)' : 'var(--sub)';
-  return { t: arrow + pts, c };
-}
-function badgeOf(p) {
-  if (p.label) return p.label;
-  if (p.rankChange >= 2) return 'Mới lên top';
-  if (p.rank === 1) return 'Dẫn đầu';
-  return 'Bám đuổi';
-}
-const formDots = (f) => f.split('').map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--win)' : 'var(--loss)'}"></span>`).join('');
-const notice = (title, body, extra) => `<div class="notice"><b>${title}</b><span>${body}</span>${extra || ''}</div>`;
-
-function render() {
-  const S = M ? M.season : null;
-  $('#tabSeason').textContent = S ? (S.started && S.week ? `Mùa ${S.no} · tuần ${S.week}/${S.weeks}` : `Mùa ${S.no}`) : 'Mùa';
-  $('#tabSkill').setAttribute('aria-selected', tab === 'skill');
-  $('#tabSeason').setAttribute('aria-selected', tab === 'season');
-  const head = document.querySelector('.listhead');
-
-  if (!M) {
-    $('#podium').innerHTML = notice(loadErr ? 'Chưa tải được dữ liệu' : 'Đang tải bảng xếp hạng…', loadErr ? 'Kiểm tra mạng rồi tải lại trang.' : 'Lần đầu mở mất vài giây, lần sau hiện ngay.');
-    $('#list').innerHTML = ''; $('#provWrap').innerHTML = ''; head.style.display = 'none';
-    $('#meBar').style.display = 'none';
-    return;
-  }
-  if (!M.names.length) {
-    $('#podium').innerHTML = notice('Chưa có thành viên', 'Admin CLB thêm danh sách thành viên vào Google Sheet, trang sẽ tự hiện.');
-    $('#list').innerHTML = ''; $('#provWrap').innerHTML = ''; head.style.display = 'none';
-    $('#meBar').style.display = 'none';
-    return;
-  }
-  $('#meBar').style.display = '';
-  if (me && !M.byName[me]) me = '';
-
-  /* giai đoạn ghi thử: chưa công bố điểm */
-  if (tab === 'skill' && !M.published) {
-    const T = M.trial, pct = Math.min(100, Math.round(T.matches / T.target * 100));
-    $('#podium').innerHTML = notice(T.closedAt ? 'Đã chốt ghi thử' : 'Đang ghi thử',
-      T.closedAt ? `Điểm khởi đầu đã tính xong. Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}.` : `Bảng điểm trình độ mở ${M.P.startKnown ? 'từ ' + dm(M.P.officialStart) : 'sau khi CLB hoàn thành ghi thử (sớm nhất ' + dm(M.P.officialStart) + ')'}. Trong giai đoạn ghi thử, điểm chưa công bố.`,
-      `<div class="tprog"><div class="tbar"><span style="width:${pct}%"></span></div><small>${T.matches}/${T.target} trận hợp lệ · ${T.okMembers}/${T.needMembers} người cần đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội</small></div>`);
-    head.style.display = ''; head.textContent = 'Tiến độ ghi thử từng người';
-    $('#list').innerHTML = T.members.map((p, i) => {
-      const ok = p.trialGames >= M.P.trialMinMatches && p.trialPartners >= M.P.trialMinPartners;
-      return `<li><button class="row${p.name === me ? ' me' : ''}" type="button" data-name="${esc(p.name)}" style="animation-delay:${i * 0.03}s">
-        <span class="rank">${ok ? '✓' : ''}</span>
-        <span class="av">${avatar(p.name)}</span>
-        <span class="mid"><span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span></span>
-          <span class="meta"><small>${p.trialPartners}/${M.P.trialMinPartners} đồng đội</small></span></span>
-        <span class="right"><b>${p.trialGames}</b><i style="color:var(--sub)">/${M.P.trialMinMatches} trận</i></span>
-      </button></li>`;
-    }).join('');
-    $('#provWrap').innerHTML = '';
-    meBar(null, null);
-    bindNames();
-    return;
-  }
-  if (tab === 'season' && !S.ranked.length) {
-    $('#podium').innerHTML = S.started
-      ? notice(`Mùa ${S.no} chưa ai đủ ${S.need} trận`, `Mùa chạy từ ${dm(S.start)} đến ${dm(S.end)}. Đủ ${S.need} trận chơi thật trong mùa là vào bảng.`)
-      : notice(`Mùa ${S.no} bắt đầu ${dm(S.start)}`, `Kết thúc ${dm(S.end)}. Cần tối thiểu ${S.need} trận chơi thật trong mùa để vào bảng mùa.`);
-    $('#list').innerHTML = '';
-    head.style.display = 'none';
-  } else head.style.display = '';
-  head.textContent = 'Các hạng tiếp theo';
-
-  const { ranked, prov, need } = board();
-  const mine = ranked.find((p) => p.name === me);
-
-  const look = {
-    1: { av: 66, h: 84, fs: 60, col: '#C6F432', step: 'repeating-linear-gradient(135deg,#C6F432 0 14px,#BDEA2A 14px 28px)', d: '.15s', d2: '.5s' },
-    2: { av: 56, h: 62, fs: 46, col: '#2BD4A4', step: '#2BD4A4', d: '0s', d2: '.35s' },
-    3: { av: 56, h: 46, fs: 38, col: '#5BB8FF', step: '#5BB8FF', d: '.3s', d2: '.65s' }
-  };
-  const top = [ranked[1], ranked[0], ranked[2]].filter(Boolean);
-  if (ranked.length) $('#podium').innerHTML = top.map((p) => {
-    const L = look[p.rank];
-    return `<button class="pcol r${p.rank}" type="button" data-name="${esc(p.name)}" aria-label="Hạng ${p.rank}: ${esc(p.name)}, ${p.rating} điểm">
-      <div class="pav" style="width:${L.av}px;height:${L.av}px;border:4px solid ${L.col};animation-delay:${L.d2}">${avatar(p.name)}</div>
-      <div class="pname">${esc(p.name)}</div>
-      <div class="prating">${p.rating} điểm</div>
-      <div class="pbadge">${esc(badgeOf(p))}</div>
-      <div class="step" style="height:${L.h}px;background:${L.step};animation-delay:${L.d}"><span style="font-size:${L.fs}px">${p.rank}</span></div>
-    </button>`;
-  }).join('');
-  if (ranked.length) $('#list').innerHTML = ranked.slice(3).map((p, i) => {
-    const d = deltaText(p);
-    const near = mine && p.name !== me && Math.abs(p.exact - mine.exact) < M.P.near ? '<span class="near">ngang trình</span>' : '';
-    return `<li><button class="row${p.name === me ? ' me' : ''}" type="button" data-name="${esc(p.name)}" style="animation-delay:${i * 0.03}s">
-      <span class="rank">${p.rank}</span>
-      <span class="av">${avatar(p.name)}</span>
-      <span class="mid">
-        <span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span>${near}${p.away ? '<span class="near">lâu không chơi</span>' : ''}</span>
-        <span class="meta">${formDots(p.form)}<small>${p.games} trận · ${p.wins}T–${p.games - p.wins}B</small></span>
-      </span>
-      <span class="right"><b>${p.rating}</b><i style="color:${d.c}">${d.t}</i></span>
-    </button></li>`;
-  }).join('');
-  if (ranked.length && ranked.length <= 3) head.style.display = 'none';
-
-  $('#provWrap').innerHTML = prov.length ? `<div class="sect">Tạm tính · cần đủ ${need} trận để vào bảng</div>
-    <div class="prov">${prov.map((p) => `<button class="provrow" type="button" data-name="${esc(p.name)}">
-      <span class="av">${avatar(p.name)}</span>
-      <span class="mid"><span class="nm">${esc(p.name)}<span class="tier">${p.tier}</span></span></span>
-      <span class="bar"><span style="width:${Math.min(100, Math.round(p.games / need * 100))}%"></span></span>
-      <small style="font-size:12px;color:var(--sub);white-space:nowrap">${p.games}/${need} trận</small>
-    </button>`).join('')}</div>` : '';
-
-  meBar(mine, prov.find((p) => p.name === me), need);
-  bindNames();
-}
-function meBar(mine, meProv, need) {
-  const tp = M.trial.members.find((p) => p.name === me);
-  $('#meBar').innerHTML = !me ? `<span class="chipme">BẠN</span><span class="who">Bạn là ai? Chạm để chọn tên</span><span class="chg">Chọn</span>`
-    : `<span class="chipme">BẠN</span>
-    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'ghi thử' : '–'}</span>
-    <span class="pts">${mine ? mine.rating : meProv ? meProv.games + '/' + need : tp && !M.published && tab === 'skill' ? tp.trialGames + ' trận' : '–'}</span>
-    <span class="chg">Đổi</span>`;
-  $('#meBar').setAttribute('aria-label', me ? `Bạn là ${me}. Bấm để đổi người` : 'Chọn tên của bạn');
-}
-function bindNames() {
-  document.querySelectorAll('[data-name]').forEach((el) => { el.onclick = () => openPlayer(el.dataset.name); });
-}
-
-/* ---- bảng trượt ---- */
-function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
-function closeSheet() { $('#shade').classList.remove('open'); }
-$('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-
-function openPlayer(name) {
-  const base = M.players[name];
-  if (!base) return;
-  const link = `<a class="closebtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="thanhvien.html#tv-${encodeURIComponent(name)}">Xem hồ sơ đầy đủ</a>`;
-  if (tab === 'skill' && !M.published) {
-    openSheet(`<div style="display:flex;align-items:center;gap:12px">
-        <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
-        <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · đang ghi thử</p></div></div>
-      <div class="stats">
-        <div class="stat"><small>Trận ghi thử</small><b>${base.trialGames}/${M.P.trialMinMatches}</b></div>
-        <div class="stat"><small>Đồng đội</small><b>${base.trialPartners}/${M.P.trialMinPartners}</b></div>
-        <div class="stat"><small>Thắng – Thua</small><b>${base.wins}–${base.games - base.wins}</b></div>
-      </div>
-      <p>Điểm trình độ chưa công bố trong giai đoạn ghi thử.</p>${link}
-      <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
-    return;
-  }
-  const { ranked, need } = board();
-  const s = (tab === 'skill' ? M.skill : M.season);
-  const p = ranked.find((x) => x.name === name) || s.prov.find((x) => x.name === name) || (tab === 'season' ? { ...base, games: 0, wins: 0, partners: 0, form: '', change: 0 } : base);
-  const provisional = !ranked.find((x) => x.name === name);
-  const rate = p.games ? Math.round(p.wins / p.games * 100) : 0;
-  const d = deltaText(p);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">
-      <span class="av" style="width:56px;height:56px;font-size:17px">${avatar(name)}</span>
-      <div><h2>${esc(name)}</h2><p style="margin:0">Bậc ${base.tier} · ${provisional ? `tạm tính ${p.games}/${need} trận` : 'hạng ' + p.rank + (tab === 'season' ? ' mùa này' : ' trình độ')}</p></div>
-    </div>
-    <div class="stats">
-      <div class="stat"><small>${tab === 'skill' ? 'Điểm trình độ' : 'Điểm mùa'}</small><b>${p.rating}</b></div>
-      <div class="stat"><small>Buổi gần nhất</small><b style="color:${d.c};font-size:15px">${d.t}</b></div>
-      <div class="stat"><small>Tỷ lệ thắng</small><b>${rate}%</b></div>
-      <div class="stat"><small>Số trận</small><b>${p.games}</b></div>
-      <div class="stat"><small>Thắng – Thua</small><b>${p.wins}–${p.games - p.wins}</b></div>
-      <div class="stat"><small>Số đồng đội</small><b>${p.partners}</b></div>
-    </div>
-    ${p.form ? `<p>5 trận gần nhất</p>
-    <div class="meta" style="gap:6px">${p.form.split('').map((c) => `<span style="padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;background:${c === 'T' ? 'var(--win)' : 'var(--loss)'};color:${c === 'T' ? '#1B1446' : '#FFFFFF'}">${c === 'T' ? 'Thắng' : 'Thua'}</span>`).join('')}</div>` : ''}
-    ${link}
-    <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
-}
-
-$('#meBar').onclick = () => {
-  if (PB.session()) { if (me) openPlayer(me); return; }
-  if (!M || !M.members.length) return;
-  openSheet(`<h2>Bạn là ai?</h2><p>Chọn tên để trang tô sáng dòng của bạn. Chỉ lưu trên máy này.</p>
-    <div class="pick">${M.members.map((m) => `<button type="button" class="${m.name === me ? 'sel' : ''}" data-pick="${esc(m.name)}">
-      <span class="av">${avatar(m.name)}</span><span style="flex:1">${esc(m.name)}</span><span class="tier">${m.tier}</span></button>`).join('')}</div>`);
-  document.querySelectorAll('[data-pick]').forEach((b) => {
-    b.onclick = () => { me = b.dataset.pick; PB.setMe(me); closeSheet(); render(); };
-  });
-};
-
-/* ---- tab, điều hướng ---- */
-const celebrate = (ms) => { if (M && (tab === 'skill' ? M.skill : M.season).ranked.length && (tab === 'season' || M.published)) FX.show(ms); };
-$('#tabSkill').onclick = () => { tab = 'skill'; render(); celebrate(2500); };
-$('#tabSeason').onclick = () => { tab = 'season'; render(); celebrate(2500); };
-function toast(msg) { PB.ui.toast(msg, 1800); }
-
-/* ---- pháo hoa cụm top 3 ---- */
-const FX = (() => {
-  const cv = $('#fx'), ctx = cv.getContext('2d'), stage = $('#stage');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const NIGHT_C = ['#C6F432', '#2BD4A4', '#5BB8FF', '#FFD23F', '#FF7A45', '#FFFFFF'], DAY_C = ['#EF4F24', '#0BA58A', '#2B7FE0', '#F2A900', '#7FAE00', '#E0457B'];
-  const pal = () => document.documentElement.classList.contains('night') ? NIGHT_C : DAY_C;
-  let W = 0, H = 0, parts = [], rockets = [], raf = 0, timer = 0, until = 0;
-  function size() {
-    const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  function explode(x, y, c) {
-    const C = pal(), n = 46 + Math.random() * 20, c2 = C[(Math.random() * C.length) | 0];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * .2, sp = 1.6 + Math.random() * 2.6;
-      parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: .012 + Math.random() * .012, c: Math.random() < .25 ? c2 : c, s: 1.6 + Math.random() * 1.4 });
-    }
-  }
-  function launch(tx, ty) {
-    const x = tx ?? W * (.12 + Math.random() * .76), y = ty ?? H * (.10 + Math.random() * .22);
-    rockets.push({ x: x + (Math.random() - .5) * 30, y: H, tx: x, ty: y, c: pal()[(Math.random() * 5) | 0] });
-    loop();
-  }
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    const night = document.documentElement.classList.contains('night');
-    ctx.globalCompositeOperation = night ? 'lighter' : 'source-over';
-    rockets = rockets.filter((r) => {
-      const py = r.y; r.y += (r.ty - r.y) * .09 - 2.2; r.x += (r.tx - r.x) * .08;
-      ctx.strokeStyle = r.c; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(r.x, py + 10); ctx.lineTo(r.x, r.y); ctx.stroke();
-      if (r.y <= r.ty + 4) { explode(r.x, r.y, r.c); return false; }
-      return true;
-    });
-    parts = parts.filter((p) => {
-      p.px = p.x; p.py = p.y; p.vx *= .975; p.vy = p.vy * .975 + .045; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
-      if (p.life <= 0) return false;
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.strokeStyle = p.c; ctx.lineWidth = p.s; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(p.px - p.vx * 1.6, p.py - p.vy * 1.6); ctx.lineTo(p.x, p.y); ctx.stroke();
-      if (p.life > .55 && Math.random() < .25) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(p.x - .8, p.y - .8, 1.6, 1.6); }
-      return true;
-    });
-    ctx.globalAlpha = 1;
-    raf = rockets.length || parts.length ? requestAnimationFrame(frame) : 0;
-  }
-  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
-  function show(ms) {
-    if (calm) return;
-    until = Date.now() + ms; clearTimeout(timer);
-    [0, 350, 800].forEach((t) => setTimeout(() => launch(), t));
-    const tick = () => {
-      if (document.hidden) { timer = setTimeout(tick, 1500); return; }
-      if (Date.now() < until) { launch(); timer = setTimeout(tick, 700 + Math.random() * 500); }
-      else { launch(); timer = setTimeout(tick, 7000 + Math.random() * 3000); }
-    };
-    timer = setTimeout(tick, 1300);
-  }
-  size(); addEventListener('resize', size);
-  stage.addEventListener('pointerdown', (e) => {
-    if (calm) return;
-    const r = stage.getBoundingClientRect(); launch(e.clientX - r.left, Math.min(e.clientY - r.top, H * .45));
-  });
-  return { show, size };
-})();
-applyTheme();
-render();
-let shown = false;
-PB.load((model) => {
-  me = PB.me();
-  M = model; loadErr = ''; render();
-  if (!shown) { shown = true; requestAnimationFrame(() => { FX.size(); celebrate(5000); }); }
-}, (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });
-</script>
+<script src="assets/js/pb-core.js?v=202612181330"></script>
+<script src="assets/js/pb-ui.js?v=202612181330"></script>
+<script src="assets/js/pb-auth.js?v=202612181330"></script>
+<script src="assets/js/pages/xephang.js?v=202612181330"></script>
 </body>
 </html>

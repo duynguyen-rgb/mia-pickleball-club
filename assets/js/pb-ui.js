@@ -83,7 +83,7 @@
     dshort: (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`,
     /* số có dấu kiểu Việt: +1,5 / −0,3 */
     signed: (v, dec = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dec).replace('.', ','),
-    dcol: (v) => (v > 0.05 ? 'var(--up)' : v < -0.05 ? 'var(--down)' : 'var(--sub)')
+    dcol: (v) => (v > 0.05 ? 'var(--ok)' : v < -0.05 ? 'var(--bad)' : 'var(--sub)')
   };
   Object.assign(PB, { escH, initials, cropToDataURL, ask, ui });
 })(window);
