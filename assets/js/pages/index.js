@@ -83,7 +83,8 @@ function renderTrial() {
   const show = racers.slice(0, 5);
   if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
   const most = racers[0], mosts = most && most.g ? racers.filter((r) => r.g === most.g && r.pt === most.pt) : [];
-  const both = (list) => list.length <= 2 ? list.map(esc).join(' & ') : `${list.slice(0, 2).map(esc).join(', ')} +${list.length - 2}`;
+  /* đồng hạng: mỗi người 1 dòng, tối đa 4 dòng, dư thì ghi +N người nữa */
+  const both = (list) => list.slice(0, 4).map((n) => `<span class="n">${esc(n)}</span>`).join('') + (list.length > 4 ? `<span class="kv">+${list.length - 4} người nữa</span>` : '');
   const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
   const king = kings.length ? { n: kings[0].n, names: both(kings.map((s) => s.n)), k: 'VUA THẮNG TUẦN', v: `${kings[0].w} thắng · ${kings[0].w}/${kings[0].g} trận · hiệu số ${sgn(kings[0].d)}` }
     : mosts.length ? { n: mosts[0].n, names: both(mosts.map((r) => r.n)), k: 'CHĂM ĐÁNH NHẤT', v: `${most.g} trận ghi thử` } : null;
@@ -98,7 +99,7 @@ function renderTrial() {
       ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
       <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận ghi thử ›</a></section>
     ${king ? `<a class="lead king fade" href="thanhvien.html#tv-${encodeURIComponent(king.n)}"><span class="av">${av(king.n)}</span>
-      <span><span class="k">${king.k}</span><span class="n">${king.names}</span><span class="kv">${king.v}</span></span><span class="tr">${trophy}</span></a>` : ''}`;
+      <span><span class="k">${king.k}</span>${king.names}<span class="kv">${king.v}</span></span><span class="tr">${trophy}</span></a>` : ''}`;
 }
 
 /* ---------- 3A: chơi thật ---------- */
