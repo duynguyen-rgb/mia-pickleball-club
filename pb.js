@@ -282,6 +282,8 @@
     let trial;
     if (model) { trial = !model.P.trialClosedAt; ls.set('pb_nav_mode', trial ? 'trial' : 'rank'); }
     else trial = ls.get('pb_nav_mode') !== 'rank';
+    const b = (typeof document !== 'undefined') && document.querySelector('.tabbar a[href="buoi.html"]');
+    if (b) b.style.display = trial ? 'none' : '';
     const a = (typeof document !== 'undefined') && document.querySelector('.tabbar a[href="xephang.html"], .tabbar a[href="ghithu.html"]');
     if (!a) return trial;
     const want = NAV[trial ? 'trial' : 'rank'];
