@@ -200,7 +200,8 @@ function renderToday() {
     ${PB.match.presenceHtml(M, T)}
 
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
-      ${list.length ? list.map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
+      ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
+      ${list.length ? list.filter((x) => !mineOnly || isMine(x.d || x.m)).map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
         ${T.closed || !isAdm() ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
         : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''} g6" data-open="${esc(x.m.id)}">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
         : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res c-sub fs12">chờ đánh</span></div>`).join('')
@@ -216,6 +217,7 @@ function renderToday() {
     };
   });
   PB.match.bindPresence(M, T, SID, isAdm(), renderToday, toast);
+  const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
   PB.match.bindScoreRows(free, draft, () => $('#todayErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
     const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast('Đã ghi kết quả'); };
     if (!PB.match.canEnter(T)) return askPin(go);

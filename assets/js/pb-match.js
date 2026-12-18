@@ -98,12 +98,15 @@
   }
 
   /* ---------- điểm danh: chạm tên bật / tắt; admin chạm = đăng ký hộ, lưu lên để mọi máy cùng thấy ---------- */
+  /* danh sách có mặt: mặc định thu gọn thành 1 dòng, chạm dòng đó mới hiện tên để bật / tắt */
+  let presOpen = false;
   function presenceHtml(M, T) {
     const present = new Set(T.present);
-    return `<div class="lbl" style="margin:18px 0 8px"><span>Có mặt (<b>${T.present.length}</b>) · chạm để bật/tắt</span></div>
-    <div class="people p0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>`;
+    return `<button class="lbl prestog" type="button" id="presTog" aria-expanded="${presOpen}"><span>Có mặt (<b>${T.present.length}</b>) · ${presOpen ? 'chạm tên để bật/tắt' : 'chạm để xem danh sách'}</span><span class="chev">${presOpen ? '▴' : '▾'}</span></button>
+    ${presOpen ? `<div class="people p0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>` : ''}`;
   }
   function bindPresence(M, T, sid, isAdm, after, toast) {
+    const tg = $('#presTog'); if (tg) tg.onclick = () => { presOpen = !presOpen; after(); };
     document.querySelectorAll('[data-p]').forEach((b) => {
       b.onclick = () => {
         const n = b.dataset.p;

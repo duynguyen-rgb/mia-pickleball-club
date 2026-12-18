@@ -146,3 +146,5 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .hA .res .w{color:var(--lime)}
 .empty.load{margin:18px 16px}
 .meta.syncm{margin:6px 16px 0}
+.prestog{width:100%;margin:18px 0 8px;padding:10px 0;border:0;border-bottom:1px solid var(--div);background:none;font:inherit;font-size:12px;font-weight:600;color:var(--sub);text-align:left;cursor:pointer}
+.prestog .chev{font-size:12px}
