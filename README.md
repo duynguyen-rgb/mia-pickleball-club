@@ -43,8 +43,24 @@ Màu: dùng biến trong `app.css` (`var(--lime)`, `var(--sub)`…), không vi�
 
 ## Apps Script
 
-Mở Sheet → Tiện ích mở rộng → Apps Script → dán `apps-script/Code.gs` → Lưu → Triển khai → Quản lý các tùy chọn triển khai →
-sửa → Phiên bản mới → Triển khai. Địa chỉ web app giữ nguyên, không phải sửa web.
+Web app cài "chạy dưới tên người triển khai". Từ 18/12/2026 người triển khai là tài khoản riêng **info@mia.vn**
+(chỉ được chia sẻ Sheet CLB, đã cấp quyền cho script). Ai triển khai bằng tài khoản khác thì web app chạy dưới tên tài khoản đó:
+tài khoản đó phải có quyền sửa Sheet và đã chạy `doGet` một lần trong trình soạn thảo để cấp quyền, nếu không cả web báo lỗi.
+
+**Cách chính: `clasp`** (công cụ dòng lệnh của Google), đăng nhập bằng info@mia.vn với 3 quyền tối thiểu
+(sửa code Apps Script, tạo bản triển khai, cập nhật web app). Thư mục `clasp` và mã dự án để **ngoài kho** (kho công khai).
+
+```
+cp apps-script/Code.gs <thư mục clasp>/Mã.js        # tên file trên máy chủ là "Mã"
+cd <thư mục clasp> && clasp push
+clasp redeploy <mã triển khai trong assets/js/pb-core.js> -d "vNN - nội dung"   # tạo phiên bản mới, địa chỉ web app giữ nguyên
+clasp pull   # khi cần kiểm bản đang chạy có khớp kho không (so mã băm Mã.js với apps-script/Code.gs)
+```
+
+**Cách dự phòng: trình duyệt.** Mở Apps Script bằng info@mia.vn (thêm `?authuser=info@mia.vn` vào đường dẫn nếu trình duyệt đăng nhập nhiều tài khoản)
+→ dán `apps-script/Code.gs` → Lưu → Triển khai → Quản lý các tùy chọn triển khai → sửa → Phiên bản mới → Triển khai.
+
+Thu hồi `clasp`: trang quản lý bảo mật của tài khoản info@mia.vn → bỏ quyền của "clasp", hoặc bỏ chia sẻ Sheet cho info@.
 
 Thuộc tính tập lệnh (Cài đặt dự án → Thuộc tính tập lệnh), không bao giờ để trong mã:
 - `ADMIN_PIN`: mã quản trị gốc, dùng để nhận quyền admin lần đầu hoặc khôi phục.

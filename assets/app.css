@@ -25,3 +25,14 @@ nav.tabbar{display:flex;justify-content:center;background:var(--night);border-to
 .ti svg{width:24px;height:24px}
 .ti.on{background:var(--lime);color:var(--ink);font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
 .ti:active{transform:scale(.96)}
+
+/* ---------- Máy tính / màn hình rộng: nền ngoài trắng, app là cột giữa đúng cỡ điện thoại ----------
+   Điện thoại (dưới 600px) không đổi. Mọi phần nổi cố định (menu dưới, tấm trượt, màn chọn tên, hồ sơ, hộp xác nhận)
+   gói trong cột. Phần nổi mới có left:0;right:0 hoặc inset:0 thì thêm tên vào danh sách dưới. */
+:root{--deskW:440px}
+@media (min-width:600px){
+  html{background:#fff}
+  body{width:var(--deskW);margin:0 auto!important;min-height:100vh;box-shadow:0 0 0 1px rgba(15,23,42,.06),0 10px 40px rgba(15,23,42,.18);
+    background-size:var(--deskW) 100vh!important;background-position:center top!important;background-repeat:no-repeat!important}
+  nav.tabbar,.dock,.shade,.shbg,#pbProf,.pbAsk,#pbGate{left:calc(50% - var(--deskW) / 2)!important;right:calc(50% - var(--deskW) / 2)!important}
+}
