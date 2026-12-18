@@ -41,7 +41,7 @@ function doPost(e) {
   try {
     let out;
     switch (body.action) {
-      case 'members_public': out = membersPublic_(); break;
+      case 'members_public': out = membersPublic_(body); break;
       case 'join_request': out = joinRequest_(body); break;
       case 'join_decide': out = joinDecide_(body, requirePin_(body)); break;
       case 'set_photo': { const u = verifyToken_(body.token), other = String(body.nickname || '').trim();
@@ -568,10 +568,13 @@ function activeMember_(nick) {
   if (!m) throw new Error('Không có thành viên ' + nick);
   return m;
 }
-function membersPublic_() {
-  const au = authMap_();
-  return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })),
-    pending: joinRows_().filter((r) => r.status === 'pending').map((r) => r.nickname) };
+/* Trang chọn tên: ai cũng gọi được, nên chỉ trả biệt danh + bậc + đã có mã chưa.
+   Yêu cầu xin vào CLB: chỉ trả về yêu cầu gần nhất của chính máy đang hỏi (theo mã máy), không lộ người khác. */
+function membersPublic_(b) {
+  const au = authMap_(), dev = String((b && b.device) || '');
+  let mine = null;
+  if (/^[a-z0-9]{8,40}$/i.test(dev)) { const r = joinRows_().filter((x) => x.device === dev).pop(); if (r) mine = { nickname: r.nickname, status: r.status }; }
+  return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })), mine };
 }
 
 /* ---------- xin vào CLB: người mới gửi ở trang chọn tên, admin duyệt ở Ghi thử > Danh sách thành viên ---------- */

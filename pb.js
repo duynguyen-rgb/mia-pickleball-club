@@ -364,7 +364,7 @@
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const head = `<div class="lg"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>`;
-    let list = [], q = '', pending = [];
+    let list = [], q = '', mine = null;
     const DEV = 'pb_dev', JKEY = 'pb_join';
     const devId = () => { let d = ls.get(DEV); if (!d || !/^[a-z0-9]{8,40}$/i.test(d)) { d = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 24); ls.set(DEV, d); } return d; };
     const finish = () => { el.remove(); document.body.style.overflow = ''; gateOpen = false; done && done(); };
@@ -382,7 +382,7 @@
     function joinFoot() {
       const j = ls.get(JKEY);
       if (j && list.some((m) => m.nickname.toLowerCase() === j.toLowerCase())) { ls.set(JKEY, null); return `<div class="jw" style="background:rgba(198,244,50,.08);border-color:rgba(198,244,50,.4);color:#E9FBB0">Admin đã thêm <b>${esc(j)}</b> vào CLB. Chọn tên ở trên để đặt mã và vào.</div>`; }
-      if (j && pending.some((n) => n.toLowerCase() === j.toLowerCase())) return `<div class="jw">Đã gửi yêu cầu cho <b>${esc(j)}</b>, đang chờ admin duyệt. Duyệt xong, tên sẽ hiện ở trên để bạn chọn và đặt mã.</div>`;
+      if (mine && mine.status === 'pending') return `<div class="jw">Đã gửi yêu cầu cho <b>${esc(mine.nickname)}</b>, đang chờ admin duyệt. Duyệt xong, tên sẽ hiện ở trên để bạn chọn và đặt mã.</div>`;
       if (j) { ls.set(JKEY, null); return `<div class="jw">Yêu cầu cho <b>${esc(j)}</b> chưa được duyệt. Hỏi lại admin CLB, hoặc gửi yêu cầu mới.<br><button type="button" class="jl" id="gj">Gửi lại</button></div>`; }
       return `<button type="button" class="jn" id="gj">${q && !list.some((m) => m.nickname.toLowerCase().includes(q.toLowerCase())) ? `Không có "${esc(q)}"? Xin vào CLB` : 'Chưa thấy tên mình? Xin vào CLB'}</button>`;
     }
@@ -412,7 +412,7 @@
         go.disabled = true; go.textContent = 'Đang gửi…';
         try {
           const r = await root.PB.post({ action: 'join_request', nickname: nick, full_name: full, gender, device: devId(), token: '' });
-          ls.set(JKEY, r.nickname || nick); pending.push(r.nickname || nick); q = '';
+          ls.set(JKEY, r.nickname || nick); mine = { nickname: r.nickname || nick, status: 'pending' }; q = '';
           el.innerHTML = `<div class="w ct">${head}<div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
             <div class="who">Đã gửi cho admin</div><p style="margin-top:8px">Admin CLB duyệt xong, quay lại trang này chọn tên <b style="color:#fff">${esc(r.nickname || nick)}</b> và đặt mã riêng.</p>
             <button class="go" id="jd" type="button" style="margin-top:22px">Về danh sách</button></div>`;
@@ -446,8 +446,8 @@
     }
     function loadList() {
       names('Đang tải danh sách…');
-      root.PB.post({ action: 'members_public', token: '' })
-        .then((r) => { list = r.members || []; pending = r.pending || []; loaded = true; names(list.length ? '' : 'Chưa có thành viên nào.'); })
+      root.PB.post({ action: 'members_public', token: '', device: ls.get(DEV) || '' })
+        .then((r) => { list = r.members || []; mine = r.mine || null; loaded = true; names(list.length ? '' : 'Chưa có thành viên nào.'); })
         .catch((e) => { loaded = false; names('Chưa tải được danh sách: ' + (e.message || e) + '. Kiểm tra mạng rồi tải lại trang.'); });
     }
     loadList();
