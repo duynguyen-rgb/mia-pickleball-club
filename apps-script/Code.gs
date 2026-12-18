@@ -42,6 +42,8 @@ function doPost(e) {
     let out;
     switch (body.action) {
       case 'members_public': out = membersPublic_(); break;
+      case 'join_request': out = joinRequest_(body); break;
+      case 'join_decide': out = joinDecide_(body, requirePin_(body)); break;
       case 'set_photo': { const u = verifyToken_(body.token), other = String(body.nickname || '').trim();
         if (other && other !== u.nick) { requirePin_(body); out = setPhoto_(body, { nick: other }); } else out = setPhoto_(body, u); } break;   // admin đổi ảnh hộ
       case 'delete_member': requirePin_(body); out = deleteMember_(body); break;
@@ -58,7 +60,7 @@ function doPost(e) {
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;
       case 'upsert_member': requirePin_(body); out = upsertMember_(body); break;
-      case 'members_private': requirePin_(body); { const au = authMap_(); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash), is_admin: !!(au[m.nickname] && au[m.nickname].admin) })) }; } break;
+      case 'members_private': requirePin_(body); { const au = authMap_(); out = { ok: true, members: rows_('members').filter((m) => m.nickname).map((m) => ({ nickname: m.nickname, full_name: m.full_name, gender: m.gender, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash), is_admin: !!(au[m.nickname] && au[m.nickname].admin) })), requests: joinRows_().filter((r) => r.status === 'pending').map((r) => ({ request_id: r.request_id, nickname: r.nickname, full_name: r.full_name, gender: r.gender, created_at: r.created_at })) }; } break;
       case 'save_pool': requirePin_(body); out = savePool_(body); break;
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
@@ -352,6 +354,8 @@ function upsertMember_(b) {
   const vals = last >= 2 ? sh.getRange(2, 1, last - 1, COLS.members.length).getValues() : [];
   let idx = vals.findIndex((r) => String(r[1]).trim() === nick);
   const active = b.active === undefined ? true : !!b.active;
+  if (idx < 0 && b.only_add) idx = vals.findIndex((r) => String(r[1]).trim().toLowerCase() === nick.toLowerCase());
+  if (idx >= 0 && b.only_add) throw new Error('Đã có thành viên tên ' + String(vals[idx][1]).trim() + (vals[idx][6] === false ? ' (đang nghỉ, cho quay lại ở trang Ghi thử)' : ''));
   if (idx >= 0) {
     const r = vals[idx];
     r[3] = b.tier; r[6] = active;
@@ -566,7 +570,63 @@ function activeMember_(nick) {
 }
 function membersPublic_() {
   const au = authMap_();
-  return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })) };
+  return { ok: true, members: rows_('members').filter((m) => m.nickname && m.active !== false).map((m) => ({ nickname: m.nickname, tier: m.tier, has_pin: !!(au[m.nickname] && au[m.nickname].pin_hash) })),
+    pending: joinRows_().filter((r) => r.status === 'pending').map((r) => r.nickname) };
+}
+
+/* ---------- xin vào CLB: người mới gửi ở trang chọn tên, admin duyệt ở Ghi thử > Danh sách thành viên ---------- */
+const JOIN_COLS = ['request_id', 'nickname', 'full_name', 'gender', 'status', 'device', 'created_at', 'handled_by', 'handled_at', 'tier'];
+function joinSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('join_requests');
+  if (!sh) { sh = ss.insertSheet('join_requests'); sh.getRange(1, 1, 1, JOIN_COLS.length).setValues([JOIN_COLS]); sh.setFrozenRows(1); }
+  return sh;
+}
+/* đọc yêu cầu; chưa có tab thì coi như rỗng (không tạo tab khi chỉ đọc) */
+function joinRows_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('join_requests');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, JOIN_COLS.length).getValues().map((r, i) => {
+    const o = { row: i + 2 }; JOIN_COLS.forEach((c, k) => { o[c] = r[k] instanceof Date ? fmt_(r[k]) : String(r[k]).trim(); }); return o;
+  }).filter((o) => o.request_id);
+}
+function joinRequest_(b) {
+  const nick = String(b.nickname || '').trim().replace(/\s+/g, ' ');
+  if (!nick) throw new Error('Nhập biệt danh');
+  if (nick.length > 20) throw new Error('Biệt danh tối đa 20 ký tự');
+  if (/[~|,;<>"'`\\]/.test(nick)) throw new Error('Biệt danh không dùng các ký tự ~ | , ; < > " \' ` \\');
+  const full = String(b.full_name || '').trim().replace(/\s+/g, ' ');
+  if (full.length < 4 || full.length > 60) throw new Error('Nhập họ tên đầy đủ (4 đến 60 ký tự)');
+  if (/[<>"`\\]/.test(full)) throw new Error('Họ tên có ký tự không hợp lệ');
+  if (!['Nam', 'Nữ'].includes(b.gender)) throw new Error('Chọn giới tính');
+  const dev = String(b.device || '');
+  if (!/^[a-z0-9]{8,40}$/i.test(dev)) throw new Error('Máy này chưa gửi được. Tải lại trang rồi thử lại');
+  const low = nick.toLowerCase();
+  if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === low))
+    throw new Error('Biệt danh này đã có trong CLB. Nếu là bạn thì chọn tên đó ở danh sách, nếu không thì chọn biệt danh khác');
+  const pend = joinRows_().filter((r) => r.status === 'pending');
+  const mine = pend.find((r) => r.device === dev);
+  if (mine) throw new Error('Máy này đã gửi yêu cầu cho ' + mine.nickname + ', đang chờ admin duyệt');
+  if (pend.some((r) => r.nickname.toLowerCase() === low)) throw new Error('Biệt danh này đang chờ admin duyệt. Chọn biệt danh khác');
+  if (pend.length >= 15) throw new Error('Đang có nhiều yêu cầu chờ duyệt. Nhờ admin CLB duyệt bớt rồi gửi lại');
+  const now = new Date(), id = 'J' + Utilities.formatDate(now, TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+  joinSheet_().appendRow([id, nick, full, b.gender, 'pending', dev, Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), '', '', '']);
+  return { ok: true, nickname: nick };
+}
+function joinDecide_(b, u) {
+  const r = joinRows_().find((x) => x.request_id === String(b.request_id || ''));
+  if (!r) throw new Error('Không thấy yêu cầu này');
+  if (r.status !== 'pending') throw new Error('Yêu cầu của ' + r.nickname + ' đã được xử lý rồi');
+  let added = null;
+  if (b.approve) {
+    if (!['A', 'B', 'C', 'D', 'E'].includes(b.tier)) throw new Error('Chọn bậc cho ' + r.nickname);
+    if (rows_('members').some((m) => String(m.nickname).trim().toLowerCase() === r.nickname.toLowerCase()))
+      throw new Error('Đã có thành viên tên ' + r.nickname + '. Bỏ yêu cầu này hoặc nhờ người đó đổi biệt danh');
+    added = upsertMember_({ nickname: r.nickname, full_name: r.full_name, gender: r.gender, tier: b.tier });
+  }
+  joinSheet_().getRange(r.row, 5, 1, 1).setValue(b.approve ? 'approved' : 'rejected');
+  joinSheet_().getRange(r.row, 8, 1, 3).setValues([[u.nick, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), b.approve ? b.tier : '']]);
+  return { ok: true, nickname: r.nickname, approved: !!b.approve, member_id: added && added.member_id };
 }
 function checkPinFormat_(pin) { if (!/^\d{4,6}$/.test(String(pin || ''))) throw new Error('Mã phải gồm 4 đến 6 chữ số'); }
 function setPin_(b) {

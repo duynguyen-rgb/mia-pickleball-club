@@ -347,22 +347,78 @@
 #pbGate .go{width:100%;min-height:52px;margin-top:14px;border-radius:16px;border:0;background:#C6F432;color:#1B1446;font:800 16px 'Be Vietnam Pro',system-ui,sans-serif}
 #pbGate .go:disabled{opacity:.5}
 #pbGate .bk{margin-top:16px;border:0;background:none;color:#C3BDEB;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;padding:6px 0}
-#pbGate .er{min-height:20px;margin-top:10px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}`;
+#pbGate .er{min-height:20px;margin-top:10px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}
+#pbGate .jn{width:100%;min-height:52px;margin-top:16px;border-radius:16px;border:1.5px dashed rgba(198,244,50,.55);background:rgba(198,244,50,.06);color:#C6F432;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbGate .jw{margin-top:16px;padding:12px 14px;border-radius:16px;background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.4);font-size:13px;line-height:1.5;color:#FFE2B8}#pbGate .jw b{color:#fff}
+#pbGate .jw .jl{display:inline-block;margin-top:6px;border:0;background:none;padding:0;color:#C6F432;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#pbGate label.f{display:block;margin-top:14px;font-size:13px;font-weight:600;color:#C3BDEB}
+#pbGate .in{display:block;width:100%;height:48px;margin-top:6px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font:600 16px 'Be Vietnam Pro',system-ui,sans-serif}
+#pbGate .sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#pbGate .sg button{min-height:46px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+#pbGate .sg button.on{background:#C6F432;border-color:#C6F432;color:#1B1446}
+#pbGate .ok{width:64px;height:64px;margin:30px auto 0;border-radius:50%;display:grid;place-items:center;background:rgba(198,244,50,.14);color:#C6F432}
+#pbGate .ct{text-align:center}#pbGate .ct .who{margin-top:14px}`;
       document.head.appendChild(st);
     }
     const el = document.createElement('div'); el.id = 'pbGate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const head = `<div class="lg"><img src="logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>`;
-    let list = [], q = '';
+    let list = [], q = '', pending = [];
+    const DEV = 'pb_dev', JKEY = 'pb_join';
+    const devId = () => { let d = ls.get(DEV); if (!d || !/^[a-z0-9]{8,40}$/i.test(d)) { d = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 24); ls.set(DEV, d); } return d; };
     const finish = () => { el.remove(); document.body.style.overflow = ''; gateOpen = false; done && done(); };
     function names(msg) {
       const shown = list.filter((m) => m.nickname.toLowerCase().includes(q.toLowerCase()));
       el.innerHTML = `<div class="w">${head}<h1>Bạn là ai?</h1><p>Chọn tên của bạn. Lần đầu đặt mã riêng 4–6 số; máy này sẽ nhớ 30 ngày.</p>
         ${list.length > 12 ? `<input class="q" id="gq" type="search" placeholder="Tìm tên…" value="${esc(q)}" aria-label="Tìm tên">` : ''}
-        <div class="g">${msg ? `<p style="grid-column:1/-1">${esc(msg)}</p>` : shown.map((m) => `<button type="button" data-n="${esc(m.nickname)}">${esc(m.nickname)}<small>${m.has_pin ? 'Bậc ' + esc(m.tier || '') : 'chưa có mã'}</small></button>`).join('')}</div></div>`;
+        <div class="g">${msg ? `<p style="grid-column:1/-1">${esc(msg)}</p>` : shown.map((m) => `<button type="button" data-n="${esc(m.nickname)}">${esc(m.nickname)}<small>${m.has_pin ? 'Bậc ' + esc(m.tier || '') : 'chưa có mã'}</small></button>`).join('')}</div>${loaded ? joinFoot() : ''}</div>`;
       const gq = el.querySelector('#gq'); if (gq) gq.oninput = () => { q = gq.value; const pos = gq.selectionStart; names(); const n = el.querySelector('#gq'); n.focus(); n.setSelectionRange(pos, pos); };
       el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => pinStep(list.find((m) => m.nickname === b.dataset.n)); });
+      const jb = el.querySelector('#gj'); if (jb) jb.onclick = () => joinStep();
+    }
+    /* Người mới chưa có tên: gửi yêu cầu cho admin. Máy nhớ biệt danh đã gửi để báo đang chờ. */
+    let loaded = false;
+    function joinFoot() {
+      const j = ls.get(JKEY);
+      if (j && list.some((m) => m.nickname.toLowerCase() === j.toLowerCase())) { ls.set(JKEY, null); return `<div class="jw" style="background:rgba(198,244,50,.08);border-color:rgba(198,244,50,.4);color:#E9FBB0">Admin đã thêm <b>${esc(j)}</b> vào CLB. Chọn tên ở trên để đặt mã và vào.</div>`; }
+      if (j && pending.some((n) => n.toLowerCase() === j.toLowerCase())) return `<div class="jw">Đã gửi yêu cầu cho <b>${esc(j)}</b>, đang chờ admin duyệt. Duyệt xong, tên sẽ hiện ở trên để bạn chọn và đặt mã.</div>`;
+      if (j) { ls.set(JKEY, null); return `<div class="jw">Yêu cầu cho <b>${esc(j)}</b> chưa được duyệt. Hỏi lại admin CLB, hoặc gửi yêu cầu mới.<br><button type="button" class="jl" id="gj">Gửi lại</button></div>`; }
+      return `<button type="button" class="jn" id="gj">${q && !list.some((m) => m.nickname.toLowerCase().includes(q.toLowerCase())) ? `Không có "${esc(q)}"? Xin vào CLB` : 'Chưa thấy tên mình? Xin vào CLB'}</button>`;
+    }
+    function joinStep() {
+      let gender = '';
+      el.innerHTML = `<div class="w">${head}<h1 style="font-size:28px">Xin vào CLB</h1>
+        <p>Admin CLB sẽ duyệt và xếp bậc cho bạn. Duyệt xong, bạn quay lại đây chọn tên và đặt mã.</p>
+        <label class="f" for="jn1">Biệt danh (tên hiện trên bảng)<input class="in" id="jn1" maxlength="20" autocomplete="off" value="${esc(q)}" placeholder="Minh"></label>
+        <label class="f" for="jn2">Họ tên đầy đủ<input class="in" id="jn2" maxlength="60" autocomplete="name" placeholder="Lê Văn Minh"></label>
+        <div class="f" style="margin-top:14px;font-size:13px;font-weight:600;color:#C3BDEB" id="jgl">Giới tính</div>
+        <div class="sg" role="group" aria-labelledby="jgl"><button type="button" data-g="Nam" aria-pressed="false">Nam</button><button type="button" data-g="Nữ" aria-pressed="false">Nữ</button></div>
+        <div class="er" id="je"></div>
+        <button class="go" id="jg" type="button">Gửi admin</button>
+        <button class="bk" id="jb" type="button">‹ Quay lại danh sách</button></div>`;
+      const n1 = el.querySelector('#jn1'), n2 = el.querySelector('#jn2'), er = el.querySelector('#je'), go = el.querySelector('#jg');
+      (n1.value ? n2 : n1).focus();
+      [n1, n2].forEach((x) => { x.oninput = () => { er.textContent = ''; }; });
+      el.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { gender = b.dataset.g; er.textContent = ''; el.querySelectorAll('[data-g]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; });
+      el.querySelector('#jb').onclick = () => names();
+      go.onclick = async () => {
+        const nick = n1.value.trim().replace(/\s+/g, ' '), full = n2.value.trim().replace(/\s+/g, ' ');
+        if (!nick) { er.textContent = 'Nhập biệt danh'; return n1.focus(); }
+        if (/[~|,;<>"'`\\]/.test(nick)) { er.textContent = 'Biệt danh không dùng các ký tự ~ | , ; < > " \' ` \\'; return n1.focus(); }
+        if (list.some((m) => m.nickname.toLowerCase() === nick.toLowerCase())) { er.textContent = 'Biệt danh này đã có trong CLB. Nếu là bạn thì quay lại chọn tên đó'; return n1.focus(); }
+        if (full.length < 4) { er.textContent = 'Nhập họ tên đầy đủ'; return n2.focus(); }
+        if (!gender) { er.textContent = 'Chọn giới tính'; return; }
+        go.disabled = true; go.textContent = 'Đang gửi…';
+        try {
+          const r = await root.PB.post({ action: 'join_request', nickname: nick, full_name: full, gender, device: devId(), token: '' });
+          ls.set(JKEY, r.nickname || nick); pending.push(r.nickname || nick); q = '';
+          el.innerHTML = `<div class="w ct">${head}<div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+            <div class="who">Đã gửi cho admin</div><p style="margin-top:8px">Admin CLB duyệt xong, quay lại trang này chọn tên <b style="color:#fff">${esc(r.nickname || nick)}</b> và đặt mã riêng.</p>
+            <button class="go" id="jd" type="button" style="margin-top:22px">Về danh sách</button></div>`;
+          el.querySelector('#jd').onclick = () => loadList();
+        } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Gửi admin'; }
+      };
     }
     function pinStep(m) {
       const first = !m.has_pin;
@@ -388,10 +444,13 @@
       go.onclick = run;
       el.querySelectorAll('.pin').forEach((x) => { x.onkeydown = (e) => { if (e.key === 'Enter') run(); }; });
     }
-    names('Đang tải danh sách…');
-    root.PB.post({ action: 'members_public', token: '' })
-      .then((r) => { list = r.members || []; names(list.length ? '' : 'Chưa có thành viên nào. Nhờ admin CLB thêm tên trước.'); })
-      .catch((e) => names('Chưa tải được danh sách: ' + (e.message || e) + '. Kiểm tra mạng rồi tải lại trang.'));
+    function loadList() {
+      names('Đang tải danh sách…');
+      root.PB.post({ action: 'members_public', token: '' })
+        .then((r) => { list = r.members || []; pending = r.pending || []; loaded = true; names(list.length ? '' : 'Chưa có thành viên nào.'); })
+        .catch((e) => { loaded = false; names('Chưa tải được danh sách: ' + (e.message || e) + '. Kiểm tra mạng rồi tải lại trang.'); });
+    }
+    loadList();
   }
 
   /* ---------- ảnh đại diện: lưu trên máy theo phiên bản, chỉ tải lại khi có ảnh mới ---------- */

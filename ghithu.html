@@ -158,6 +158,10 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .mycard .h{display:flex;align-items:center;gap:8px}
 .mycard .h b{font-size:15px}
 .mycard .chg{margin-left:auto;border:0;background:none;color:var(--sub);font-size:12px;text-decoration:underline;padding:6px}
+.reqn{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:9px;background:#FFB347;color:#1B1446;font-size:11px;font-weight:800;vertical-align:1px}
+.reqc{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.08)}.reqc h3{color:#FFB347}
+.rq{padding:10px 0;border-top:1px solid var(--div)}.rq:first-of-type{border-top:0}.rq .a{font-weight:700;font-size:15px}.rq small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.rq .act{display:flex;gap:8px;align-items:center;margin-top:8px}.rq .act .tiers{flex:1}.rq .act button.ghost,.rq .act button.primary{height:34px;padding:0 14px;width:auto;margin:0}
 .tagx{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--sub)}
 .tagx.ok{background:rgba(61,220,151,.18);color:var(--ok)}
 .my3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -215,7 +219,7 @@ input.txt.em-in{width:100%;flex:none;height:48px;border-radius:12px;color:var(--
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181047';
+window.PB_BUILD = '202612181111';
 (function () {
   var busy = false;
   function check() {
@@ -231,7 +235,7 @@ window.PB_BUILD = '202612181047';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181047"></script>
+<script src="pb.js?v=202612181111"></script>
 <script>
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
@@ -241,10 +245,11 @@ const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
 let PRIV = null;   // tên đầy đủ + giới tính + trạng thái mã: chỉ admin tải, không lưu trên máy
+let REQ = [];      // người mới xin vào CLB, chờ admin duyệt (chỉ admin tải)
 const genderOf = (p) => (PRIV && PRIV[p] && PRIV[p].gender) || (M && M.byName[p] && M.byName[p].gender) || '';
 async function loadPrivate() {
   if (!isAdm()) return;
-  try { const r = await PB.post({ action: 'members_private' }); PRIV = {}; r.members.forEach((m) => { PRIV[m.nickname] = { full_name: m.full_name || '', gender: m.gender || '', has_pin: !!m.has_pin, is_admin: !!m.is_admin }; }); if (tab === 'members') render(); }
+  try { const r = await PB.post({ action: 'members_private' }); PRIV = {}; r.members.forEach((m) => { PRIV[m.nickname] = { full_name: m.full_name || '', gender: m.gender || '', has_pin: !!m.has_pin, is_admin: !!m.is_admin }; }); const n0 = REQ.length; REQ = r.requests || []; if (tab === 'members') render(); else if (REQ.length !== n0) { const tb = document.querySelector('[data-tab="members"]'); if (tb) tb.innerHTML = 'Danh sách thành viên' + (REQ.length ? `<span class="reqn" aria-label="${REQ.length} người xin vào">${REQ.length}</span>` : ''); } }
   catch (e) { if (/admin/i.test(String(e.message))) { PB.setAdmin(false); render(); } }
 }
 const isMine = (m) => !!me && (m.A.includes(me) || m.B.includes(me));
@@ -475,7 +480,7 @@ function render() {
     <header><div><h1>Ghi thử</h1></div></header>
     ${tab === 'today' ? myCard(st) : ''}
     <div class="tabs4" role="group" aria-label="Mục">
-      ${[['today', 'Hôm nay'], ['pool', 'Lịch trận'], ['members', 'Danh sách thành viên'], ['close', 'Tiến độ']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
+      ${[['today', 'Hôm nay'], ['pool', 'Lịch trận'], ['members', 'Danh sách thành viên'], ['close', 'Tiến độ']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}${k === 'members' && isAdm() && REQ.length ? `<span class="reqn" aria-label="${REQ.length} người xin vào">${REQ.length}</span>` : ''}</button>`).join('')}
     </div>
     <div class="meta" id="sync" style="margin:6px 16px 0"></div>
     <div class="sec" id="body"></div>`;
@@ -723,8 +728,13 @@ function renderMembers() {
   const n = M.members.length, warn = [];
   if (n && Math.max(cnt.A, cnt.B, cnt.C, cnt.D, cnt.E) / n > 0.7) warn.push('Hơn 70% thành viên cùng một bậc: máy khó cân đội, nên xem lại bậc.');
   if (n && n < 8) warn.push(`Mới có ${n} thành viên. Ghi thử cần tối thiểu 8 người để ghép đa dạng đồng đội.`);
+  const reqTier = renderMembers.rt = renderMembers.rt || {};
   $('#body').innerHTML = `
     ${warn.length ? `<div class="warn" style="margin:12px 0 0">${warn.map((w) => '• ' + w).join('<br>')}</div>` : ''}
+    ${isAdm() && REQ.length ? `<div class="card reqc"><h3>${REQ.length} người xin vào CLB<small>chọn bậc rồi bấm Thêm</small></h3>
+      ${REQ.map((r) => `<div class="rq"><div class="a">${esc(r.nickname)}</div><small>${esc(r.full_name)} · ${esc(r.gender)}${r.created_at ? ' · gửi ' + esc(String(r.created_at).slice(11, 16) + ' ' + String(r.created_at).slice(8, 10) + '/' + String(r.created_at).slice(5, 7)) : ''}</small>
+        <div class="act"><span class="tiers t5" role="group" aria-label="Bậc cho ${esc(r.nickname)}">${['A', 'B', 'C', 'D', 'E'].map((t) => `<button type="button" data-rqt="${esc(r.request_id)}|${t}" class="${(reqTier[r.request_id] || 'E') === t ? 'on' : ''}" aria-pressed="${(reqTier[r.request_id] || 'E') === t}">${t}</button>`).join('')}</span>
+        <button class="ghost" type="button" data-rqn="${esc(r.request_id)}">Bỏ</button><button class="primary" type="button" data-rqy="${esc(r.request_id)}">Thêm</button></div></div>`).join('')}</div>` : ''}
     <div class="card"><h3>Danh sách<small>${n} người · ${['A', 'B', 'C', 'D', 'E'].filter((t) => cnt[t]).map((t) => t + ' ' + cnt[t]).join(' · ')}</small></h3>
       ${n ? M.members.map((m) => { const pv = Object.assign({ full_name: m.fullName, gender: m.gender }, PRIV && PRIV[m.name]); return `<div class="mrow"><div class="t"><div class="a">${esc(m.name)}${pv && pv.gender ? ` <span class="tagx">${esc(pv.gender)}</span>` : ''}${pv && pv.is_admin ? ' <span class="tagx ok">Admin</span>' : ''}${PRIV && PRIV[m.name] && !PRIV[m.name].has_pin ? ' <span class="tagx">chưa có mã</span>' : ''}</div><small>${pv && pv.full_name ? esc(pv.full_name) + ' · ' : ''}${M.players[m.name].trialGames} trận ghi thử</small></div>
         ${isAdm() ? `<button class="ghost" type="button" data-medit="${esc(m.name)}" style="height:32px;padding:0 8px">Sửa</button>` : ''}
@@ -736,6 +746,17 @@ function renderMembers() {
       ${M.inactive.map((m) => `<div class="mrow"><div class="t"><div class="a" style="color:var(--sub)">${esc(m.name)}</div><small>${m.fullName ? esc(m.fullName) + ' · ' : ''}bậc ${m.tier}</small></div>
         <button class="ghost" type="button" data-back="${esc(m.name)}" style="height:32px;padding:0 10px">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
   document.querySelectorAll('[data-medit]').forEach((b) => { b.onclick = () => editMember(b.dataset.medit); });
+  document.querySelectorAll('[data-rqt]').forEach((b) => { b.onclick = () => { const [id, t] = b.dataset.rqt.split('|'); reqTier[id] = t; renderMembers(); }; });
+  const decide = async (id, approve) => {
+    const r = REQ.find((x) => x.request_id === id); if (!r) return;
+    const tier = reqTier[id] || 'E';
+    if (!approve && !await PB.ask({ t: `Bỏ yêu cầu của ${r.nickname}?`, d: `${r.full_name} sẽ không được thêm vào CLB. Người đó có thể gửi lại.`, ok: 'Bỏ yêu cầu', danger: true, icon: 'userx' })) return;
+    document.querySelectorAll(`[data-rqy="${id}"],[data-rqn="${id}"]`).forEach((b) => { b.disabled = true; });
+    try { await PB.post({ action: 'join_decide', request_id: id, approve, tier }); REQ = REQ.filter((x) => x.request_id !== id); delete reqTier[id]; toast(approve ? `Đã thêm ${r.nickname} · bậc ${tier}` : `Đã bỏ yêu cầu của ${r.nickname}`); PRIV = null; refresh(); }
+    catch (e) { toast('Chưa lưu được: ' + (e.message || e)); render(); }
+  };
+  document.querySelectorAll('[data-rqy]').forEach((b) => { b.onclick = () => decide(b.dataset.rqy, true); });
+  document.querySelectorAll('[data-rqn]').forEach((b) => { b.onclick = () => decide(b.dataset.rqn, false); });
   if ($('#openAdd')) $('#openAdd').onclick = openAdd;
   document.querySelectorAll('[data-mt]').forEach((b) => {
     b.onclick = () => { const [name, t] = b.dataset.mt.split('|'); if (M.byName[name].tier !== t) upsert([{ nickname: name, tier: t, only_update: true }]); };
