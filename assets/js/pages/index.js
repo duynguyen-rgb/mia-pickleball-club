@@ -63,8 +63,14 @@ function goBtn(cls, offCls, nx) {
 function renderTrial() {
   const P = M.P, T = M.trial, W = week(), nx = PB.nextSession(P);
   const wk = M.matches.filter((m) => m.played && m.sid >= W.a && m.sid <= W.b);
-  const wins = {}; wk.forEach((m) => (m.sa > m.sb ? m.A : m.B).forEach((p) => { wins[p] = (wins[p] || 0) + 1; }));
-  const topWin = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+  /* Vua thắng tuần: nhiều trận thắng nhất → tỷ lệ thắng → hiệu số điểm; vẫn hoà (thường là 2 người cùng cặp) thì hiện cùng lúc */
+  const S = {};
+  wk.forEach((m) => [[m.A, m.sa, m.sb], [m.B, m.sb, m.sa]].forEach(([t, f, a]) => t.forEach((p) => {
+    const s = (S[p] ||= { n: p, w: 0, g: 0, d: 0 }); s.g++; s.d += f - a; if (f > a) s.w++;
+  })));
+  const ord = (x, y) => y.w - x.w || y.w / y.g - x.w / x.g || y.d - x.d;
+  const wl = Object.values(S).filter((s) => s.w > 0 && M.byName[s.n]).sort(ord);
+  const kings = wl.length ? wl.filter((s) => ord(s, wl[0]) === 0) : [];
   const going = goingList(nx.sid), isToday = nx.sid === PB.sidOf(new Date());
   const minM = P.trialMinMatches, minP = P.trialMinPartners;
   const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0, ok: (p.trialGames || 0) >= minM && (p.trialPartners || 0) >= minP }))
@@ -72,8 +78,11 @@ function renderTrial() {
   const done = racers.filter((r) => r.ok).length;
   const show = racers.slice(0, 5);
   if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
-  const most = racers[0];
-  const king = topWin ? { n: topWin[0], k: 'VUA THẮNG TUẦN', v: `${topWin[1]} thắng` } : most && most.g ? { n: most.n, k: 'CHĂM ĐÁNH NHẤT', v: `${most.g} trận` } : null;
+  const most = racers[0], mosts = most && most.g ? racers.filter((r) => r.g === most.g && r.pt === most.pt) : [];
+  const both = (list) => list.length <= 2 ? list.map(esc).join(' & ') : `${list.slice(0, 2).map(esc).join(', ')} +${list.length - 2}`;
+  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
+  const king = kings.length ? { n: kings[0].n, names: both(kings.map((s) => s.n)), k: 'VUA THẮNG TUẦN', v: `${kings[0].w} thắng · ${kings[0].w}/${kings[0].g} trận · hiệu số ${sgn(kings[0].d)}` }
+    : mosts.length ? { n: mosts[0].n, names: both(mosts.map((r) => r.n)), k: 'CHĂM ĐÁNH NHẤT', v: `${most.g} trận ghi thử` } : null;
   const trophy = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD25A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
   $('#app').innerHTML = `${logo}
     <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
@@ -85,7 +94,7 @@ function renderTrial() {
       ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
       <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận ghi thử ›</a></section>
     ${king ? `<a class="lead king fade" href="thanhvien.html#tv-${encodeURIComponent(king.n)}"><span class="av">${av(king.n)}</span>
-      <span><span class="k">${king.k}</span><span class="n">${esc(king.n)} · ${king.v}</span></span><span class="tr">${trophy}</span></a>` : ''}`;
+      <span><span class="k">${king.k}</span><span class="n">${king.names}</span><span class="kv">${king.v}</span></span><span class="tr">${trophy}</span></a>` : ''}`;
 }
 
 /* ---------- 3A: chơi thật ---------- */
