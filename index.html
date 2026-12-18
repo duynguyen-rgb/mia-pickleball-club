@@ -140,6 +140,30 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 .hero .bar span{display:block;height:100%;background:#1B1446}
 .hero .go2{margin-top:14px;width:100%;min-height:48px;border-radius:14px;border:0;background:#1B1446;color:#fff;font-weight:800;font-size:15px;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .hero .go2.off{background:rgba(255,255,255,.18)}
+.hero .venue{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(27,20,70,.28);color:#fff;text-decoration:none}
+.hero .venue svg{flex:none}
+.hero .venue .vt{flex:1;min-width:0;line-height:1.3}.hero .venue .vt b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .venue .vt small{display:block;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .venue .vg{flex:none;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.18)}
+
+.hero .stack{display:flex;align-items:center;margin-top:10px}
+.hero .stack .av{width:30px;height:30px;font-size:10px;margin-right:-8px;background:#1B1446;color:#fff;box-shadow:0 0 0 2px var(--orange)}
+.hero .stack .t{margin-left:16px;font-size:13px;font-weight:700}
+.hero .go2.w{background:#fff;color:var(--orange)}
+.hero .go2.w.off{background:rgba(255,255,255,.18);color:#fff}
+.race .rk{font-size:12px;font-weight:700;color:var(--sub)}
+.rrow{display:flex;align-items:center;gap:10px;min-height:40px;color:inherit;text-decoration:none}
+.rrow .rn{width:72px;flex:none;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .rb{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.rrow .rb i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,rgba(198,244,50,.55),var(--lime))}
+.rrow .rv{width:26px;text-align:right;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700}
+.rrow.me .rn{color:var(--lime)}
+.rrow.ok .rv{color:var(--up)}
+.race .more{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;font-weight:700;color:#FF7A52;text-decoration:none}
+.lead.king .av{box-shadow:0 0 0 2px #FFD25A}
+.lead.king .k{color:#FFD25A}
+.lead.king .tr{margin-left:auto;display:flex}
+
 .top3{display:flex;gap:10px}
 .top3 a{flex:1;border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;text-decoration:none}
 .top3 .av{width:46px;height:46px;font-size:14px}
@@ -172,6 +196,13 @@ const pad = PB.pad;
 let me = PB.me();
 const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const dshort = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+/* sân đấu: lấy từ config (venue_name, venue_address, venue_map_url); trống thì không hiện */
+function venueRow(P) {
+  if (!P.venue) return '';
+  const url = /^https:\/\//.test(P.venueMap) ? P.venueMap : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([P.venue, P.venueAddr].filter(Boolean).join(', '));
+  return `<a class="venue" href="${esc(url)}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    <span class="vt"><b>${esc(P.venue)}</b>${P.venueAddr ? `<small>${esc(P.venueAddr)}</small>` : ''}</span><span class="vg">Chỉ đường ›</span></a>`;
+}
 const hhmm = (h) => `${Math.floor(h)}:${pad(Math.round((h % 1) * 60))}`;
 const ini = (n) => n.slice(0, 2).toUpperCase();
 const av = (n) => { const p = M && M.byName[n] && M.byName[n].photo; return p ? `<img src="${esc(p)}" alt="">` : esc(ini(n)); };
@@ -206,33 +237,33 @@ function goBtn(cls, offCls, nx) {
   return `<button class="${cls}${on ? ' ' + offCls : ''}" type="button" id="goBtn" ${busy ? 'disabled' : ''}>${busy ? 'Đang lưu…' : on ? 'Hủy, tôi không đi' : '✋ Tôi đi'}</button>`;
 }
 
-/* ---------- 3C: giai đoạn ghi thử ---------- */
+/* ---------- giai đoạn ghi thử: buổi tối nay + đường đua 8 trận + vua thắng tuần ---------- */
 function renderTrial() {
   const P = M.P, T = M.trial, W = week(), nx = PB.nextSession(P);
   const wk = M.matches.filter((m) => m.played && m.sid >= W.a && m.sid <= W.b);
-  const ppl = new Set(wk.flatMap((m) => [...m.A, ...m.B]));
-  const close = wk.filter((m) => Math.abs(m.sa - m.sb) === 2).length;
-  const most = M.names.map((n) => M.players[n]).sort((a, b) => b.trialGames - a.trialGames)[0];
   const wins = {}; wk.forEach((m) => (m.sa > m.sb ? m.A : m.B).forEach((p) => { wins[p] = (wins[p] || 0) + 1; }));
   const topWin = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
-  const days = P.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => { const x = new Date(W.mon); x.setDate(W.mon.getDate() + ((d + 6) % 7)); return x; });
-  const going = goingList(nx.sid);
+  const going = goingList(nx.sid), isToday = nx.sid === PB.sidOf(new Date());
+  const minM = P.trialMinMatches, minP = P.trialMinPartners;
+  const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0, ok: (p.trialGames || 0) >= minM && (p.trialPartners || 0) >= minP }))
+    .sort((a, b) => b.g - a.g || b.pt - a.pt || a.n.localeCompare(b.n, 'vi'));
+  const done = racers.filter((r) => r.ok).length;
+  const show = racers.slice(0, 5);
+  if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
+  const most = racers[0];
+  const king = topWin ? { n: topWin[0], k: 'VUA THẮNG TUẦN', v: `${topWin[1]} thắng` } : most && most.g ? { n: most.n, k: 'CHĂM ĐÁNH NHẤT', v: `${most.g} trận` } : null;
+  const trophy = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD25A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
   $('#app').innerHTML = `${logo}
-    <div class="hh"><h1>GIAI ĐOẠN GHI THỬ</h1></div>
-    <div class="tiles">
-      <a class="tile" href="ghithu.html"><b>${wk.length}</b><small>trận tuần này</small></a>
-      <a class="tile" href="thanhvien.html"><b>${ppl.size}</b><small>người chơi tuần này</small></a>
-      <div class="tile"><b style="color:#FF7A52">${close}</b><small>trận sát nút (hơn 2 điểm)</small></div>
-      <a class="tile" href="ghithu.html"><b style="color:var(--up)">${T.matches}/${T.target}</b><small>trận ghi thử hợp lệ</small></a>
-    </div>
-    ${most && most.trialGames ? `<a class="lead" href="thanhvien.html#tv-${encodeURIComponent(most.name)}"><span class="av">${av(most.name)}</span>
-      <span><span class="k">ĐÁNH NHIỀU NHẤT</span><span class="n">${esc(most.name)}</span></span><span class="v">${most.trialGames} trận</span></a>` : ''}
-    ${topWin ? `<a class="lead" href="thanhvien.html#tv-${encodeURIComponent(topWin[0])}"><span class="av">${av(topWin[0])}</span>
-      <span><span class="k">THẮNG NHIỀU NHẤT TUẦN</span><span class="n">${esc(topWin[0])}</span></span><span class="v">${topWin[1]} thắng</span></a>` : ''}
-    <section class="box"><div class="bh"><h2>Lịch chơi</h2><a href="ghithu.html">Ghi thử</a></div>
-      <div class="days">${days.map((d) => `<div class="${PB.sidOf(d) === nx.sid ? 'on' : ''}"><small>${DOW_LONG[d.getDay()]}</small><b>${dshort(d)}</b></div>`).join('')}</div>
-      <div class="nxt">${goBtn('mini wide', 'off', nx)}</div>
-    </section>`;
+    <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
+      <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
+      ${venueRow(P)}
+      <div class="stack">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span></div>
+      ${goBtn('go2 w', 'off', nx)}</section>
+    <section class="box race fade"><div class="bh"><h2>Đường đua ${minM} trận</h2><span class="rk">${done}/${M.names.length} về đích</span></div>
+      ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
+      <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận ghi thử ›</a></section>
+    ${king ? `<a class="lead king fade" href="thanhvien.html#tv-${encodeURIComponent(king.n)}"><span class="av">${av(king.n)}</span>
+      <span><span class="k">${king.k}</span><span class="n">${esc(king.n)} · ${king.v}</span></span><span class="tr">${trophy}</span></a>` : ''}`;
 }
 
 /* ---------- 3A: chơi thật ---------- */
@@ -261,6 +292,7 @@ function renderOfficial() {
     <section class="hero fade"><div class="k">BUỔI TỚI${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}</div>
       <div class="l">${hhmm(P.start)}–${hhmm(P.end)} · ${going.length} người đã đăng ký</div>
+      ${venueRow(P)}
       ${goBtn('go2', 'off', nx)}</section>
     <section class="box"><div class="bh"><h2>Top 3 trình độ</h2><a href="xephang.html">Cả bảng</a></div>
       ${top.length ? `<div class="top3">${top.map((p, i) => `<a href="thanhvien.html#tv-${encodeURIComponent(p.name)}"><span class="av" style="box-shadow:0 0 0 2px ${ring[i]}">${av(p.name)}</span><span class="n">${p.rank}. ${esc(p.name)}</span><span class="r" style="color:${ring[i]}">${p.rating}</span></a>`).join('')}</div>`

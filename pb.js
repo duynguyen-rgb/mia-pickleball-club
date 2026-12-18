@@ -74,7 +74,8 @@
       officialStart: /^\d{4}-\d{2}-\d{2}$/.test(cfg.official_start || '') ? cfg.official_start : '2027-01-04',
       season1End: /^\d{4}-\d{2}-\d{2}$/.test(cfg.season1_end || '') ? cfg.season1_end : '2027-03-31',
       days: String(cfg.schedule_days || '2,4,6').split(',').map((x) => parseInt(x, 10)).filter((x) => x >= 2 && x <= 8).map((x) => (x - 1) % 7),
-      start: hourOf(cfg.schedule_start, 18), end: hourOf(cfg.schedule_end, 20)
+      start: hourOf(cfg.schedule_start, 18), end: hourOf(cfg.schedule_end, 20),
+      venue: String(cfg.venue_name || '').trim(), venueAddr: String(cfg.venue_address || '').trim(), venueMap: String(cfg.venue_map_url || '').trim()
     };
     if (!P.days.length) P.days = [1, 3, 5];
     const today = sidOf(new Date());
