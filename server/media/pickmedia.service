@@ -1,0 +1,20 @@
+# /etc/systemd/system/pickmedia.service
+[Unit]
+Description=MIA Pickleball Club - dich vu nhan anh / video
+After=network.target
+
+[Service]
+User=pickmedia
+WorkingDirectory=/srv/pickmedia/app
+EnvironmentFile=/srv/pickmedia/app/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/pickmedia/media
+
+[Install]
+WantedBy=multi-user.target
