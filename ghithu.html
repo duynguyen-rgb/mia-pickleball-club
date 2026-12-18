@@ -176,6 +176,9 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .em-hd{display:flex;align-items:center;gap:12px;margin:4px 0 6px}
 .em-av{width:52px;height:52px;border-radius:50%;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:17px;overflow:hidden;flex:none}
 .em-av img{width:100%;height:100%;object-fit:cover}
+.em-avb{border:0;padding:0;position:relative;overflow:visible;cursor:pointer}.em-avb img{border-radius:50%}
+.em-avb i{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--orange);color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;box-shadow:0 0 0 2px #241a5c}
+.wholog{display:block;font-size:11px;color:var(--sub);font-weight:500;margin-top:2px}
 .em-nm{flex:1;min-width:0}.em-nm b{display:block;font-size:20px;font-weight:800;line-height:1.2}.em-nm small{font-size:12px;color:var(--sub)}
 .em-chip{font-size:11px;font-weight:700;padding:4px 10px;border-radius:10px;background:rgba(198,244,50,.16);color:var(--lime)}
 .em-lb{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:14px 0 6px}
@@ -398,6 +401,13 @@ function generate(n, pool, keep) {
 const numOf = (id) => { const i = M.trial.pool.findIndex((x) => x.id === id); return i >= 0 ? i + 1 : 0; };
 const numTag = (id) => { const n = numOf(id); return `<span class="num">${n ? '#' + n : '–'}</span>`; };
 const liveTag = (id) => (T && T.live.some((x) => x.id === id) ? '<span class="livetag">Đang đánh</span>' : '');
+/* nhật ký: ai nhập trận, lúc nào (chỉ admin thấy) */
+function whoLog(id) {
+  if (!isAdm()) return '';
+  const x = M.matches.find((y) => y.id === id); if (!x || !x.by) return '';
+  const t = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/.exec(x.at || '');
+  return `<small class="wholog">${esc(x.by)} nhập${t ? ' · ' + t[1] + ' ' + x.at.slice(8, 10) + '/' + x.at.slice(5, 7) : ''}</small>`;
+}
 function openPool() { const used = usedIds(); return M.trial.pool.filter((x) => !used.has(x.id) && [...x.A, ...x.B].every((p) => M.byName[p])); }
 function neededMore() {
   const st = trialStats(), P = M.P;
@@ -511,6 +521,8 @@ function renderToday() {
       T.present = T.present.includes(n) ? T.present.filter((x) => x !== n) : M.names.filter((x) => x === n || T.present.includes(x));
       T.removed = T.present.includes(n) ? T.removed.filter((x) => x !== n) : Array.from(new Set([...T.removed, n]));
       persist(); renderToday();
+      /* admin chạm tên = đăng ký hộ: lưu lên hệ thống để mọi máy cùng thấy */
+      if (isAdm() && !T.closed) PB.post({ action: 'going', session_id: SID, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
     };
   });
   document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterPool(all.find((x) => x.id === b.dataset.enter)); });
@@ -605,7 +617,7 @@ function renderPool() {
     ${sids.length ? sids.map((sid) => {
       const s = M.sessions[sid], closed = sid === SID ? T.closed : !!s && s.status === 'closed', dd = PB.dateOf(sid), list = by[sid];
       return `<div class="card"><h3>Đã đánh · ${DOW_LONG[dd.getDay()]} ${dm(sid)}<small>${list.length} trận</small></h3>
-        ${list.filter((m) => !mineOnly || isMine(m)).map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? '' : 'color:var(--text);font-weight:600'}">${m.B.map(nm).join(' + ')}</div></div>
+        ${list.filter((m) => !mineOnly || isMine(m)).map((m) => { const aw = +m.sa > +m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}">${numTag(m.id)}<div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? '' : 'color:var(--text);font-weight:600'}">${m.B.map(nm).join(' + ')}</div>${whoLog(m.id)}</div>
           <span class="res">${esc(m.sa)}–${esc(m.sb)}</span>${closed || closedAt ? '' : `<button class="ghost" type="button" data-hedit="${sid}" data-key="${esc([...m.A, ...m.B].join('~'))}">Sửa</button>`}</div>`; }).join('')}</div>`;
     }).join('') : ''}`;
 
@@ -756,7 +768,7 @@ function editMember(name) {
   let g = pv.gender, t = m.tier;
   const seg = (attr, list, cur, dis) => `<span class="em-seg">${list.map((x) => `<button type="button" data-${attr}="${x}" class="${cur === x ? 'on' : ''}" ${dis ? 'disabled' : ''}>${x}</button>`).join('')}</span>`;
   openSheet(`<div class="em">
-    <div class="em-hd"><span class="em-av">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : esc(ini(name))}</span>
+    <div class="em-hd"><button type="button" class="em-av em-avb" id="ePh" aria-label="Đổi ảnh của ${esc(name)}">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : esc(ini(name))}<i>✎</i></button><input type="file" id="ePhF" accept="image/*" hidden>
       <div class="em-nm"><b>${esc(name)}</b><small>${esc(nGames)}</small></div>${pv.is_admin ? '<span class="em-chip">Admin</span>' : ''}</div>
     <label class="em-lb" for="eFull">Tên đầy đủ</label>
     <input class="txt em-in" id="eFull" maxlength="60" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A" autocomplete="off">
@@ -766,11 +778,26 @@ function editMember(name) {
       <div class="em-row"><span>Quyền admin</span><button type="button" class="em-tg${pv.is_admin ? ' on' : ''}" id="eAdm" role="switch" aria-checked="${pv.is_admin}" aria-label="Quyền admin"><i></i></button></div>
       <div class="em-row"><span>Mã đăng nhập<small>${pv.has_pin ? 'Đã đặt mã' : 'Chưa đặt mã'}</small></span>${pv.has_pin ? '<button type="button" class="em-lk" id="eRst">Đặt lại</button>' : ''}</div>
     </div>
+    <div class="err" id="eErr" style="text-align:center;margin-top:8px"></div>
+    ${!M.published && !(pl.trialGames || pl.games) ? '<button type="button" class="em-lk" id="eDelM" style="display:block;margin:10px auto 0">Xoá khỏi CLB (thêm nhầm)</button>' : ''}
     <div class="em-foot"><button class="em-save" type="button" id="eMem">Lưu thay đổi</button></div>
   </div>`);
   document.querySelectorAll('[data-eg]').forEach((b) => { b.onclick = () => { g = b.dataset.eg; document.querySelectorAll('[data-eg]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   document.querySelectorAll('[data-et]').forEach((b) => { b.onclick = () => { t = b.dataset.et; document.querySelectorAll('[data-et]').forEach((x) => x.classList.toggle('on', x === b)); }; });
   $('#eMem').onclick = async () => { closeSheet(); await upsert([{ nickname: name, full_name: $('#eFull').value.trim(), gender: g, tier: t, only_update: true }]); };
+  $('#ePh').onclick = () => $('#ePhF').click();
+  $('#ePhF').onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    const er = $('#eErr'); er.textContent = 'Đang tải ảnh lên…';
+    try { const d = await PB.cropToDataURL(f); await PB.post({ action: 'set_photo', nickname: name, data: d }); PB.ls.set('pb_photos', null); closeSheet(); toast(`Đã đổi ảnh của ${name}`); refresh(); }
+    catch (e) { er.textContent = 'Chưa đổi được ảnh: ' + (e.message || e); }
+  };
+  const dm_ = $('#eDelM');
+  if (dm_) dm_.onclick = async () => {
+    if (!confirm(`Xoá hẳn ${name} khỏi CLB? Các trận ghép sẵn có ${name} cũng bị bỏ. Không hoàn tác được.`)) return;
+    try { await PB.post({ action: 'delete_member', nickname: name }); closeSheet(); toast(`Đã xoá ${name}`); PRIV = null; refresh(); }
+    catch (e) { $('#eErr').textContent = String(e.message || e); }
+  };
   $('#eAdm').onclick = async () => {
     const to = !pv.is_admin;
     if (!confirm(to ? `Cấp quyền admin cho ${name}?` : (name === me ? 'Bỏ quyền admin của chính bạn?' : `Bỏ quyền admin của ${name}?`))) return;

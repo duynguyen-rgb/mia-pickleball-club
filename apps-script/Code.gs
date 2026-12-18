@@ -42,7 +42,9 @@ function doPost(e) {
     let out;
     switch (body.action) {
       case 'members_public': out = membersPublic_(); break;
-      case 'set_photo': out = setPhoto_(body, verifyToken_(body.token)); break;
+      case 'set_photo': { const u = verifyToken_(body.token), other = String(body.nickname || '').trim();
+        if (other && other !== u.nick) { requirePin_(body); out = setPhoto_(body, { nick: other }); } else out = setPhoto_(body, u); } break;   // admin đổi ảnh hộ
+      case 'delete_member': requirePin_(body); out = deleteMember_(body); break;
       case 'rename_me': out = renameMe_(body, verifyToken_(body.token)); break;
       case 'change_pin': out = changePin_(body, verifyToken_(body.token)); break;
       case 'set_pin': out = setPin_(body); break;
@@ -365,6 +367,29 @@ function upsertMember_(b) {
   row = row >= 0 ? row + 2 : last + 1;
   sh.getRange(row, 1, 1, COLS.members.length).setValues([[id, nick, String(b.full_name || ''), b.tier, '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), active, '', String(b.gender || '')]]);
   return { ok: true, added: nick, member_id: id };
+}
+
+/* Xoá hẳn thành viên thêm nhầm: chỉ khi chưa có trận, chưa có điểm. Đã có lịch sử thì dùng "cho nghỉ". */
+function dropRows_(sh, nCols, keepFn) {
+  const last = sh.getLastRow(); if (last < 2) return;
+  const vals = sh.getRange(2, 1, last - 1, nCols).getValues(), keep = vals.filter(keepFn);
+  if (keep.length === vals.length) return;
+  sh.getRange(2, 1, last - 1, nCols).clearContent();
+  if (keep.length) sh.getRange(2, 1, keep.length, nCols).setValues(keep);
+}
+function deleteMember_(b) {
+  const nick = String(b.nickname || '').trim();
+  const row = memberRow_(nick); if (!row) throw new Error('Không có thành viên ' + nick);
+  if (rows_('matches').some((m) => [m.a1, m.a2, m.b1, m.b2].includes(nick)) || rows_('ratings').some((r) => r.nickname === nick))
+    throw new Error(nick + ' đã có trận hoặc điểm. Không xoá được, hãy dùng "cho nghỉ"');
+  sheet_('members').getRange(row, 1, 1, COLS.members.length).setValues([['', '', '', '', '', '', false, '', '']]);
+  dropRows_(sheet_('attendance'), COLS.attendance.length, (r) => String(r[1]).trim() !== nick);
+  const ss = SpreadsheetApp.getActive();
+  if (ss.getSheetByName('pool')) dropRows_(ss.getSheetByName('pool'), COLS.pool.length, (r) => ![r[1], r[2], r[3], r[4]].map((x) => String(x).trim()).includes(nick));
+  dropRows_(authSheet_(), AUTH_COLS.length, (r) => String(r[0]).trim() !== nick);
+  dropRows_(photoSheet_(), PHOTO_COLS.length, (r) => String(r[0]).trim() !== nick);
+  CacheService.getScriptCache().remove('auth');
+  return { ok: true, deleted: nick };
 }
 
 /* ---------- ngân hàng trận ghép sẵn (ghi thử) ---------- */

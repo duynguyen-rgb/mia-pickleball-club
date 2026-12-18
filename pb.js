@@ -124,7 +124,7 @@
       const x = {
         id: String(m.match_id || ''), sid: String(m.session_id), round: Number(m.round_no) || 0, court: Number(m.court_no) || 0,
         A: [m.a1, m.a2].map((s) => String(s || '').trim()), B: [m.b1, m.b2].map((s) => String(s || '').trim()),
-        sa: toNum(m.score_a), sb: toNum(m.score_b), status: m.status || 'planned'
+        sa: toNum(m.score_a), sb: toNum(m.score_b), status: m.status || 'planned', by: String(m.entered_by || ''), at: String(m.updated_at || '')
       };
       x.played = x.status === 'played' && validScore(x.sa, x.sb) && new Set([...x.A, ...x.B]).size === 4 && [...x.A, ...x.B].every((p) => p && allNames.has(p));
       return x;
@@ -630,6 +630,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);
