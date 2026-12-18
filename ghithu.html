@@ -8,10 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612181227">
 <style>
 :root{--text:#FFFFFF;--sub:#C3BDEB;--card:rgba(10,6,30,.38);--chip:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--div:rgba(255,255,255,.10);--edge:rgba(255,255,255,.20);--orange:#EF4F24;--bg:#150F3C;--ok:#3DDC97;--bad:#FF8A9A;--lime:#C6F432;--ink:#1B1446}
-*{box-sizing:border-box}
-html,body{margin:0}
 body{background:radial-gradient(130% 80% at 50% 0%,#43309A 0%,#261A6E 45%,#150F3C 100%) fixed #150F3C}
 body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
@@ -91,7 +90,6 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 .bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin:4px 0 12px}
 .bar span{display:block;height:100%;background:var(--lime)}
 .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.show{opacity:1}
 .tabs4{display:flex;gap:4px;margin:16px 16px 0;padding:4px;border-radius:12px;background:rgba(255,255,255,.08)}
 .tabs4 button{flex:1;height:38px;border-radius:9px;border:0;background:transparent;font-weight:600;font-size:12.5px;color:var(--sub);white-space:nowrap}
 .tabs4 button[aria-pressed="true"]{background:var(--lime);color:var(--ink);font-weight:800}
@@ -132,10 +130,6 @@ header h1{font-size:30px;font-weight:800;text-transform:uppercase;letter-spacing
 .lock{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--edge);background:transparent;font-weight:700;font-size:12px;color:var(--sub);white-space:nowrap}
 .lock.on{border-color:var(--lime);color:var(--lime);background:rgba(198,244,50,.12)}
 nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:#150F3C;border-top:1px solid rgba(255,255,255,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.tabbar .in{display:flex;gap:4px;width:100%;max-width:440px}
-.ti{flex:1;min-width:0;min-height:58px;border:0;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px 'Be Vietnam Pro',system-ui,sans-serif;color:#D6D1F5;text-decoration:none;cursor:pointer;white-space:nowrap}
-.ti svg{width:24px;height:24px}
-.ti.on{background:#C6F432;color:#1B1446;font-weight:800;box-shadow:0 4px 14px rgba(198,244,50,.35)}
 .dock{bottom:calc(71px + env(safe-area-inset-bottom))!important}
 .app{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
 .toast{bottom:220px!important}
