@@ -211,10 +211,54 @@
   function combos(arr, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+  /* ---------- trận gợi ý của chơi thật (trang Chơi thật + Trang chủ lúc đang đánh) ----------
+   * Trọng số: chia đều số trận trong buổi > không lặp đồng đội > không lặp đối thủ > hai đội ngang điểm > cân nam nữ. */
+  const W_CNT = 25, W_PT = 40, W_OT = 6, W_GAP = 0.4, W_SEX = 30;
+  /* Ghép n trận cho người có mặt, tính tiếp từ các trận đã đánh trong buổi. Không có số ngẫu nhiên: cùng dữ liệu thì mọi máy ra cùng lịch. */
+  function suggest(M, SID, present, done, n) {
+    const ratingOf = (p) => (M.players[p] ? M.players[p].exact : 1000), teamPts = (t) => (ratingOf(t[0]) + ratingOf(t[1])) / 2;
+    const genderOf = (p) => (M.byName[p] && M.byName[p].gender) || '';
+    const people = present.filter((p) => M.byName[p]);
+    if (people.length < 4) return [];
+    const cnt = {}, pc = {}, opp = {}, seen = {};
+    people.forEach((p) => { cnt[p] = 0; });
+    const add = (A, B) => {
+      [...A, ...B].forEach((p) => { if (cnt[p] !== undefined) cnt[p]++; });
+      pc[pk(...A)] = (pc[pk(...A)] || 0) + 1; pc[pk(...B)] = (pc[pk(...B)] || 0) + 1;
+      A.forEach((x) => B.forEach((y) => { opp[pk(x, y)] = (opp[pk(x, y)] || 0) + 1; }));
+    };
+    done.forEach((m) => { add(m.A, m.B); const s = [pk(...m.A), pk(...m.B)].sort().join('#'); seen[s] = (seen[s] || 0) + 1; });
+    const tie = (s) => hash(SID + '|' + s) / 4294967296 * 1e-3;
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const order = people.slice().sort((a, b) => cnt[a] - cnt[b] || tie(a) - tie(b));
+      const cand = order.slice(0, Math.min(order.length, 8)), lo = cnt[order[0]];
+      let best = null, bestC = Infinity;
+      combos(cand, 4).forEach((q) => {
+        const base = q.reduce((t, p) => t + W_CNT * (cnt[p] - lo), 0);
+        [[[q[0], q[1]], [q[2], q[3]]], [[q[0], q[2]], [q[1], q[3]]], [[q[0], q[3]], [q[1], q[2]]]].forEach(([A, B]) => {
+          let c = base + W_PT * ((pc[pk(...A)] || 0) + (pc[pk(...B)] || 0)) + W_GAP * Math.abs(teamPts(A) - teamPts(B));
+          A.forEach((x) => B.forEach((y) => { c += W_OT * (opp[pk(x, y)] || 0); }));
+          if ([...A, ...B].every(genderOf)) { const f = (t) => t.filter((p) => genderOf(p) === 'Nữ').length; c += W_SEX * Math.abs(f(A) - f(B)); }
+          c += tie(A.join() + '/' + B.join());
+          if (c < bestC) { bestC = c; best = [A, B]; }
+        });
+      });
+      const [A, B] = best, s = [pk(...A), pk(...B)].sort().join('#');
+      seen[s] = (seen[s] || 0) + 1;
+      out.push({ id: 'O' + SID.replace(/-/g, '') + '-' + hash(s).toString(36) + '-' + seen[s], A: A.slice(), B: B.slice() });
+      add(A, B);
+    }
+    return out;
+  }
+
   /* ---------- tiện ích nhỏ của 2 trang ---------- */
   /* tên người chơi, tô sáng nếu là mình */
   const nameHtml = (p, me) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
   const isMine = (m, me) => !!me && (m.A.includes(me) || m.B.includes(me));
+  /* ai được nhập tỷ số trận chưa có kết quả: admin, hoặc thành viên đã đăng nhập và có mặt buổi đó.
+     Sửa / xoá trận đã có tỷ số, thêm trận tự chọn, điểm danh, chốt buổi: chỉ admin. */
+  const canEnter = (T) => !!T && !T.closed && (PB.adminView() || (!!PB.session() && !!PB.me() && T.present.includes(PB.me())));
   /* tự tải lại dữ liệu: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở hoặc đang mở tấm trượt.
      o: { apply(model), model(), state() }. Trả về { refresh() (báo lỗi), soft(force) (im lặng) } */
   function autoRefresh(o) {
@@ -229,5 +273,5 @@
     return { refresh, soft };
   }
 
-  PB.match = { nameHtml, isMine, autoRefresh, check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
+  PB.match = { suggest, nameHtml, isMine, canEnter, autoRefresh, check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
 })(typeof window !== 'undefined' ? window : globalThis);

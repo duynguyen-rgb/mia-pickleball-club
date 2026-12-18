@@ -194,7 +194,7 @@ function renderToday() {
   waiting.forEach((m) => { if (shownWait < cap) { T.order.push(m.id); shownWait++; } });
   const list = T.order.map((id) => doneIdx.has(id) ? { d: T.done[doneIdx.get(id)], i: doneIdx.get(id) } : { m: free.find((x) => x.id === id) });
   persist();
-  const canEnter = isAdm() && !T.closed;
+  const canEnter = PB.match.canEnter(T);
   const rowT = (m) => `${numTag(m.id)}<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
     ${PB.match.presenceHtml(M, T)}
@@ -218,7 +218,7 @@ function renderToday() {
   PB.match.bindPresence(M, T, SID, isAdm(), renderToday, toast);
   PB.match.bindScoreRows(free, draft, () => $('#todayErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
     const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast('Đã ghi kết quả'); };
-    if (!isAdm()) return askPin(go);
+    if (!PB.match.canEnter(T)) return askPin(go);
     go();
   });
   document.querySelectorAll('[data-unlive]').forEach((b) => { b.onclick = () => { T.live.splice(+b.dataset.unlive, 1); persist(); renderToday(); }; });
@@ -286,7 +286,7 @@ function saveOne(m, sa, sb) {
 function renderPool() {
   $('#dock').style.display = 'none';
   const st = trialStats(), open = openPool(), more = neededMore(), closedAt = M.trial.closedAt;
-  const adm = isAdm(), canEnter = adm && !closedAt && SID && !T.closed;
+  const adm = isAdm(), canEnter = !closedAt && SID && PB.match.canEnter(T);
   const by = {};
   M.trial.played.forEach((m) => { if (m.sid !== SID) (by[m.sid] ||= []).push({ id: m.id, A: m.A, B: m.B, sa: String(m.sa), sb: String(m.sb) }); });
   if (T && T.done.length) by[SID] = T.done.slice();
@@ -330,7 +330,7 @@ function renderPool() {
   const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
   PB.match.bindScoreRows(open, draft, () => $('#openErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
     const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast(`Đã ghi ${sa}–${sb} vào buổi ${dm(SID)}`); };
-    if (!isAdm()) return askPin(go);
+    if (!PB.match.canEnter(T)) return askPin(go);
     go();
   });
   document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { const list = open.slice(); const m = list.splice(+b.dataset.rm, 1)[0]; if (!await PB.ask({ t: 'Bỏ trận ghép sẵn này?', d: `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, ok: 'Bỏ trận', danger: true, icon: 'trash' })) return; savePool(list, 'Đã xoá trận ghép sẵn'); }; });

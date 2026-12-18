@@ -15,8 +15,7 @@ const fmt1 = (v) => PB.ui.signed(v, 1);
 const nm = (p) => PB.match.nameHtml(p, me);
 const isMine = (m) => PB.match.isMine(m, me);
 
-/* Trọng số chọn trận gợi ý: chia đều số trận trong buổi > không lặp đồng đội > không lặp đối thủ > hai đội ngang điểm */
-const W_CNT = 25, W_PT = 40, W_OT = 6, W_GAP = 0.4, W_SEX = 30, SHOW_NEXT = 6;
+const SHOW_NEXT = 6;
 
 /* ================= buổi đang nhập ================= */
 const offSid = (sid) => M.P.phaseOf(sid) === 'official';
@@ -43,43 +42,9 @@ const saveResults = saver.queue, pushNow = saver.push, showSync = saver.show;
 /* ================= trận gợi ý ================= */
 const ratingOf = (p) => (M.players[p] ? M.players[p].exact : 1000);
 const teamPts = (t) => (ratingOf(t[0]) + ratingOf(t[1])) / 2;
-const genderOf = (p) => (M.byName[p] && M.byName[p].gender) || '';
 const doneOk = () => T.done.filter((m) => check(m.sa, m.sb).s === 'ok');
-/* Ghép n trận cho người có mặt, tính tiếp từ các trận đã đánh trong buổi. Không có số ngẫu nhiên: cùng dữ liệu thì mọi máy ra cùng lịch. */
-function suggest(n) {
-  const people = T.present.filter((p) => M.byName[p]);
-  if (people.length < 4) return [];
-  const cnt = {}, pc = {}, opp = {}, seen = {};
-  people.forEach((p) => { cnt[p] = 0; });
-  const add = (A, B) => {
-    [...A, ...B].forEach((p) => { if (cnt[p] !== undefined) cnt[p]++; });
-    pc[pk(...A)] = (pc[pk(...A)] || 0) + 1; pc[pk(...B)] = (pc[pk(...B)] || 0) + 1;
-    A.forEach((x) => B.forEach((y) => { opp[pk(x, y)] = (opp[pk(x, y)] || 0) + 1; }));
-  };
-  T.done.forEach((m) => { add(m.A, m.B); const s = [pk(...m.A), pk(...m.B)].sort().join('#'); seen[s] = (seen[s] || 0) + 1; });
-  const tie = (s) => PB.match.hash(SID + '|' + s) / 4294967296 * 1e-3;
-  const out = [];
-  for (let k = 0; k < n; k++) {
-    const order = people.slice().sort((a, b) => cnt[a] - cnt[b] || tie(a) - tie(b));
-    const cand = order.slice(0, Math.min(order.length, 8)), lo = cnt[order[0]];
-    let best = null, bestC = Infinity;
-    PB.match.combos(cand, 4).forEach((q) => {
-      const base = q.reduce((t, p) => t + W_CNT * (cnt[p] - lo), 0);
-      [[[q[0], q[1]], [q[2], q[3]]], [[q[0], q[2]], [q[1], q[3]]], [[q[0], q[3]], [q[1], q[2]]]].forEach(([A, B]) => {
-        let c = base + W_PT * ((pc[pk(...A)] || 0) + (pc[pk(...B)] || 0)) + W_GAP * Math.abs(teamPts(A) - teamPts(B));
-        A.forEach((x) => B.forEach((y) => { c += W_OT * (opp[pk(x, y)] || 0); }));
-        if ([...A, ...B].every(genderOf)) { const f = (t) => t.filter((p) => genderOf(p) === 'Nữ').length; c += W_SEX * Math.abs(f(A) - f(B)); }
-        c += tie(A.join() + '/' + B.join());
-        if (c < bestC) { bestC = c; best = [A, B]; }
-      });
-    });
-    const [A, B] = best, s = [pk(...A), pk(...B)].sort().join('#');
-    seen[s] = (seen[s] || 0) + 1;
-    out.push({ id: 'O' + SID.replace(/-/g, '') + '-' + PB.match.hash(s).toString(36) + '-' + seen[s], A: A.slice(), B: B.slice() });
-    add(A, B);
-  }
-  return out;
-}
+/* trận gợi ý: thuật toán dùng chung ở pb-match (Trang chủ cũng dùng để báo "trận tiếp theo của bạn") */
+const suggest = (n) => PB.match.suggest(M, SID, T.present, T.done, n);
 /* số trận gợi ý cho cả buổi: mỗi người có mặt khoảng 4 trận, trừ phần đã đánh */
 const planSize = () => Math.max(0, Math.ceil(T.present.length * 4 / 4) - doneOk().length);
 const busySet = () => new Set(T.live.flatMap((m) => [...m.A, ...m.B]));
@@ -137,15 +102,15 @@ function doneRows(list, canEdit) {
       <span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa)}–${esc(m.sb)}</span>${canEdit ? `<button class="ghost" type="button" data-edit="${i}">Sửa</button>` : ''}</div>`; }).join('');
 }
 function renderToday() {
-  const adm = isAdm(), open = !T.closed, busy = busySet();
+  const adm = isAdm(), open = !T.closed, busy = busySet(), canIn = PB.match.canEnter(T);
   const next = suggest(Math.max(planSize(), SHOW_NEXT)).filter((m) => ![...m.A, ...m.B].some((p) => busy.has(p))).slice(0, SHOW_NEXT);
   const done = T.done.slice().reverse();
   $('#body').innerHTML = `
     ${dayPicker()}${remind()}
     ${T.closed ? `<div class="card"><h3>Buổi đã chốt<small>${doneOk().length} trận</small></h3><div class="note">Điểm đã tính. Xem điểm từng người ở mục <b>Chốt buổi</b>.</div></div>` : PB.match.presenceHtml(M, T)}
     ${open ? `<div class="card"><h3>Trận tiếp theo<small>${T.present.length < 4 ? 'cần ít nhất 4 người có mặt' : 'gợi ý theo người có mặt'}</small></h3>
-      ${next.length ? next.map((m) => adm ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
-        : `<div class="mrow${isMine(m) ? ' mine' : ''}">${teamsT(m)}<span class="res c-sub fs12">gợi ý</span></div>`).join('') + (adm ? '<div class="err mt6" id="nextErr"></div>' : '')
+      ${next.length ? next.map((m) => canIn ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}">${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}">${teamsT(m)}<span class="res c-sub fs12">gợi ý</span></div>`).join('') + (canIn ? '<div class="err mt6" id="nextErr"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Chạm tên người có mặt ở trên để máy gợi ý trận.' : 'Hết trận gợi ý.'}</div>`}
       ${adm ? '<button class="addm" type="button" id="addBtn">+ Thêm trận tự chọn</button>' : ''}</div>` : ''}
     <div class="card"><h3>Đã đánh buổi này<small>${doneOk().length} trận</small></h3>
@@ -177,8 +142,8 @@ const teamsT = (m) => `<div class="t"><div class="a">${m.A.map(nm).join(' + ')}<
 /* ô nhập tỷ số ngay trên dòng trận gợi ý (giống trang Ghi thử) */
 function bindEnter(list, errSel) {
   PB.match.bindScoreRows(list, draft, () => $(errSel), (m) => `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, (m, sa, sb) => {
-    if (needAdmin(() => {})) return;
     if (T.closed) return toast('Buổi đã chốt. Mở lại ở mục Chốt buổi rồi mới sửa');
+    if (!PB.match.canEnter(T) && needAdmin(() => {})) return;
     if (T.done.some((x) => x.id === m.id)) return;
     saveOne(m, sa, sb); render(); toast(`Đã ghi ${sa}–${sb} vào buổi ${dm(SID)}`);
   });
@@ -230,15 +195,15 @@ function openAdd() {
 
 /* ---- tab Lịch trận: toàn bộ trận gợi ý của buổi + các buổi chơi thật trước ---- */
 function renderPlan() {
-  const adm = isAdm(), list = T.closed ? [] : suggest(planSize()), busy = busySet();
+  const adm = isAdm(), list = T.closed ? [] : suggest(planSize()), busy = busySet(), canIn = PB.match.canEnter(T);
   const per = {}; T.present.forEach((p) => { per[p] = 0; }); doneOk().forEach((m) => [...m.A, ...m.B].forEach((p) => { if (per[p] !== undefined) per[p]++; }));
   const plan = Object.assign({}, per); list.forEach((m) => [...m.A, ...m.B].forEach((p) => { if (plan[p] !== undefined) plan[p]++; }));
   const past = Object.values(M.sessions).filter((s) => s.phase === 'official' && s.sid !== SID && hasPlayed(s.sid)).sort((a, b) => (a.sid < b.sid ? 1 : -1)).slice(0, 6);
   $('#body').innerHTML = `
     ${dayPicker()}
     ${T.closed ? '' : `<div class="card"><h3>Lịch gợi ý buổi ${dm(SID)}<small>${list.length} trận · ${T.present.length} người</small></h3>
-      ${list.length ? list.map((m, i) => adm && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}"><span class="num">${i + 1}</span>${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
-        : `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span>${teamsT(m)}</div>`).join('') + (adm ? '<div class="err mt6" id="planErr"></div>' : '')
+      ${list.length ? list.map((m, i) => canIn && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''} g6" data-open="${esc(m.id)}"><span class="num">${i + 1}</span>${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span>${teamsT(m)}</div>`).join('') + (canIn ? '<div class="err mt6" id="planErr"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Cần ít nhất 4 người có mặt. Điểm danh ở mục Hôm nay.' : 'Mỗi người đã đủ khoảng 4 trận.'}</div>`}
       ${T.present.length ? `<details class="mt8"><summary class="note" style="cursor:pointer">Số trận mỗi người (đã đánh + gợi ý)</summary>
         ${T.present.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· ${Math.round(ratingOf(p))} điểm</small></span><span class="d" style="font-size:16px">${per[p]} + ${plan[p] - per[p]}</span></div>`).join('')}</details>` : ''}

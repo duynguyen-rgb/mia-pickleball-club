@@ -24,7 +24,8 @@ function goBtn(nx) {
   if (s && s.status === 'closed') return '';
   if (!me) return `<a class="${cls}" href="buoi.html">Chọn tên để đăng ký</a>`;
   if (busy) return `<button class="${cls}" type="button" disabled>Đang lưu…</button>`;
-  return PB.attend.buttons(PB.attend.groups(M, nx.sid, pending), me, cls, 'off');
+  const forDay = nx.sid === PB.sidOf(new Date()) ? '' : `<div class="forday">Đang báo cho buổi ${DOW_LONG[nx.date.getDay()]} ${dshort(nx.date)}</div>`;
+  return PB.attend.buttons(PB.attend.groups(M, nx.sid, pending), me, cls, 'off') + forDay;
 }
 
 /* ---------- phần dùng chung cho 2 giai đoạn ---------- */
@@ -56,9 +57,58 @@ function goStack(going) {
   return `<button class="stack" type="button" id="goList">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span><span class="t2">Xem ai đi ›</span></button>`;
 }
 
+/* ---------- đang đánh: trận tiếp theo của mình ----------
+ * Hàng chờ tính trên máy, cùng cách với trang nhập trận nên mọi máy ra cùng thứ tự:
+ * ghi thử = trận ghép sẵn chưa đánh, đủ 4 người có mặt, ưu tiên người còn thiếu trận / đồng đội;
+ * chơi thật = trận gợi ý (PB.match.suggest) theo người có mặt và các trận đã đánh trong buổi. */
+const inMatch = (m, p) => m.A.includes(p) || m.B.includes(p);
+function liveInfo(nx) {
+  const s = M.sessions[nx.sid], present = goingList(nx.sid), here = new Set(present);
+  const done = s ? s.matches.filter((m) => m.played) : [];
+  let queue;
+  if (M.published) queue = PB.match.suggest(M, nx.sid, present, done, Math.max(8, present.length));
+  else {
+    const used = new Set([...M.trial.played.map((m) => m.id), ...done.map((m) => m.id)]), P = M.P;
+    const lack = (p) => { const x = M.players[p] || {}; return Math.max(0, P.trialMinMatches - (x.trialGames || 0)) * 3 + Math.max(0, P.trialMinPartners - (x.trialPartners || 0)); };
+    const score = (m) => [...m.A, ...m.B].reduce((t, p) => t + lack(p), 0);
+    queue = M.trial.pool.filter((m) => !used.has(m.id) && [...m.A, ...m.B].every((p) => here.has(p) && M.byName[p])).sort((a, b) => score(b) - score(a));
+  }
+  const idx = me ? queue.findIndex((m) => inMatch(m, me)) : -1;
+  const mine = me ? done.filter((m) => inMatch(m, me)) : [];
+  const res = (m) => { const a = m.A.includes(me), my = a ? m.sa : m.sb, th = a ? m.sb : m.sa; return { win: my > th, my, th, partner: (a ? m.A : m.B).find((p) => p !== me), opp: a ? m.B : m.A }; };
+  return { queue, idx, next: idx >= 0 ? queue[idx] : null, here: me && here.has(me), mine: mine.map(res), wins: mine.map(res).filter((r) => r.win).length, done };
+}
+const lastText = (L) => { const r = L.mine[L.mine.length - 1]; return r ? `Vừa xong: ${r.win ? 'thắng' : 'thua'} ${r.my}–${r.th} cùng ${esc(r.partner)}` : ''; };
+const matchPage = () => (M.published ? 'admin.html' : 'ghithu.html');
+/* trạng thái của mình khi chưa có trận trong hàng chờ */
+function liveNote(L) {
+  if (!me) return 'Chọn tên để xem trận của bạn';
+  if (!L.here) return 'Bạn chưa báo có mặt. Báo đi để admin xếp trận cho bạn';
+  return 'Chưa có trận gợi ý cho bạn, chờ admin ghép thêm';
+}
+/* khung cam lúc đang đánh: số trận / thắng hôm nay, còn mấy trận tới lượt, trận tới, trận vừa xong */
+function liveHero(nx) {
+  const P = M.P, L = liveInfo(nx), n = L.next;
+  const mates = n ? (n.A.includes(me) ? [n.A, n.B] : [n.B, n.A]) : null;
+  return `<section class="hero now fade"><div class="k">ĐANG ĐÁNH · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)} · ${hhmm(P.start)}–${hhmm(P.end)}</div>
+    <div class="lv-me"><div><b>${L.mine.length}</b><small>trận hôm nay</small></div><div><b>${L.wins}</b><small>thắng</small></div><div><b>${n ? L.idx : '–'}</b><small>trận nữa tới lượt</small></div></div>
+    <div class="lv-line">${n ? `Trận tới: cùng <b>${esc(mates[0].find((p) => p !== me))}</b> gặp ${mates[1].map(esc).join(' + ')}` : liveNote(L)}</div>
+    ${lastText(L) ? `<div class="lv-last">${lastText(L)}</div>` : ''}
+    ${L.here ? '' : goBtn(nx)}
+    <a class="lv-all" href="${matchPage()}">Xem cả lịch trận hôm nay ›</a></section>`;
+}
+/* buổi tới; chế độ Đang đánh chạy từ giờ bắt đầu tới quá giờ kết thúc 1 tiếng (18:00–21:00), trong lúc đó Trang chủ vẫn giữ buổi hôm nay */
+const LIVE_AFTER_H = 1;
+function nextS() {
+  const P = M.P, nx = PB.nextSession(P, null, LIVE_AFTER_H), now = new Date(), h = now.getHours() + now.getMinutes() / 60;
+  if (nx.today && h >= P.start && h < P.end + LIVE_AFTER_H) nx.live = true;
+  return nx;
+}
+
 /* khung cam buổi tới: ngày giờ, sân, ai đi, nút báo đi (chung 2 giai đoạn) */
 function hero() {
-  const P = M.P, nx = PB.nextSession(P), isToday = nx.sid === PB.sidOf(new Date());
+  const P = M.P, nx = nextS(), isToday = nx.sid === PB.sidOf(new Date());
+  if (nx.live) return liveHero(nx);
   return `<section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
       ${venueRow(P)}
@@ -104,7 +154,7 @@ function render() {
   if (M.published) renderOfficial(); else renderTrial();
   /* pháo hoa trên bục top 3: bắn liên tục (tự dừng khi chuyển tab / khoá máy) */
   const st = $('#stage'); if (st && M.skill.ranked.length) { fx = PB.ui.fireworks(st, $('#fx')); fx.show(Infinity); }
-  const sid = PB.nextSession(M.P).sid;
+  const sid = nextS().sid;
   PB.attend.bind((going) => toggleGoing(sid, going));
   const gl = $('#goList'); if (gl) gl.onclick = () => PB.attend.sheet(M, sid, pending, me);
 }

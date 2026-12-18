@@ -62,7 +62,7 @@ function doPost(e) {
       case 'reset_pin': requirePin_(body); out = resetPin_(body); break;
       case 'set_admin': requirePin_(body); out = setAdmin_(body); break;
       case 'going': out = going_(body, verifyToken_(body.token)); break;
-      case 'save_matches': out = saveMatches_(body, requirePin_(body)); break;
+      case 'save_matches': out = saveMatches_(body, body.token ? verifyToken_(body.token) : requirePin_(body)); break;   // thành viên đã đăng nhập cũng lưu được; chỉ nhập, không sửa: web chặn
       case 'close_session': requirePin_(body); out = closeSession_(body.session_id); break;
       case 'reopen_session': requirePin_(body); out = reopenSession_(body.session_id); break;
       case 'check_pin': requirePin_(body); out = { ok: true }; break;

@@ -92,3 +92,12 @@ button.stack{width:100%;border:0;background:none;padding:0;color:inherit;font:in
 .stage .bh h2{letter-spacing:.06em}
 .stage .podium{padding:8px 0 0}
 .empty{margin:14px 12px 0;padding:16px;border-radius:16px;background:var(--card);text-align:center;font-size:13px;color:var(--sub)}
+/* đang đánh: số liệu hôm nay của mình + trận tới */
+.forday{margin-top:8px;font-size:12px;font-weight:700;opacity:.85;text-align:center}
+.lv-last{margin-top:6px;font-size:13px;font-weight:600;opacity:.9}
+.lv-all{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;border-radius:14px;background:#fff;color:var(--orange);font-weight:800;font-size:15px;text-decoration:none}
+.lv-me{display:flex;gap:8px;margin-top:12px}
+.lv-me div{flex:1;padding:10px;border-radius:14px;background:rgba(27,20,70,.28)}
+.lv-me b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1}
+.lv-me small{font-size:12px;font-weight:700;opacity:.9}
+.lv-line{margin-top:10px;font-size:15px;font-weight:600;line-height:1.35}
