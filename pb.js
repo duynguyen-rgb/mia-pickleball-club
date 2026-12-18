@@ -545,14 +545,14 @@
     $p('#ppAv').onclick = () => { if (!photo) return $p('#ppF').click(); const m = $p('#ppAvm'); m.hidden = !m.hidden; };
     $p('#ppPick').onclick = () => $p('#ppF').click();
     if ($p('#ppDel')) $p('#ppDel').onclick = async () => {
-      if (!confirm('Xoá ảnh đại diện?')) return;
+      if (!await ask({ t: 'Xoá ảnh đại diện?', ok: 'Xoá ảnh', danger: true, icon: 'trash' })) return;
       try { await root.PB.post({ action: 'set_photo', data: '' }); ls.set(PKEY, null); done(); } catch (x) { $p('#ppAE').textContent = String(x.message || x); }
     };
     $p('#ppNs').onclick = async () => {
       const b = $p('#ppNs'), er = $p('#ppNE'), v = $p('#ppN').value.trim().replace(/\s+/g, ' ');
       if (!v) { er.textContent = 'Biệt danh không được để trống'; return; }
       if (v === s.nick) { $p('#ppNbox').hidden = true; return; }
-      if (!confirm(`Đổi biệt danh từ "${s.nick}" thành "${v}"?`)) return;
+      if (!await ask({ t: 'Đổi biệt danh?', d: `${s.nick} → ${v}`, ok: 'Đổi biệt danh', icon: 'edit' })) return;
       busy(b, 'Đang đổi…'); er.textContent = '';
       try { const r = await root.PB.post({ action: 'rename_me', new_nickname: v }); saveSession(r); done(); }
       catch (x) { er.textContent = String(x.message || x); busy(b); }
@@ -575,7 +575,54 @@
       try { await root.PB.post({ action: 'claim_admin', admin_pin: v }); setAdmin(true); done(); }
       catch (x) { er.textContent = String(x.message || x); busy(b); }
     };
-    $p('#ppOut').onclick = () => { if (confirm('Đăng xuất? Lần sau phải chọn tên và nhập mã lại.')) logout(); };
+    $p('#ppOut').onclick = async () => { if (await ask({ t: 'Đăng xuất?', d: 'Lần sau phải chọn tên và nhập mã lại.', ok: 'Đăng xuất', danger: true, icon: 'out' })) logout(); };
+  }
+  /* Hộp xác nhận của app, thay confirm() của trình duyệt.
+     PB.ask({ t: tiêu đề, d: mô tả, ok: chữ nút đồng ý, no: chữ nút huỷ, danger: true nếu không hoàn tác được, icon }) → Promise<boolean>. */
+  const ASK_IC = {
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    out: '<path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2M9 12h12l-3-3M18 15l3-3"/>',
+    userx: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M17 9l4 4M21 9l-4 4"/>',
+    user: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 11l2 2l4-4"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/>',
+    shield: '<path d="M12 3a12 12 0 0 0 8.5 3A12 12 0 0 1 12 21A12 12 0 0 1 3.5 6A12 12 0 0 0 12 3"/>',
+    swap: '<path d="M4 7h14l-3-3M20 17H6l3 3"/>',
+    check: '<path d="M5 12l5 5L20 7"/>',
+    edit: '<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>',
+    alert: '<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/>'
+  };
+  function ask(o) {
+    if (typeof o === 'string') o = { t: o };
+    if (typeof document === 'undefined') return Promise.resolve(false);
+    return new Promise((res) => {
+      const prev = document.activeElement, el = document.createElement('div');
+      const ic = ASK_IC[o.icon] || ASK_IC[o.danger ? 'alert' : 'check'];
+      el.className = 'pbAsk' + (o.danger ? ' pbAskD' : '');
+      el.innerHTML = `<div class="pbAskC" role="alertdialog" aria-modal="true" aria-labelledby="pbAskT"${o.d ? ' aria-describedby="pbAskD"' : ''}>
+        <div class="pbAskI" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></div>
+        <div class="pbAskT" id="pbAskT">${escH(o.t || 'Xác nhận?')}</div>
+        ${o.d ? `<div class="pbAskX" id="pbAskD">${escH(o.d)}</div>` : ''}
+        <div class="pbAskB"><button type="button" class="pbAskN">${escH(o.no || 'Huỷ')}</button><button type="button" class="pbAskY">${escH(o.ok || 'Đồng ý')}</button></div>
+      </div>`;
+      let over = false;
+      const end = (v) => {
+        if (over) return; over = true;
+        document.removeEventListener('keydown', key, true);
+        el.classList.add('pbAskOut'); setTimeout(() => el.remove(), 140);
+        try { if (prev && prev.focus) prev.focus(); } catch (e) {}
+        res(v);
+      };
+      const key = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
+        else if (e.key === 'Tab') { const b = [...el.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); }
+      };
+      el.addEventListener('click', (e) => { if (e.target === el) end(false); });
+      el.querySelector('.pbAskN').onclick = () => end(false);
+      el.querySelector('.pbAskY').onclick = () => end(true);
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(el);
+      el.querySelector(o.danger ? '.pbAskN' : '.pbAskY').focus();
+    });
   }
   function myPhoto(nick) { let raw = lastRaw; if (!raw) { try { raw = JSON.parse(ls.get(CACHE)); } catch (e) {} } const m = ((raw && raw.members) || []).find((x) => String(x.nickname).trim() === nick); return m ? photoOf(nick, m.photo_url) : ''; }
   function decorate() {
@@ -639,7 +686,21 @@
 #pbProf .pp-go{width:100%;min-height:48px;margin:8px 0 10px;border-radius:14px;border:0;background:#C6F432;color:#1B1446;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif}#pbProf .pp-go:disabled{opacity:.5}
 #pbProf .pp-er{min-height:18px;margin-top:6px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}#pbProf .pp-er.pp-ok{color:#7CE3A1}
 #pbProf .pp-out{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif}
-#pbProf [hidden]{display:none!important}`;
+#pbProf [hidden]{display:none!important}
+.pbAsk{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,6,32,.72);animation:pbAskF .16s ease-out;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+.pbAsk.pbAskOut{opacity:0;transition:opacity .14s}
+.pbAskC{width:100%;max-width:320px;background:#241A5C;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 18px 16px;text-align:center;color:#fff;animation:pbAskS .18s ease-out}
+.pbAskI{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(198,244,50,.14);color:#C6F432}
+.pbAskD .pbAskI{background:rgba(255,107,107,.16);color:#FF8A8A}
+.pbAskT{font-size:18px;font-weight:800;line-height:1.3}
+.pbAskX{margin-top:8px;font-size:14px;line-height:1.5;color:#C3BDEB;white-space:pre-line}
+.pbAskB{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pbAskB button{min-height:48px;border-radius:14px;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;padding:0 10px}
+.pbAskN{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
+.pbAskY{background:#C6F432;color:#1B1446;border:0;font-weight:800!important}
+.pbAskD .pbAskY{background:#FF6B6B;color:#fff}
+.pbAskB button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@keyframes pbAskF{from{opacity:0}}@keyframes pbAskS{from{opacity:0;transform:scale(.94)}}`;
     st.textContent += '.pbNoAnim *{animation:none!important}';
     const put = () => { if (!document.getElementById('pbTopCss')) document.head.appendChild(st); decorate(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
@@ -648,6 +709,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { ask, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

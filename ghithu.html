@@ -215,7 +215,7 @@ input.txt.em-in{width:100%;flex:none;height:48px;border-radius:12px;color:var(--
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181030';
+window.PB_BUILD = '202612181047';
 (function () {
   var busy = false;
   function check() {
@@ -231,7 +231,7 @@ window.PB_BUILD = '202612181030';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181030"></script>
+<script src="pb.js?v=202612181047"></script>
 <script>
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua pb.js. Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
@@ -587,7 +587,7 @@ function editDone(i) {
   const upd = () => { a.value = a.value.replace(/\D/g, ''); b.value = b.value.replace(/\D/g, ''); const c = check(a.value, b.value); sv.disabled = c.s !== 'ok'; er.textContent = c.s === 'bad' ? c.why : ''; };
   a.oninput = upd; b.oninput = upd; upd();
   sv.onclick = () => { m.sa = a.value; m.sb = b.value; closeSheet(); saveResults(); render(); toast('Đã sửa kết quả'); };
-  $('#eDel').onclick = () => { if (!confirm('Xoá kết quả trận này?')) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); };
+  $('#eDel').onclick = async () => { if (!await PB.ask({ t: 'Xoá kết quả trận này?', d: 'Tỷ số đã nhập sẽ mất.', ok: 'Xoá trận', danger: true, icon: 'trash' })) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); };
 }
 /* ---- tab Lịch trận: trận ghép sẵn chưa đánh (nhập tỷ số ngay tại chỗ) + trận đã đánh theo buổi ---- */
 const draft = {};   // tỷ số đang gõ dở ở từng trận chưa đánh
@@ -644,11 +644,11 @@ function renderPool() {
     b.onclick = async () => { if (b.dataset.day === SID) return; if (T.dirty) await pushNow(); loadSession(b.dataset.day); render(); };
   });
   const g = $('#genBtn');
-  if (g) g.onclick = () => {
+  if (g) g.onclick = async () => {
     const n = Math.max(more, 4), reg = T ? T.present.filter((p) => M.byName[p]) : [];
     const n1 = reg.length >= 4 ? Math.min(n, reg.length) : 0;
     const how = n1 ? `${n1} trận đầu ưu tiên cho ${reg.length} người đã đăng ký buổi ${dm(SID)}, ${n - n1} trận còn lại chia cho cả CLB.` : 'Chưa đủ 4 người đăng ký buổi tới nên ghép cho cả CLB.';
-    if (!confirm(`${open.length ? `Bỏ ${open.length} trận chưa đánh và ghép lại ${n} trận mới.` : `Ghép ${n} trận.`}\n${how}`)) return;
+    if (!await PB.ask({ t: open.length ? `Ghép lại ${n} trận mới?` : `Ghép ${n} trận?`, d: (open.length ? `Bỏ ${open.length} trận chưa đánh, giữ các trận đã đánh.\n` : '') + how, ok: open.length ? 'Ghép lại' : 'Ghép trận', icon: 'swap' })) return;
     const first = n1 ? generate(n1, reg) : [];
     const rest = (n - n1 > 0 ? generate(n - n1, null, first) : []).map((x) => ({ ...x, id: x.id + 'b' }));
     savePool(first.concat(rest), `Đã ghép ${n} trận`);
@@ -678,7 +678,7 @@ function renderPool() {
       go();
     };
   });
-  document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { const list = open.slice(); const m = list.splice(+b.dataset.rm, 1)[0]; if (!confirm(`Xoá trận ${m.A.join(' + ')} gặp ${m.B.join(' + ')} khỏi danh sách ghép sẵn?`)) return; savePool(list, 'Đã xoá trận ghép sẵn'); }; });
+  document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { const list = open.slice(); const m = list.splice(+b.dataset.rm, 1)[0]; if (!await PB.ask({ t: 'Bỏ trận ghép sẵn này?', d: `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, ok: 'Bỏ trận', danger: true, icon: 'trash' })) return; savePool(list, 'Đã xoá trận ghép sẵn'); }; });
   document.querySelectorAll('[data-sw]').forEach((b) => {
     b.onclick = () => {
       const [i, side, j] = b.dataset.sw.split('|'), m = open[+i], who = m[side][+j], inM = [...m.A, ...m.B];
@@ -741,10 +741,10 @@ function renderMembers() {
     b.onclick = () => { const [name, t] = b.dataset.mt.split('|'); if (M.byName[name].tier !== t) upsert([{ nickname: name, tier: t, only_update: true }]); };
   });
   document.querySelectorAll('[data-back]').forEach((b) => {
-    b.onclick = () => { const m = M.inactive.find((x) => x.name === b.dataset.back); if (!m || !confirm(`Cho ${m.name} quay lại CLB?`)) return; upsert([{ nickname: m.name, tier: m.tier, active: true, only_update: true }]); };
+    b.onclick = async () => { const m = M.inactive.find((x) => x.name === b.dataset.back); if (!m || !await PB.ask({ t: `Cho ${m.name} quay lại CLB?`, d: `${m.name} đăng nhập được và được ghép trận trở lại.`, ok: 'Cho quay lại', icon: 'user' })) return; upsert([{ nickname: m.name, tier: m.tier, active: true, only_update: true }]); };
   });
   document.querySelectorAll('[data-off]').forEach((b) => {
-    b.onclick = () => { const name = b.dataset.off; if (!confirm(`Cho ${name} nghỉ? Lịch sử trận vẫn giữ. ${name} sẽ không đăng nhập được nữa cho tới khi admin cho quay lại.`)) return; upsert([{ nickname: name, tier: M.byName[name].tier, active: false, only_update: true }]); };
+    b.onclick = async () => { const name = b.dataset.off; if (!await PB.ask({ t: `Cho ${name} nghỉ?`, d: `Lịch sử trận vẫn giữ. ${name} không đăng nhập được cho tới khi admin cho quay lại.`, ok: 'Cho nghỉ', danger: true, icon: 'userx' })) return; upsert([{ nickname: name, tier: M.byName[name].tier, active: false, only_update: true }]); };
   });
 }
 function openAdd() {
@@ -819,19 +819,19 @@ function editMember(name) {
   };
   const dm_ = $('#eDelM');
   if (dm_) dm_.onclick = async () => {
-    if (!confirm(`Xoá hẳn ${name} khỏi CLB? Các trận ghép sẵn có ${name} cũng bị bỏ. Không hoàn tác được.`)) return;
+    if (!await PB.ask({ t: `Xoá hẳn ${name} khỏi CLB?`, d: `Các trận ghép sẵn có ${name} cũng bị bỏ. Không hoàn tác được.`, ok: 'Xoá hẳn', danger: true, icon: 'trash' })) return;
     try { await PB.post({ action: 'delete_member', nickname: name }); closeSheet(); toast(`Đã xoá ${name}`); PRIV = null; refresh(); }
     catch (e) { $('#eErr').textContent = String(e.message || e); }
   };
   $('#eAdm').onclick = async () => {
     const to = !pv.is_admin;
-    if (!confirm(to ? `Cấp quyền admin cho ${name}?` : (name === me ? 'Bỏ quyền admin của chính bạn?' : `Bỏ quyền admin của ${name}?`))) return;
+    if (!await PB.ask({ t: to ? `Cấp quyền admin cho ${name}?` : (name === me ? 'Bỏ quyền admin của chính bạn?' : `Bỏ quyền admin của ${name}?`), d: to ? `${name} sẽ nhập tỷ số, ghép trận và sửa thành viên được.` : '', ok: to ? 'Cấp quyền' : 'Bỏ quyền', danger: !to, icon: 'shield' })) return;
     try { await PB.post({ action: 'set_admin', nickname: name, is_admin: to }); if (name === me) PB.setAdmin(to); closeSheet(); toast(to ? `${name} đã là admin` : `Đã bỏ quyền admin của ${name}`); PRIV = null; refresh(); }
     catch (e) { toast('Chưa lưu được: ' + (e.message || e)); }
   };
   const rs = $('#eRst');
   if (rs) rs.onclick = async () => {
-    if (!confirm(`Đặt lại mã của ${name}? Máy đang đăng nhập của ${name} sẽ bị thoát, lần sau ${name} tự đặt mã mới.`)) return;
+    if (!await PB.ask({ t: `Đặt lại mã của ${name}?`, d: `Máy đang đăng nhập của ${name} sẽ bị thoát, lần sau ${name} tự đặt mã mới.`, ok: 'Đặt lại mã', danger: true, icon: 'key' })) return;
     try { await PB.post({ action: 'reset_pin', nickname: name }); closeSheet(); toast(`Đã đặt lại mã của ${name}`); PRIV = null; refresh(); if (name === me) PB.logout(); }
     catch (e) { toast('Chưa đặt lại được: ' + (e.message || e)); }
   };
@@ -889,10 +889,10 @@ function showPreview() {
     <button class="${ready ? 'primary' : 'danger'}" type="button" id="ctBtn">${ready ? 'Xác nhận hoàn thành' : 'Hoàn thành dù chưa đủ điều kiện'}</button>`;
   $('#ctBtn').onclick = async () => {
     if (!isAdm()) return askPin(() => $('#ctBtn') && $('#ctBtn').click());
-    const msg = ready ? 'Hoàn thành giai đoạn ghi thử? Điểm khởi đầu sẽ ghi vào sheet, không sửa trận ghi thử được nữa, menu chuyển sang Xếp hạng.'
-      : 'CHƯA ĐỦ điều kiện theo luật. Hoàn thành bây giờ thì điểm khởi đầu kém chính xác. Vẫn hoàn thành?';
-    if (!confirm(msg)) return;
-    if (!ready && !confirm('Xác nhận lần 2: hoàn thành ghi thử khi chưa đủ điều kiện?')) return;
+    const ok1 = ready ? await PB.ask({ t: 'Hoàn thành giai đoạn ghi thử?', d: 'Điểm khởi đầu sẽ được chốt, không sửa trận ghi thử được nữa, menu chuyển sang Xếp hạng.', ok: 'Hoàn thành', icon: 'check' })
+      : await PB.ask({ t: 'Chưa đủ điều kiện theo luật', d: 'Hoàn thành bây giờ thì điểm khởi đầu kém chính xác. Vẫn hoàn thành?', ok: 'Vẫn hoàn thành', danger: true });
+    if (!ok1) return;
+    if (!ready && !await PB.ask({ t: 'Xác nhận lần 2', d: 'Hoàn thành ghi thử khi chưa đủ điều kiện? Không quay lại được.', ok: 'Hoàn thành', danger: true })) return;
     const b = $('#ctBtn'); b.disabled = true; b.textContent = 'Đang hoàn thành…';
     try { await PB.post({ action: 'close_trial', force: !ready }); preview = null; toast('Đã hoàn thành giai đoạn ghi thử'); refresh(); }
     catch (e) { toast('Chưa hoàn thành được: ' + (e.message || e)); b.disabled = false; b.textContent = 'Xác nhận hoàn thành'; }

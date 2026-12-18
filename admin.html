@@ -113,7 +113,7 @@ h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181030';
+window.PB_BUILD = '202612181047';
 (function () {
   var busy = false;
   function check() {
@@ -129,7 +129,7 @@ window.PB_BUILD = '202612181030';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181030"></script>
+<script src="pb.js?v=202612181047"></script>
 <script>
 /* Dữ liệu thật: đọc/ghi Google Sheet qua pb.js. Nháp lưu trên máy, tự lưu lên hệ thống sau mỗi lần sửa. */
 let M = null, loadErr = '';
@@ -482,16 +482,16 @@ function bind() {
   document.querySelectorAll('[data-day]').forEach((b) => {
     b.onclick = async () => {
       if (b.dataset.day === SID) return;
-      if (S.dirty) { const ok = await pushNow(); if (!ok && !confirm('Buổi đang làm chưa lưu lên hệ thống (nháp vẫn giữ trên máy). Vẫn chuyển buổi?')) return; }
+      if (S.dirty) { const ok = await pushNow(); if (!ok && !await PB.ask({ t: 'Buổi này chưa lưu lên hệ thống', d: 'Nháp vẫn giữ trên máy này. Vẫn chuyển buổi?', ok: 'Vẫn chuyển', danger: true })) return; }
       pickSession(choices.find((d) => PB.sidOf(d) === b.dataset.day)); render(); showSync();
     };
   });
   document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { S.courts = +b.dataset.c; save(); render(); }; });
   document.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { S.nRounds = +b.dataset.r; save(); render(); }; });
   document.querySelectorAll('[data-mode]').forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       if (S.mode === b.dataset.mode) return;
-      if (allMatches().some((m) => m.sa !== '' || m.sb !== '') && !confirm('Đổi giai đoạn sẽ ẩn các trận đã nhập ở giai đoạn kia. Tiếp tục?')) return;
+      if (allMatches().some((m) => m.sa !== '' || m.sb !== '') && !await PB.ask({ t: 'Đổi giai đoạn?', d: 'Các trận đã nhập ở giai đoạn kia sẽ bị ẩn.', ok: 'Đổi giai đoạn', icon: 'swap' })) return;
       S.mode = b.dataset.mode; save(); render();
     };
   });
@@ -532,12 +532,12 @@ function planWarnings() {
   Object.entries(part).filter(([, v]) => v > 1).forEach(([k, v]) => out.push(`Lặp đồng đội: ${k.replace('|', ' + ')} (${v} lần)`));
   return Array.from(new Set(out)).slice(0, 5);
 }
-function delMatch(ref) {
+async function delMatch(ref) {
   const [t, a, b] = ref.split('-');
   if (t === 'r') { S.real.splice(+a, 1); save(); render(); return; }
   const r = S.rounds[+a], m = r.matches[+b];
   if (!unscored(m)) return toast('Trận đã có tỷ số. Xoá tỷ số trước nếu muốn xoá trận');
-  if (!confirm(`Xoá trận ${m.A.join(' + ')} gặp ${m.B.join(' + ')}?`)) return;
+  if (!await PB.ask({ t: 'Xoá trận này?', d: `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, ok: 'Xoá trận', danger: true, icon: 'trash' })) return;
   r.matches.splice(+b, 1);
   [...m.A, ...m.B].filter((p) => S.present.includes(p)).forEach((p) => r.sitting.push(p));
   r.matches.forEach((x, i) => { x.court = i + 1; });
@@ -636,14 +636,14 @@ function openAdd() {
 $('#closeBtn').onclick = async () => {
   const btn = $('#closeBtn');
   if (S.closed) {
-    if (!confirm('Mở lại buổi này để sửa? ' + (phaseOf(SID) === 'official' ? 'Điểm của buổi sẽ bị gỡ, chốt lại sẽ tính lại.' : ''))) return;
+    if (!await PB.ask({ t: 'Mở lại buổi này để sửa?', d: phaseOf(SID) === 'official' ? 'Điểm của buổi sẽ bị gỡ, chốt lại sẽ tính lại.' : '', ok: 'Mở lại', icon: 'edit' })) return;
     btn.disabled = true; btn.textContent = 'Đang mở lại…';
     try { await PB.post({ action: 'reopen_session', pin: PIN, session_id: SID }); S.closed = false; S.dirty = false; store.set(KEY, JSON.stringify(S)); toast('Đã mở lại buổi'); reload(); }
     catch (e) { toast('Chưa mở lại được: ' + (e.message || e)); render(); }
     return;
   }
   const list = allMatches(), done = list.filter((m) => check(m.sa, m.sb).s === 'ok'), todo = list.length - done.length;
-  if (todo && !confirm(`${todo} trận chưa nhập sẽ được tính là không đánh. Chốt buổi?`)) return;
+  if (todo && !await PB.ask({ t: 'Chốt buổi?', d: `${todo} trận chưa nhập sẽ được tính là không đánh.`, ok: 'Chốt buổi', icon: 'check' })) return;
   btn.disabled = true; btn.textContent = 'Đang lưu và chốt…';
   S.dirty = true;
   const ok = await pushNow();

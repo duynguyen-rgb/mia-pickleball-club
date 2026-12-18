@@ -116,7 +116,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181030';
+window.PB_BUILD = '202612181047';
 (function () {
   var busy = false;
   function check() {
@@ -132,7 +132,7 @@ window.PB_BUILD = '202612181030';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181030"></script>
+<script src="pb.js?v=202612181047"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. "Tôi đi" ghi thẳng vào tab attendance. */
 let M = null, loadErr = '', picking = false, busy = false;
@@ -240,7 +240,7 @@ function renderList() {
   const gb = $('#goBtn'); if (gb) gb.onclick = () => toggleGoing(nx.sid, !mineGoing);
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; renderList(); }; });
   const cp = $('#cancelPick'); if (cp) cp.onclick = () => { picking = false; renderList(); };
-  const lo = $('#logoutBtn'); if (lo) lo.onclick = () => { if (confirm('Đăng xuất trên máy này?')) PB.logout(); };
+  const lo = $('#logoutBtn'); if (lo) lo.onclick = async () => { if (await PB.ask({ t: 'Đăng xuất trên máy này?', ok: 'Đăng xuất', danger: true, icon: 'out' })) PB.logout(); };
   document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => { location.hash = 'buoi-' + b.dataset.key.replace(/-/g, ''); }; });
 }
 async function toggleGoing(sid, going) {
