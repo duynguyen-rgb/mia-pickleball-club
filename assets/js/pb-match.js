@@ -1,0 +1,183 @@
+/* MIA Pickleball Club — pb-match: phần dùng chung của 2 trang nhập trận (Ghi thử: ghithu.html, Chơi thật: admin.html).
+ * Kiểm tỷ số, trạng thái buổi đang nhập (lưu nháp trên máy), tự lưu lên hệ thống, điểm danh, hộp nhập / sửa tỷ số,
+ * tấm trượt, xin quyền admin. Sửa ở đây là cả 2 trang ăn theo.
+ * Nạp sau pb-core.js, pb-ui.js, pb-auth.js; trước script của trang. Trang cần có #app, #shade > #sheet, #toast. */
+(function (root) {
+  const PB = root.PB, { $, esc } = PB.ui, store = PB.ls;
+
+  /* ---------- tỷ số: lý do sai viết cho người nhập đọc ---------- */
+  function check(sa, sb) {
+    if (sa === '' || sb === '') return { s: 'todo' };
+    const a = +sa, b = +sb;
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { s: 'bad', why: 'điểm phải là số' };
+    if (a === b) return { s: 'bad', why: 'không có hòa' };
+    const w = Math.max(a, b), l = Math.min(a, b);
+    if (w < 11) return { s: 'bad', why: 'chưa đội nào chạm 11' };
+    if (w === 11 && l > 9) return { s: 'bad', why: `${w}–${l}: phải hơn 2 điểm` };
+    if (w > 11 && w - l !== 2) return { s: 'bad', why: `${w}–${l}: quá 11 thì phải cách đúng 2 điểm` };
+    return { s: 'ok' };
+  }
+  const sigOf = (m) => [m.A.join('+'), m.B.join('+'), m.sa, m.sb].join('|');
+  const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+  const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7);
+  const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const goingOf = (s) => (s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : []);
+
+  /* ---------- trạng thái buổi đang nhập (T) ----------
+   * T.done: trận đã có tỷ số (gồm cả trận vừa nhập chưa lưu lên), T.live: trận đang đánh (chỉ trên máy này),
+   * T.present: người có mặt, T.base: chữ ký từng trận đã lưu lên hệ thống (để chỉ gửi trận vừa đổi). */
+  function loadState(M, sid, key, closed) {
+    const s = M.sessions[sid];
+    const srv = (s ? s.matches : []).map((m) => ({ id: m.id, A: m.A.slice(), B: m.B.slice(), sa: m.sa === null ? '' : String(m.sa), sb: m.sb === null ? '' : String(m.sb) }));
+    const going = goingOf(s);
+    let local = null;
+    try { local = JSON.parse(store.get(key)); } catch (e) {}
+    const T = { key, closed: !!closed, present: [], live: [], done: srv, dirty: false, base: Object.fromEntries(srv.map((m) => [m.id, sigOf(m)])) };
+    if (local) {
+      T.present = local.present || [];
+      T.order = local.order || [];
+      if (local.dirty && !T.closed) { T.done = local.done; T.dirty = true; T.base = local.base || {}; }
+    }
+    const played = new Set(T.done.flatMap((m) => [...m.A, ...m.B]));
+    T.present = M.names.filter((n) => T.present.includes(n) || (!local && going.includes(n)) || played.has(n) || (local && going.includes(n) && !(local.removed || []).includes(n)));
+    T.removed = (local && local.removed) || [];
+    if (!T.order) T.order = [];
+    persist(T);
+    return T;
+  }
+  const persist = (T) => store.set(T.key, JSON.stringify(T));
+
+  /* ---------- tự lưu lên hệ thống ----------
+   * Nháp lưu trên máy ngay; lên hệ thống sau 1,5 giây. Chỉ gửi trận vừa thêm / sửa / xoá nên nhiều admin nhập cùng lúc không ghi đè nhau.
+   * o: { state(): T, sid(): mã buổi, phase: 'trial' | 'official', saved(): tải lại sau khi lưu xong, lostAdmin(): mất quyền admin } */
+  function saver(o) {
+    let timer = 0, saving = null, sync = { st: 'idle', msg: '' };
+    function show() {
+      const el = $('#sync'); if (!el) return;
+      const t = sync.st === 'error' ? 'Chưa lưu được lên hệ thống: ' + sync.msg : '';   // chỉ báo khi lỗi
+      el.textContent = t;
+      el.style.color = sync.st === 'saved' ? 'var(--ok)' : sync.st === 'error' ? 'var(--bad)' : 'var(--sub)';
+      if (sync.st === 'error') {
+        el.innerHTML = esc(t) + ' · <button type="button" id="retry" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:4px">thử lại</button>';
+        $('#retry').onclick = () => { o.state().dirty = true; push(); };
+      }
+    }
+    function queue() {
+      const T = o.state();
+      T.dirty = true; persist(T); sync = { st: 'pending', msg: '' }; show();
+      clearTimeout(timer); timer = setTimeout(push, 1500);
+    }
+    async function push() {
+      clearTimeout(timer);
+      let T = o.state();
+      if (!T || !T.dirty) return true;
+      if (saving) { await saving.catch(() => {}); T = o.state(); if (!T.dirty) return true; }
+      sync = { st: 'saving', msg: '' }; show();
+      const snap = JSON.stringify(T.done), sid = o.sid();
+      const base = T.base || {}, sent = T.done.map((m, i) => ({ m, i })).filter((x) => base[x.m.id] !== sigOf(x.m));
+      const gone = Object.keys(base).filter((id) => !T.done.some((m) => m.id === id));
+      const body = { action: 'save_matches', merge: true, remove: gone, session: { session_id: sid, phase: o.phase, courts: '' },
+        matches: sent.map(({ m, i }) => ({ match_id: m.id, round_no: i + 1, court_no: '', a1: m.A[0], a2: m.A[1], b1: m.B[0], b2: m.B[1],
+          score_a: check(m.sa, m.sb).s === 'ok' ? +m.sa : '', score_b: check(m.sa, m.sb).s === 'ok' ? +m.sb : '', status: check(m.sa, m.sb).s === 'ok' ? 'played' : 'planned' })) };
+      saving = PB.post(body);
+      try {
+        await saving;
+        T.base = T.base || {}; sent.forEach(({ m }) => { T.base[m.id] = sigOf(JSON.parse(snap).find((x) => x.id === m.id) || m); }); gone.forEach((id) => { delete T.base[id]; });
+        if (JSON.stringify(T.done) === snap) { T.dirty = false; persist(T); o.saved(); } else persist(T);
+        sync = { st: T.dirty ? 'pending' : 'saved', msg: '' }; show();
+        if (T.dirty) timer = setTimeout(push, 800);
+        return !T.dirty;
+      } catch (e) {
+        const msg = String(e.message || e);
+        if (/admin/i.test(msg)) o.lostAdmin();
+        sync = { st: 'error', msg }; show();
+        return false;
+      } finally { saving = null; }
+    }
+    addEventListener('beforeunload', (e) => { const T = o.state(); if (T && T.dirty) { push(); e.preventDefault(); e.returnValue = ''; } });
+    return { queue, push, show, get msg() { return sync.msg; } };
+  }
+
+  /* ---------- điểm danh: chạm tên bật / tắt; admin chạm = đăng ký hộ, lưu lên để mọi máy cùng thấy ---------- */
+  function presenceHtml(M, T) {
+    const present = new Set(T.present);
+    return `<div class="lbl" style="margin:18px 0 8px"><span>Có mặt (<b>${T.present.length}</b>) · chạm để bật/tắt</span></div>
+    <div class="people" style="padding:0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>`;
+  }
+  function bindPresence(M, T, sid, isAdm, after, toast) {
+    document.querySelectorAll('[data-p]').forEach((b) => {
+      b.onclick = () => {
+        const n = b.dataset.p;
+        if (T.live.some((m) => [...m.A, ...m.B].includes(n))) return toast(`${n} đang ở trên sân`);
+        T.present = T.present.includes(n) ? T.present.filter((x) => x !== n) : M.names.filter((x) => x === n || T.present.includes(x));
+        T.removed = T.present.includes(n) ? T.removed.filter((x) => x !== n) : Array.from(new Set([...T.removed, n]));
+        persist(T); after();
+        if (isAdm && !T.closed) PB.post({ action: 'going', session_id: sid, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
+      };
+    });
+  }
+
+  /* ---------- tấm trượt ---------- */
+  let locked = false;
+  function openSheet(html, lock) { locked = !!lock; $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
+  function closeSheet(force) { if (locked && force !== true) return; locked = false; $('#shade').classList.remove('open'); }
+  const shade = $('#shade');
+  if (shade) shade.onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+  /* ---------- hộp nhập / sửa tỷ số ----------
+   * o: { title, intro (HTML), teams: true để hiện 2 ô đội, sa, sb, saveText, onSave(sa, sb), delText, onDelete() } */
+  function scoreSheet(o) {
+    const m = o.match;
+    openSheet(`<h2>${o.title}</h2><p>${o.intro}</p>
+    ${o.teams ? `<div class="slots"><div class="slot"><small>ĐỘI A</small><div>${m.A.map(esc).join(' + ')}</div></div><div class="slot"><small>ĐỘI B</small><div>${m.B.map(esc).join(' + ')}</div></div></div>` : ''}
+    <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" ${o.sa !== undefined ? `value="${esc(o.sa)}"` : 'placeholder="A"'} aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" ${o.sb !== undefined ? `value="${esc(o.sb)}"` : 'placeholder="B"'} aria-label="Điểm đội B"></div>
+    <div class="err" id="eErr" style="text-align:center"></div>
+    <button class="primary" id="eSave" type="button"${o.sa === undefined ? ' disabled' : ''}>${o.saveText}</button>
+    ${o.onDelete ? `<button class="danger" id="eDel" type="button">${o.delText}</button>` : ''}`);
+    const a = $('#eA'), b = $('#eB'), sv = $('#eSave'), er = $('#eErr');
+    const upd = () => { a.value = a.value.replace(/\D/g, ''); b.value = b.value.replace(/\D/g, ''); const c = check(a.value, b.value); sv.disabled = c.s !== 'ok'; er.textContent = c.s === 'bad' ? c.why : ''; if (o.sa === undefined && a.value.length === 2 && document.activeElement === a) b.focus(); };
+    a.oninput = upd; b.oninput = upd;
+    if (o.sa === undefined) a.focus(); else upd();
+    sv.onclick = () => o.onSave(a.value, b.value);
+    if (o.onDelete) $('#eDel').onclick = o.onDelete;
+  }
+
+  /* ---------- chưa phải admin: báo, và cho nhận quyền admin bằng mã quản trị (chỉ admin CLB biết) ---------- */
+  function askAdmin(me, granted, what) {
+    if (PB.memberView() && (PB.session() || {}).admin) { PB.ui.toast('Đang xem như thành viên. Vào hồ sơ, chọn giao diện Admin để làm việc này', 2200); return; }
+    openSheet(`<h2>Cần quyền admin</h2><p>${what} chỉ admin CLB làm được. Nếu bạn là admin, nhập <b>mã quản trị</b> một lần để nhận quyền cho tài khoản <b>${esc(me)}</b>.</p>
+    <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã quản trị" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
+    <div class="err" id="pinErr" style="text-align:center"></div>
+    <button class="primary" id="pinGo" type="button">Nhận quyền admin</button>
+    <button class="ghost" id="pinNo" type="button" style="width:100%;margin-top:8px;height:44px">Để sau, chỉ xem</button>`);
+    const inp = $('#pinIn'), go = $('#pinGo'), er = $('#pinErr');
+    inp.focus();
+    $('#pinNo').onclick = () => closeSheet(true);
+    const run = async () => {
+      if (!inp.value.trim()) return;
+      go.disabled = true; go.textContent = 'Đang kiểm tra…'; er.textContent = '';
+      try {
+        await PB.post({ action: 'claim_admin', admin_pin: inp.value.trim() });
+        PB.setAdmin(true); closeSheet(true); granted();
+      } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Nhận quyền admin'; }
+    };
+    go.onclick = run; inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
+  }
+
+  /* ---------- nhật ký: ai nhập trận, lúc nào (chỉ admin thấy) ---------- */
+  function whoLog(M, id, isAdm) {
+    if (!isAdm) return '';
+    const x = M.matches.find((y) => y.id === id); if (!x || !x.by) return '';
+    const t = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/.exec(x.at || '');
+    return `<small class="wholog">${esc(x.by)} nhập${t ? ' · ' + t[1] + ' ' + x.at.slice(8, 10) + '/' + x.at.slice(5, 7) : ''}</small>`;
+  }
+
+  /* ---------- số ngẫu nhiên có hạt giống, tổ hợp ---------- */
+  function rand(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function combos(arr, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+  PB.match = { check, sigOf, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
+})(typeof window !== 'undefined' ? window : globalThis);

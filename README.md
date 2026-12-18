@@ -12,13 +12,15 @@ xephang.html      Xếp hạng (sau khi hoàn thành ghi thử)
 buoi.html         Lịch sử từng buổi
 thanhvien.html    Thành viên: danh sách, hồ sơ; admin thêm / sửa / cho nghỉ / cho quay lại
 luat.html         Luật chơi và cách tính điểm
-admin.html        Admin nhập trận theo buổi (giai đoạn chơi thật)
+admin.html        Chơi thật: trận gợi ý, nhập tỷ số, thêm trận tự chọn, chốt / mở lại buổi (cùng bố cục với Ghi thử)
 
 assets/app.css    Bộ màu chung (đổi màu ở đây) và phần giao diện giống nhau giữa các trang. Nạp TRƯỚC <style> của trang.
+assets/match.css  Giao diện chung của 2 trang nhập trận (ghithu.html, admin.html), thay cho <style> riêng.
 assets/pb.css     Giao diện các phần dùng chung trong assets/js. Nạp SAU <style> của trang.
 assets/js/pb-core.js   Luật tính điểm, ngày, dựng mô hình dữ liệu, menu dưới, tải / gửi lên Apps Script
 assets/js/pb-ui.js     Hàm giao diện dùng chung (PB.ui: $, esc, toast, avatar…) và hộp xác nhận PB.ask()
 assets/js/pb-auth.js   Đăng nhập, trang chọn tên + xin vào CLB, Thông tin của tôi, thanh báo cho admin
+assets/js/pb-match.js  Phần dùng chung của 2 trang nhập trận: kiểm tỷ số, tự lưu, điểm danh, hộp nhập tỷ số, xin quyền admin
 assets/js/pages/       Code riêng của từng trang, trùng tên trang (index.js cho index.html…)
 assets/logo-chu.svg
 

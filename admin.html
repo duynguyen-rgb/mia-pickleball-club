@@ -4,115 +4,24 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#150F3C">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MIA Pickleball Club · Admin buổi chơi</title>
+<title>MIA Pickleball Club · Chơi thật</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612181330">
-<style>
-:root{--card:rgba(10,6,30,.38);--line:rgba(255,255,255,.14)}
-body{background:var(--page) fixed var(--night)}
-body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-.app{max-width:440px;margin:0 auto;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0}
-.backlink{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;color:var(--sub)}
-.badge{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:8px;background:var(--orange);color:#fff}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px 10px}
-h1{margin:0;font-size:20px;font-weight:700;line-height:1.2}
-.meta{font-size:12px;color:var(--sub);margin-top:2px}
-.btn{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--edge);background:transparent;font-weight:600;font-size:13px;white-space:nowrap}
-.btn:active{transform:scale(.97)}
-.mode{display:flex;gap:4px;margin:0 16px 4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.08)}
-.mode button{flex:1;height:36px;border-radius:9px;border:0;background:transparent;font-weight:600;font-size:13px;color:var(--sub)}
-.mode button[aria-pressed="true"]{background:var(--lime);color:var(--ink);font-weight:800}
-.lbl{display:flex;justify-content:space-between;align-items:baseline;margin:10px 16px 6px;font-size:12px;font-weight:600;color:var(--sub)}
-.lbl b{color:var(--text)}
-.people{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px}
-.pchip{height:32px;padding:0 10px;border-radius:16px;border:1px solid transparent;background:var(--chip);font-weight:500;font-size:13px}
-.pchip.off{background:transparent;border-color:var(--edge);color:var(--sub);text-decoration:line-through}
-.pchip.add{background:transparent;border:1px dashed var(--edge);color:var(--lime)}
-.opts{display:flex;gap:8px;margin:10px 16px 0;align-items:center;font-size:12px;color:var(--sub)}
-.opts .grp{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
-.opts .grp button{min-width:40px;height:32px;border:0;background:transparent;font-weight:600;font-size:12px;color:var(--sub)}
-.opts .grp button.on{background:rgba(198,244,50,.2);color:var(--lime)}
-.warn{margin:10px 16px 0;padding:10px 12px;border-radius:12px;background:rgba(239,79,36,.12);border:1px solid rgba(239,79,36,.4);font-size:12px}
-.rounds{padding:0 16px}
-.gt{margin-top:14px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--sub);text-transform:uppercase}
-.gt span{color:var(--sub)}
-.row{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--div)}
-.teams{flex:1;min-width:0;font-size:13px;line-height:1.35}
-.teams div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.teams .a{font-weight:600}
-.teams .b{color:var(--sub)}
-.court{display:none}
-.real .court{display:block;font-size:11px;color:var(--sub);font-weight:600}
-.sc{width:44px;height:40px;border-radius:10px;border:1px solid var(--edge);background:var(--card);text-align:center;font:700 22px 'Barlow Condensed',sans-serif;padding:0}
-.sc::placeholder{color:var(--sub)}
-.sc:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,244,50,.25)}
-.row.ok .sc{border-color:rgba(61,220,151,.45)}
-.row.bad .sc{border-color:var(--bad)}
-.st{width:56px;font-size:11px;font-weight:700;color:var(--sub)}
-.row.ok .st{color:var(--ok)}
-.row.bad .st{color:var(--bad)}
-.pn{border:0;background:none;padding:2px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px}
-.pn:active{color:var(--lime)}
-.opt h4{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
-.danger{width:100%;height:46px;margin-top:14px;border-radius:12px;border:1px solid var(--bad);background:transparent;color:var(--bad);font-weight:700}
-.del{width:32px;height:32px;border-radius:16px;border:0;background:transparent;color:var(--sub);font-size:16px}
-.addm{margin-top:12px;width:100%;min-height:48px;border-radius:12px;border:1px dashed var(--edge);background:transparent;color:var(--lime);font-weight:600;font-size:14px}
-.empty{margin-top:14px;padding:16px;border-radius:12px;background:rgba(255,255,255,.08);text-align:center;font-size:13px;color:var(--sub)}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--div)}
-.dockin{max-width:440px;margin:0 auto;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
-.err{font-size:12px;color:var(--bad);margin-bottom:8px;min-height:16px}
-.err.okmsg{color:var(--ok)}
-.close{width:100%;height:52px;border-radius:14px;border:0;background:var(--orange);color:var(--ink);font-weight:700;font-size:15px}
-.close:disabled{background:var(--chip);color:var(--sub);cursor:not-allowed}
-.close.reopen{background:transparent;border:1px solid var(--edge);color:var(--text)}
-.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;display:none;align-items:flex-end;justify-content:center}
-.shade.open{display:flex}
-.sheet{width:100%;max-width:440px;background:var(--sheet);border-radius:20px 20px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;border-top:1px solid var(--line)}
-.grab{width:40px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto 12px}
-.sheet h2{margin:0 0 4px;font-size:18px;font-weight:700}
-.sheet p{margin:0 0 12px;font-size:13px;color:var(--sub)}
-.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.slot{border-radius:12px;padding:10px;background:var(--bg);border:1px solid var(--line);min-height:70px}
-.slot small{display:block;font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px}
-.slot div{font-weight:600;font-size:14px}
-.slot.on{border-color:var(--lime)}
-.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.pick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid transparent;background:var(--chip);font-weight:500;font-size:14px}
-.pick button.A{background:var(--lime);color:var(--ink)}
-.pick button.B{background:var(--sky);color:var(--ink)}
-.scorebox{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
-.scorebox .sc{width:72px;height:56px;font-size:30px}
-.primary{width:100%;height:52px;border-radius:14px;border:0;background:var(--lime);color:var(--ink);font-weight:700;font-size:15px}
-.primary:disabled{background:var(--chip);color:var(--sub)}
-.sum{display:flex;flex-direction:column;margin:8px 0 12px}
-.srow{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--div)}
-.srow .n{flex:1;font-weight:600;font-size:14px}
-.srow .n small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
-.srow .d{font:700 20px 'Barlow Condensed',sans-serif}
-.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
-.big3 div{border-radius:12px;padding:10px 6px;text-align:center;background:var(--bg);border:1px solid var(--line)}
-.big3 b{display:block;font:700 28px 'Barlow Condensed',sans-serif}
-.big3 small{font-size:11px;color:var(--sub)}
-.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin:4px 0 12px}
-.bar span{display:block;height:100%;background:var(--lime)}
-.toast{bottom:140px;border-radius:12px}
-</style>
-<link rel="stylesheet" href="assets/pb.css?v=202612181330">
+<link rel="stylesheet" href="assets/app.css?v=202612181404">
+<link rel="stylesheet" href="assets/match.css?v=202612181404">
+<link rel="stylesheet" href="assets/pb.css?v=202612181404">
 </head>
 <body>
 <div class="app" id="app"></div>
-<div class="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
+<div class="dock" id="dock"><div class="dockin"><div class="err" id="err"></div><button class="close" id="closeBtn" type="button"></button></div></div>
 <div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<nav class="tabbar" aria-label="Điều hướng"><div class="in"><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Trang chủ</span></a><a class="ti" href="ghithu.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/></svg><span>Ghi thử</span></a><a data-off="1" style="display:none" class="ti on" href="buoi.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti" href="luat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
 <div class="toast" id="toast"></div>
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181330';
+window.PB_BUILD = '202612181404';
 (function () {
   var busy = false;
   function check() {
@@ -128,9 +37,10 @@ window.PB_BUILD = '202612181330';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="assets/js/pb-core.js?v=202612181330"></script>
-<script src="assets/js/pb-ui.js?v=202612181330"></script>
-<script src="assets/js/pb-auth.js?v=202612181330"></script>
-<script src="assets/js/pages/admin.js?v=202612181330"></script>
+<script src="assets/js/pb-core.js?v=202612181404"></script>
+<script src="assets/js/pb-ui.js?v=202612181404"></script>
+<script src="assets/js/pb-auth.js?v=202612181404"></script>
+<script src="assets/js/pb-match.js?v=202612181404"></script>
+<script src="assets/js/pages/admin.js?v=202612181404"></script>
 </body>
 </html>

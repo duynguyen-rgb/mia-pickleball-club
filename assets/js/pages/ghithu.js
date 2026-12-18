@@ -15,7 +15,7 @@ async function loadPrivate() {
 const isMine = (m) => !!me && (m.A.includes(me) || m.B.includes(me));
 const nm = (p) => (p === me ? `<span class="meN">${esc(p)}</span>` : esc(p));
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
-let sync = { st: 'idle', msg: '' }, saveTimer = 0, saving = null, preview = null;
+let preview = null;
 
 const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
 /* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
@@ -23,23 +23,9 @@ const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
 const TIERP = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
 const { $, esc } = PB.ui;
 const store = PB.ls, pad = PB.pad;
-const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const DOW_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
-const dm = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7);
+const { DOW, DOW_LONG } = PB.match;
+const { check, sigOf, pk, dm, rand, combos, openSheet, closeSheet } = PB.match;
 const fmt1 = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
-function check(sa, sb) {
-  if (sa === '' || sb === '') return { s: 'todo' };
-  const a = +sa, b = +sb;
-  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { s: 'bad', why: 'điểm phải là số' };
-  if (a === b) return { s: 'bad', why: 'không có hòa' };
-  const w = Math.max(a, b), l = Math.min(a, b);
-  if (w < 11) return { s: 'bad', why: 'chưa đội nào chạm 11' };
-  if (w === 11 && l > 9) return { s: 'bad', why: `${w}–${l}: phải hơn 2 điểm` };
-  if (w > 11 && w - l !== 2) return { s: 'bad', why: `${w}–${l}: quá 11 thì phải cách đúng 2 điểm` };
-  return { s: 'ok' };
-}
-
 /* ================= dữ liệu buổi đang nhập ================= */
 function sessionChoices() {
   const cur = PB.nextSession(M.P, new Date(), 2), out = [cur.date], d = new Date(cur.date);
@@ -48,68 +34,11 @@ function sessionChoices() {
 }
 function loadSession(sid) {
   SID = sid;
-  const key = 'pb_trial_' + sid.replace(/-/g, '');
-  const s = M.sessions[sid];
-  const srv = (s ? s.matches : []).map((m) => ({ id: m.id, A: m.A.slice(), B: m.B.slice(), sa: m.sa === null ? '' : String(m.sa), sb: m.sb === null ? '' : String(m.sb) }));
-  const going = s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : [];
-  let local = null;
-  try { local = JSON.parse(store.get(key)); } catch (e) {}
-  T = { key, closed: !!M.trial.closedAt, present: [], live: [], done: srv, dirty: false, base: Object.fromEntries(srv.map((m) => [m.id, sigOf(m)])) };
-  if (local) {
-    T.present = local.present || [];
-    T.order = local.order || [];
-    if (local.dirty && !T.closed) { T.done = local.done; T.dirty = true; T.base = local.base || {}; }
-  }
-  const played = new Set(T.done.flatMap((m) => [...m.A, ...m.B]));
-  T.present = M.names.filter((n) => T.present.includes(n) || (!local && going.includes(n)) || played.has(n) || (local && going.includes(n) && !(local.removed || []).includes(n)));
-  T.removed = (local && local.removed) || [];
-  if (!T.order) T.order = [];
-  persist();
+  T = PB.match.loadState(M, sid, 'pb_trial_' + sid.replace(/-/g, ''), !!M.trial.closedAt);
 }
-const sigOf = (m) => [m.A.join('+'), m.B.join('+'), m.sa, m.sb].join('|');
-const persist = () => store.set(T.key, JSON.stringify(T));
-const saveResults = () => {
-  T.dirty = true; persist(); sync = { st: 'pending', msg: '' }; showSync();
-  clearTimeout(saveTimer); saveTimer = setTimeout(pushNow, 1500);
-};
-async function pushNow() {
-  clearTimeout(saveTimer);
-  if (!T || !T.dirty) return true;
-  if (saving) { await saving.catch(() => {}); if (!T.dirty) return true; }
-  sync = { st: 'saving', msg: '' }; showSync();
-  const snap = JSON.stringify(T.done);
-  /* chỉ gửi trận mình vừa thêm/sửa/xoá: nhiều admin nhập cùng lúc không ghi đè nhau */
-  const base = T.base || {}, sent = T.done.map((m, i) => ({ m, i })).filter((x) => base[x.m.id] !== sigOf(x.m));
-  const gone = Object.keys(base).filter((id) => !T.done.some((m) => m.id === id));
-  const body = { action: 'save_matches', merge: true, remove: gone, session: { session_id: SID, phase: 'trial', courts: '' },
-    matches: sent.map(({ m, i }) => ({ match_id: m.id, round_no: i + 1, court_no: '', a1: m.A[0], a2: m.A[1], b1: m.B[0], b2: m.B[1],
-      score_a: check(m.sa, m.sb).s === 'ok' ? +m.sa : '', score_b: check(m.sa, m.sb).s === 'ok' ? +m.sb : '', status: check(m.sa, m.sb).s === 'ok' ? 'played' : 'planned' })) };
-  saving = PB.post(body);
-  try {
-    await saving;
-    T.base = T.base || {}; sent.forEach(({ m }) => { T.base[m.id] = sigOf(JSON.parse(snap).find((x) => x.id === m.id) || m); }); gone.forEach((id) => { delete T.base[id]; });
-    if (JSON.stringify(T.done) === snap) { T.dirty = false; persist(); softRefresh(true); } else persist();
-    sync = { st: T.dirty ? 'pending' : 'saved', msg: '' }; showSync();
-    if (T.dirty) saveTimer = setTimeout(pushNow, 800);
-    return !T.dirty;
-  } catch (e) {
-    const msg = String(e.message || e);
-    if (/admin/i.test(msg)) { PB.setAdmin(false); render(); }
-    sync = { st: 'error', msg }; showSync();
-    return false;
-  } finally { saving = null; }
-}
-function showSync() {
-  const el = $('#sync'); if (!el) return;
-  const t = sync.st === 'error' ? 'Chưa lưu được lên hệ thống: ' + sync.msg : '';   // chỉ báo khi lỗi
-  el.textContent = t;
-  el.style.color = sync.st === 'saved' ? 'var(--ok)' : sync.st === 'error' ? 'var(--bad)' : 'var(--sub)';
-  if (sync.st === 'error') {
-    el.innerHTML = esc(t) + ' · <button type="button" id="retry" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:4px">thử lại</button>';
-    $('#retry').onclick = () => { T.dirty = true; pushNow(); };
-  }
-}
-addEventListener('beforeunload', (e) => { if (T && T.dirty) { pushNow(); e.preventDefault(); e.returnValue = ''; } });
+const persist = () => PB.match.persist(T);
+const saver = PB.match.saver({ state: () => T, sid: () => SID, phase: 'trial', saved: () => softRefresh(true), lostAdmin: () => { PB.setAdmin(false); render(); } });
+const saveResults = saver.queue, pushNow = saver.push, showSync = saver.show;
 
 /* ================= số liệu ghi thử (gồm cả kết quả vừa nhập chưa tải lại) ================= */
 function trialStats() {
@@ -130,8 +59,6 @@ function trialStats() {
 const usedIds = () => new Set([...M.trial.played.map((m) => m.id), ...(T ? T.done.map((m) => m.id) : [])]);
 
 /* ================= ghép trận (ngân hàng trận ghép sẵn) ================= */
-function rand(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function combos(arr, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
 /* Ghép n trận cho nhóm người `pool` (mặc định cả CLB), tính tiếp từ lịch sử + các trận ghép sẵn còn giữ lại. */
 function generate(n, pool, keep) {
   const st = trialStats(), r = rand(Date.now() & 0xffffff);
@@ -183,13 +110,7 @@ function generate(n, pool, keep) {
 const numOf = (id) => { const i = M.trial.pool.findIndex((x) => x.id === id); return i >= 0 ? i + 1 : 0; };
 const numTag = (id) => { const n = numOf(id); return `<span class="num">${n ? '#' + n : '–'}</span>`; };
 const liveTag = (id) => (T && T.live.some((x) => x.id === id) ? '<span class="livetag">Đang đánh</span>' : '');
-/* nhật ký: ai nhập trận, lúc nào (chỉ admin thấy) */
-function whoLog(id) {
-  if (!isAdm()) return '';
-  const x = M.matches.find((y) => y.id === id); if (!x || !x.by) return '';
-  const t = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/.exec(x.at || '');
-  return `<small class="wholog">${esc(x.by)} nhập${t ? ' · ' + t[1] + ' ' + x.at.slice(8, 10) + '/' + x.at.slice(5, 7) : ''}</small>`;
-}
+const whoLog = (id) => PB.match.whoLog(M, id, isAdm());
 function openPool() { const used = usedIds(); return M.trial.pool.filter((x) => !used.has(x.id) && [...x.A, ...x.B].every((p) => M.byName[p])); }
 function neededMore() {
   const st = trialStats(), P = M.P;
@@ -254,7 +175,7 @@ function render() {
 /* ---- tab Hôm nay ---- */
 function renderToday() {
   const dock = $('#dock');
-  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn ghi thử đã hoàn thành. Từ giờ nhập trận ở trang admin chơi thật.</div><a class="addm" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="admin.html">Mở trang admin chơi thật ›</a>'; dock.style.display = 'none'; return; }
+  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn ghi thử đã hoàn thành. Từ giờ trận và tỷ số ở trang Chơi thật.</div><a class="addm" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="admin.html">Mở trang Chơi thật ›</a>'; dock.style.display = 'none'; return; }
   if (!SID) { $('#body').innerHTML = '<div class="empty">Không có buổi ghi thử nào để nhập.</div>'; dock.style.display = 'none'; return; }
   const st = trialStats(), busy = new Set(T.live.flatMap((m) => [...m.A, ...m.B]));
   const present = new Set(T.present);
@@ -277,8 +198,7 @@ function renderToday() {
   persist();
   const rowT = (m) => `${numTag(m.id)}<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
-    <div class="lbl" style="margin:18px 0 8px"><span>Có mặt (<b>${T.present.length}</b>) · chạm để bật/tắt</span></div>
-    <div class="people" style="padding:0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>
+    ${PB.match.presenceHtml(M, T)}
 
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
       ${list.length ? list.map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
@@ -295,17 +215,7 @@ function renderToday() {
       loadSession(b.dataset.day); render();
     };
   });
-  document.querySelectorAll('[data-p]').forEach((b) => {
-    b.onclick = () => {
-      const n = b.dataset.p;
-      if (T.live.some((m) => [...m.A, ...m.B].includes(n))) return toast(`${n} đang ở trên sân`);
-      T.present = T.present.includes(n) ? T.present.filter((x) => x !== n) : M.names.filter((x) => x === n || T.present.includes(x));
-      T.removed = T.present.includes(n) ? T.removed.filter((x) => x !== n) : Array.from(new Set([...T.removed, n]));
-      persist(); renderToday();
-      /* admin chạm tên = đăng ký hộ: lưu lên hệ thống để mọi máy cùng thấy */
-      if (isAdm() && !T.closed) PB.post({ action: 'going', session_id: SID, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
-    };
-  });
+  PB.match.bindPresence(M, T, SID, isAdm(), renderToday, toast);
   document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterPool(all.find((x) => x.id === b.dataset.enter)); });
   document.querySelectorAll('[data-unlive]').forEach((b) => { b.onclick = () => { T.live.splice(+b.dataset.unlive, 1); persist(); renderToday(); }; });
   document.querySelectorAll('[data-live]').forEach((el) => {
@@ -340,16 +250,10 @@ function renderToday() {
 function editDone(i) {
   if (!isAdm()) return askPin(() => editDone(i));
   const m = T.done[i];
-  openSheet(`<h2>Sửa kết quả</h2><p>${m.A.map(esc).join(' + ')} gặp ${m.B.map(esc).join(' + ')}</p>
-    <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" value="${esc(m.sa)}" aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" value="${esc(m.sb)}" aria-label="Điểm đội B"></div>
-    <div class="err" id="eErr" style="text-align:center"></div>
-    <button class="primary" id="eSave" type="button">Lưu</button>
-    <button class="danger" id="eDel" type="button">Xoá trận này (trả về trận ghép sẵn)</button>`);
-  const a = $('#eA'), b = $('#eB'), sv = $('#eSave'), er = $('#eErr');
-  const upd = () => { a.value = a.value.replace(/\D/g, ''); b.value = b.value.replace(/\D/g, ''); const c = check(a.value, b.value); sv.disabled = c.s !== 'ok'; er.textContent = c.s === 'bad' ? c.why : ''; };
-  a.oninput = upd; b.oninput = upd; upd();
-  sv.onclick = () => { m.sa = a.value; m.sb = b.value; closeSheet(); saveResults(); render(); toast('Đã sửa kết quả'); };
-  $('#eDel').onclick = async () => { if (!await PB.ask({ t: 'Xoá kết quả trận này?', d: 'Tỷ số đã nhập sẽ mất.', ok: 'Xoá trận', danger: true, icon: 'trash' })) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); };
+  PB.match.scoreSheet({ match: m, title: 'Sửa kết quả', intro: `${m.A.map(esc).join(' + ')} gặp ${m.B.map(esc).join(' + ')}`, sa: m.sa, sb: m.sb, saveText: 'Lưu',
+    onSave: (sa, sb) => { m.sa = sa; m.sb = sb; closeSheet(); saveResults(); render(); toast('Đã sửa kết quả'); },
+    delText: 'Xoá trận này (trả về trận ghép sẵn)',
+    onDelete: async () => { if (!await PB.ask({ t: 'Xoá kết quả trận này?', d: 'Tỷ số đã nhập sẽ mất.', ok: 'Xoá trận', danger: true, icon: 'trash' })) return; T.done.splice(i, 1); closeSheet(); saveResults(); render(); toast('Đã xoá trận'); } });
 }
 /* ---- tab Lịch trận: trận ghép sẵn chưa đánh (nhập tỷ số ngay tại chỗ) + trận đã đánh theo buổi ---- */
 const draft = {};   // tỷ số đang gõ dở ở từng trận chưa đánh
@@ -467,15 +371,8 @@ function enterPool(m) {
   if (!isAdm()) return askPin(() => enterPool(m));
   if (T.closed) return toast('Ghi thử đã hoàn thành');
   const d = PB.dateOf(SID);
-  openSheet(`<h2>Nhập tỷ số</h2><p>${m.A.map(esc).join(' + ')} <b>gặp</b> ${m.B.map(esc).join(' + ')}<br>Ghi vào buổi ${DOW_LONG[d.getDay()]} ${dm(SID)}</p>
-    <div class="slots"><div class="slot"><small>ĐỘI A</small><div>${m.A.map(esc).join(' + ')}</div></div><div class="slot"><small>ĐỘI B</small><div>${m.B.map(esc).join(' + ')}</div></div></div>
-    <div class="scorebox"><input class="sc" id="eA" inputmode="numeric" maxlength="2" placeholder="A" aria-label="Điểm đội A"><b>–</b><input class="sc" id="eB" inputmode="numeric" maxlength="2" placeholder="B" aria-label="Điểm đội B"></div>
-    <div class="err" id="eErr" style="text-align:center"></div>
-    <button class="primary" id="eSave" type="button" disabled>Lưu kết quả</button>`);
-  const a = $('#eA'), b = $('#eB'), sv = $('#eSave'), er = $('#eErr');
-  const upd = () => { a.value = a.value.replace(/\D/g, ''); b.value = b.value.replace(/\D/g, ''); const c = check(a.value, b.value); sv.disabled = c.s !== 'ok'; er.textContent = c.s === 'bad' ? c.why : ''; if (a.value.length === 2 && document.activeElement === a) b.focus(); };
-  a.oninput = upd; b.oninput = upd; a.focus();
-  sv.onclick = () => { saveOne(m, a.value, b.value); closeSheet(); render(); toast('Đã ghi kết quả'); };
+  PB.match.scoreSheet({ match: m, title: 'Nhập tỷ số', intro: `${m.A.map(esc).join(' + ')} <b>gặp</b> ${m.B.map(esc).join(' + ')}<br>Ghi vào buổi ${DOW_LONG[d.getDay()]} ${dm(SID)}`, teams: true, saveText: 'Lưu kết quả',
+    onSave: (sa, sb) => { saveOne(m, sa, sb); closeSheet(); render(); toast('Đã ghi kết quả'); } });
 }
 
 /* ---- tab Thành viên ---- */
@@ -540,33 +437,13 @@ function showPreview() {
 }
 
 /* ================= khung chung ================= */
-let locked = false;
-function openSheet(html, lock) { locked = !!lock; $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
-function closeSheet(force) { if (locked && force !== true) return; locked = false; $('#shade').classList.remove('open'); }
-$('#shade').onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 /* Không phải admin: báo và cho nhận quyền admin bằng mã quản trị (chỉ admin CLB biết). */
 function askPin(after) {
-  if (PB.memberView() && (PB.session() || {}).admin) { toast('Đang xem như thành viên. Vào hồ sơ, chọn giao diện Admin để làm việc này'); return; }
-  openSheet(`<h2>Cần quyền admin</h2><p>Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành ghi thử chỉ admin CLB làm được. Nếu bạn là admin, nhập <b>mã quản trị</b> một lần để nhận quyền cho tài khoản <b>${esc(me)}</b>.</p>
-    <input class="sc" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="Mã quản trị" style="width:100%;height:52px;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:8px">
-    <div class="err" id="pinErr" style="text-align:center"></div>
-    <button class="primary" id="pinGo" type="button">Nhận quyền admin</button>
-    <button class="ghost" id="pinNo" type="button" style="width:100%;margin-top:8px;height:44px">Để sau, chỉ xem</button>`);
-  const inp = $('#pinIn'), go = $('#pinGo'), er = $('#pinErr');
-  inp.focus();
-  $('#pinNo').onclick = () => closeSheet(true);
-  const run = async () => {
-    if (!inp.value.trim()) return;
-    go.disabled = true; go.textContent = 'Đang kiểm tra…'; er.textContent = '';
-    try {
-      await PB.post({ action: 'claim_admin', admin_pin: inp.value.trim() });
-      PB.setAdmin(true); closeSheet(true); render(); toast('Tài khoản ' + me + ' đã có quyền admin'); loadPrivate();
-      if (T && T.dirty) pushNow();
-      if (typeof after === 'function') after();
-    } catch (e) { er.textContent = String(e.message || e); go.disabled = false; go.textContent = 'Nhận quyền admin'; }
-  };
-  go.onclick = run; inp.onkeydown = (e) => { if (e.key === 'Enter') run(); };
+  PB.match.askAdmin(me, () => {
+    render(); toast('Tài khoản ' + me + ' đã có quyền admin'); loadPrivate();
+    if (T && T.dirty) pushNow();
+    if (typeof after === 'function') after();
+  }, 'Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành ghi thử');
 }
 function toast(msg) { PB.ui.toast(msg, 2200); }
 
