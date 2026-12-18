@@ -144,6 +144,40 @@
     if (o.onDelete) $('#eDel').onclick = o.onDelete;
   }
 
+  /* ---------- nhập tỷ số ngay trên dòng trận (ô điểm 2 đội + nút Lưu) ----------
+   * Dòng trận: <div class="row {rowState}" data-open="{id}"> … {scoreCells} </div>; draft giữ tỷ số đang gõ dở theo mã trận,
+   * dùng chung giữa các tab nên chuyển tab không mất. bindScoreRows gắn sự kiện cho mọi dòng trong `list`. */
+  const draftOf = (draft, m) => draft[m.id] || { sa: '', sb: '' };
+  const rowState = (draft, m) => { const d = draftOf(draft, m); return check(d.sa, d.sb).s; };
+  function scoreCells(draft, m) {
+    const d = draftOf(draft, m), ok = check(d.sa, d.sb).s === 'ok';
+    return `<input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.A.join(' và '))}" value="${esc(d.sa)}" data-side="sa">
+        <input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.B.join(' và '))}" value="${esc(d.sb)}" data-side="sb">
+        <button class="go" type="button" data-ok="${esc(m.id)}" ${ok ? '' : 'disabled style="opacity:.35"'}>Lưu</button>`;
+  }
+  function bindScoreRows(list, draft, errEl, label, save) {
+    const byId = new Map(list.map((m) => [m.id, m]));
+    document.querySelectorAll('[data-open]').forEach((el) => {
+      const m = byId.get(el.dataset.open); if (!m) return;
+      el.querySelectorAll('input').forEach((inp) => {
+        inp.oninput = () => {
+          inp.value = inp.value.replace(/\D/g, '');
+          const d = (draft[m.id] ||= { sa: '', sb: '' }); d[inp.dataset.side] = inp.value;
+          const c = check(d.sa, d.sb), ok = el.querySelector('[data-ok]');
+          el.classList.remove('ok', 'bad', 'todo'); el.classList.add(c.s);
+          ok.disabled = c.s !== 'ok'; ok.style.opacity = c.s === 'ok' ? '' : '.35';
+          const er = errEl(); if (er) er.textContent = c.s === 'bad' ? `${label(m)}: ${c.why}` : '';
+          if (inp.dataset.side === 'sa' && inp.value.length === 2) inp.nextElementSibling.focus();
+        };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('[data-ok]').click(); };
+      });
+    });
+    document.querySelectorAll('[data-ok]').forEach((b) => {
+      const m = byId.get(b.dataset.ok); if (!m) return;
+      b.onclick = () => { const d = draft[m.id]; if (!d || check(d.sa, d.sb).s !== 'ok') return; save(m, d.sa, d.sb); };
+    });
+  }
+
   /* ---------- chưa phải admin: báo, và cho nhận quyền admin bằng mã quản trị (chỉ admin CLB biết) ---------- */
   function askAdmin(me, granted, what) {
     if (PB.memberView() && (PB.session() || {}).admin) { PB.ui.toast('Đang xem như thành viên. Vào hồ sơ, chọn giao diện Admin để làm việc này', 2200); return; }
@@ -179,5 +213,5 @@
   function combos(arr, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < arr.length; i++) { acc.push(arr[i]); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-  PB.match = { check, sigOf, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
+  PB.match = { check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
 })(typeof window !== 'undefined' ? window : globalThis);

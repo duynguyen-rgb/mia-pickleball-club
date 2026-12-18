@@ -1,7 +1,7 @@
 /* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
  * Đọc/ghi Google Sheet qua PB (assets/js). Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
-const BRAND = '<div class="brand"><img src="assets/logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
+const BRAND = '<div class="brand"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span>PICKLEBALL CLUB</span></div>';
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_trial_tab') || 'today';
 let me = PB.me(), picking = false, mineOnly = PB.ls.get('pb_thu_mine') === '1';
@@ -196,6 +196,7 @@ function renderToday() {
   const hidden = free.length - T.order.filter((id) => freeIds.has(id)).length;
   const list = T.order.map((id) => doneIdx.has(id) ? { d: T.done[doneIdx.get(id)], i: doneIdx.get(id) } : { m: free.find((x) => x.id === id) });
   persist();
+  const canEnter = isAdm() && !T.closed;
   const rowT = (m) => `${numTag(m.id)}<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
     ${PB.match.presenceHtml(M, T)}
@@ -203,7 +204,9 @@ function renderToday() {
     <div class="card"><h3>Trận hôm nay<small>${T.done.length} đã đánh · ${free.length} chờ đánh</small></h3>
       ${list.length ? list.map((x) => x.d ? (() => { const m = x.d, c = check(m.sa, m.sb); return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}">${rowT(m)}<span class="res" style="color:${c.s === 'ok' ? 'var(--text)' : 'var(--bad)'}">${esc(m.sa || '–')}–${esc(m.sb || '–')}</span>
         ${T.closed || !isAdm() ? '' : `<button class="ghost" type="button" data-edit="${x.i}">Sửa</button>`}</div>`; })()
-        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}${isAdm() ? `<button class="go" type="button" data-enter="${esc(x.m.id)}">Nhập tỷ số</button>` : '<span class="res" style="color:var(--sub);font-size:12px">chờ đánh</span>'}</div>`).join('')
+        : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''}" data-open="${esc(x.m.id)}" style="gap:6px">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
+        : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res" style="color:var(--sub);font-size:12px">chờ đánh</span></div>`).join('')
+        + (canEnter ? '<div class="err" id="todayErr" style="margin:6px 0 0"></div>' : '')
         + (hidden > 0 ? `<button class="ghost" type="button" id="moreBtn" style="width:100%;margin-top:8px">Xem thêm ${hidden} trận</button>` : '')
         : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
 </div>`;
@@ -216,7 +219,11 @@ function renderToday() {
     };
   });
   PB.match.bindPresence(M, T, SID, isAdm(), renderToday, toast);
-  document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterPool(all.find((x) => x.id === b.dataset.enter)); });
+  PB.match.bindScoreRows(free, draft, () => $('#todayErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
+    const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast('Đã ghi kết quả'); };
+    if (!isAdm()) return askPin(go);
+    go();
+  });
   document.querySelectorAll('[data-unlive]').forEach((b) => { b.onclick = () => { T.live.splice(+b.dataset.unlive, 1); persist(); renderToday(); }; });
   document.querySelectorAll('[data-live]').forEach((el) => {
     const m = T.live[+el.dataset.live];
@@ -290,11 +297,9 @@ function renderPool() {
 
     <div class="card"><h3>Chưa đánh<small>${open.length} trận${adm ? " · chạm tên để đổi người" : ""}</small></h3>
       ${me ? `<button class="minebtn${mineOnly ? ' on' : ''}" type="button" id="mineBtn">${mineOnly ? '✓ ' : ''}Chỉ trận của ${esc(me)}</button>` : ''}
-      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; const d = draft[m.id] || { sa: '', sb: '' }, c = check(d.sa, d.sb); return `<div class="row ${c.s}${isMine(m) ? ' mine' : ''}" data-open="${i}" style="gap:6px">
+      ${open.length ? open.map((m, i) => { if (mineOnly && !isMine(m)) return ''; return `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px">
         ${numTag(m.id)}${teams(m, i, !closedAt && adm)}
-        ${canEnter ? `<input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.A.join(' và '))}" value="${esc(d.sa)}" data-side="sa">
-        <input class="sc" inputmode="numeric" maxlength="2" placeholder="–" aria-label="Điểm ${esc(m.B.join(' và '))}" value="${esc(d.sb)}" data-side="sb">
-        <button class="go" type="button" data-ok="${i}" ${c.s === 'ok' ? '' : 'disabled style="opacity:.35"'}>Lưu</button>` : ''}
+        ${canEnter ? PB.match.scoreCells(draft, m) : ''}
         ${closedAt || !adm ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
         + (canEnter ? '<div class="err" id="openErr" style="margin:6px 0 0"></div>' : '')
         : `<div class="note">${closedAt ? 'Ghi thử đã hoàn thành.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
@@ -320,29 +325,10 @@ function renderPool() {
     savePool(first.concat(rest), `Đã ghép ${n} trận`);
   };
   const mbt = $('#mineBtn'); if (mbt) mbt.onclick = () => { mineOnly = !mineOnly; PB.ls.set('pb_thu_mine', mineOnly ? '1' : '0'); render(); };
-  document.querySelectorAll('[data-open]').forEach((el) => {
-    const m = open[+el.dataset.open];
-    el.querySelectorAll('input').forEach((inp) => {
-      inp.oninput = () => {
-        inp.value = inp.value.replace(/\D/g, '');
-        const d = (draft[m.id] ||= { sa: '', sb: '' }); d[inp.dataset.side] = inp.value;
-        const c = check(d.sa, d.sb), ok = el.querySelector('[data-ok]');
-        el.classList.remove('ok', 'bad', 'todo'); el.classList.add(c.s);
-        ok.disabled = c.s !== 'ok'; ok.style.opacity = c.s === 'ok' ? '' : '.35';
-        $('#openErr').textContent = c.s === 'bad' ? `Trận ${+el.dataset.open + 1}: ${c.why}` : '';
-        if (inp.dataset.side === 'sa' && inp.value.length === 2) inp.nextElementSibling.focus();
-      };
-      inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('[data-ok]').click(); };
-    });
-  });
-  document.querySelectorAll('[data-ok]').forEach((b) => {
-    b.onclick = () => {
-      const m = open[+b.dataset.ok], d = draft[m.id];
-      if (!d || check(d.sa, d.sb).s !== 'ok') return;
-      const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, d.sa, d.sb); render(); toast(`Đã ghi ${d.sa}–${d.sb} vào buổi ${dm(SID)}`); };
-      if (!isAdm()) return askPin(go);
-      go();
-    };
+  PB.match.bindScoreRows(open, draft, () => $('#openErr'), (m) => 'Trận ' + (numOf(m.id) ? '#' + numOf(m.id) : ''), (m, sa, sb) => {
+    const go = () => { if (T.done.some((x) => x.id === m.id)) return; saveOne(m, sa, sb); render(); toast(`Đã ghi ${sa}–${sb} vào buổi ${dm(SID)}`); };
+    if (!isAdm()) return askPin(go);
+    go();
   });
   document.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { const list = open.slice(); const m = list.splice(+b.dataset.rm, 1)[0]; if (!await PB.ask({ t: 'Bỏ trận ghép sẵn này?', d: `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, ok: 'Bỏ trận', danger: true, icon: 'trash' })) return; savePool(list, 'Đã xoá trận ghép sẵn'); }; });
   document.querySelectorAll('[data-sw]').forEach((b) => {
@@ -363,16 +349,6 @@ function renderPool() {
       if (i >= 0) editDone(i);
     };
   });
-}
-
-/* ---- nhập tỷ số cho 1 trận ghép sẵn (từ mục Hôm nay) ---- */
-function enterPool(m) {
-  if (!m) return;
-  if (!isAdm()) return askPin(() => enterPool(m));
-  if (T.closed) return toast('Ghi thử đã hoàn thành');
-  const d = PB.dateOf(SID);
-  PB.match.scoreSheet({ match: m, title: 'Nhập tỷ số', intro: `${m.A.map(esc).join(' + ')} <b>gặp</b> ${m.B.map(esc).join(' + ')}<br>Ghi vào buổi ${DOW_LONG[d.getDay()]} ${dm(SID)}`, teams: true, saveText: 'Lưu kết quả',
-    onSave: (sa, sb) => { saveOne(m, sa, sb); closeSheet(); render(); toast('Đã ghi kết quả'); } });
 }
 
 /* ---- tab Thành viên ---- */

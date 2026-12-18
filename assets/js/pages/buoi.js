@@ -10,7 +10,7 @@ const DOW_LONG = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'T
 const pad = PB.pad;
 const av = (n) => PB.ui.avatar(M, n);
 const fmt = (v) => PB.ui.signed(v, 1);
-const header = `<header><img src="assets/logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>`;
+const header = `<header><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></header>`;
 const DAYNAME = { 1: 'Thứ 2', 2: 'Thứ 3', 3: 'Thứ 4', 4: 'Thứ 5', 5: 'Thứ 6', 6: 'Thứ 7', 0: 'Chủ nhật' };
 
 /* ---- tóm tắt 1 buổi ---- */

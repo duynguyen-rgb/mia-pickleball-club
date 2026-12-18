@@ -15,6 +15,7 @@
 html,body{margin:0}
 header{padding:18px 16px 2px;display:flex;align-items:center;gap:10px}
 header img{height:16px;width:auto}
+a.home{display:inline-flex;align-items:center;line-height:0;-webkit-tap-highlight-color:transparent}
 .club{flex:1;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
@@ -34,5 +35,5 @@ nav.tabbar{display:flex;justify-content:center;background:var(--night);border-to
   html{background:#fff}
   body{width:var(--deskW);margin:0 auto!important;min-height:100vh;box-shadow:0 0 0 1px rgba(15,23,42,.06),0 10px 40px rgba(15,23,42,.18);
     background-size:var(--deskW) 100vh!important;background-position:center top!important;background-repeat:no-repeat!important}
-  nav.tabbar,.dock,.shade,.shbg,#pbProf,.pbAsk,#pbGate{left:calc(50% - var(--deskW) / 2)!important;right:calc(50% - var(--deskW) / 2)!important}
+  nav.tabbar,.dock,.shade,.shbg,#pbProf,.pbAsk,#pbGate,#pbSheet{left:calc(50% - var(--deskW) / 2)!important;right:calc(50% - var(--deskW) / 2)!important}
 }

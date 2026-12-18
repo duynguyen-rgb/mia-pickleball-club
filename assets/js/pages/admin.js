@@ -4,7 +4,7 @@
  * Trận gợi ý không lưu: mọi máy tự tính giống nhau từ người có mặt, trận đã đánh và điểm hiện tại.
  * Đọc/ghi Google Sheet qua PB (assets/js); phần dùng chung với trang Ghi thử ở assets/js/pb-match.js. */
 let M = null, loadErr = '';
-const BRAND = '<div class="brand"><img src="assets/logo-chu.svg" alt="MIA.vn"><span>PICKLEBALL CLUB</span></div>';
+const BRAND = '<div class="brand"><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span>PICKLEBALL CLUB</span></div>';
 const isAdm = () => PB.adminView();
 let tab = PB.ls.get('pb_off_tab') || 'today';
 let me = PB.me();
@@ -131,6 +131,7 @@ function bindDays() {
 
 /* ---- tab Hôm nay ---- */
 let justSaved = '';
+const draft = {};   // tỷ số đang gõ dở ở từng trận gợi ý, dùng chung 2 tab
 function doneRows(list, canEdit) {
   return list.map((m) => { const c = check(m.sa, m.sb), aw = c.s === 'ok' && +m.sa > +m.sb, i = T.done.indexOf(m);
     return `<div class="mrow played${m.id === justSaved ? ' justsaved' : ''}${isMine(m) ? ' mine' : ''}"><div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? 'color:var(--sub);font-weight:500' : ''}">${m.B.map(nm).join(' + ')}</div>${PB.match.whoLog(M, m.id, isAdm())}</div>
@@ -144,15 +145,15 @@ function renderToday() {
     ${dayPicker()}${remind()}
     ${T.closed ? `<div class="card"><h3>Buổi đã chốt<small>${doneOk().length} trận</small></h3><div class="note">Điểm đã tính. Xem điểm từng người ở mục <b>Chốt buổi</b>.</div></div>` : PB.match.presenceHtml(M, T)}
     ${open ? `<div class="card"><h3>Trận tiếp theo<small>${T.present.length < 4 ? 'cần ít nhất 4 người có mặt' : 'gợi ý theo người có mặt'}</small></h3>
-      ${next.length ? next.map((m) => `<div class="mrow${isMine(m) ? ' mine' : ''}"><div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div>${ptsTag(m)}</div>
-        ${adm ? `<button class="go" type="button" data-enter="${esc(m.id)}">Nhập tỷ số</button>` : '<span class="res" style="color:var(--sub);font-size:12px">gợi ý</span>'}</div>`).join('')
+      ${next.length ? next.map((m) => adm ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px">${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}">${teamsT(m)}<span class="res" style="color:var(--sub);font-size:12px">gợi ý</span></div>`).join('') + (adm ? '<div class="err" id="nextErr" style="margin:6px 0 0"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Chạm tên người có mặt ở trên để máy gợi ý trận.' : 'Hết trận gợi ý.'}</div>`}
       ${adm ? '<button class="addm" type="button" id="addBtn">+ Thêm trận tự chọn</button>' : ''}</div>` : ''}
     <div class="card"><h3>Đã đánh buổi này<small>${doneOk().length} trận</small></h3>
       ${done.length ? doneRows(done, adm && open) : '<div class="note">Chưa có trận nào.</div>'}</div>`;
   bindDays();
   PB.match.bindPresence(M, T, SID, adm, renderToday, toast);
-  document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterScore(next.find((x) => x.id === b.dataset.enter)); });
+  bindEnter(next, '#nextErr');
   document.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => editDone(+b.dataset.edit); });
   const ab = $('#addBtn'); if (ab) ab.onclick = openAdd;
   const js = renderToday.scroll && document.querySelector('.justsaved');
@@ -169,15 +170,19 @@ function saveOne(m, sa, sb) {
   T.done.push({ id: m.id, A: m.A.slice(), B: m.B.slice(), sa, sb });
   [...m.A, ...m.B].forEach((p) => { if (!T.present.includes(p)) T.present.push(p); });
   T.present = M.names.filter((x) => T.present.includes(x));
+  delete draft[m.id];
   justSaved = m.id; renderToday.scroll = true;
   saveResults();
 }
-function enterScore(m) {
-  if (!m || needAdmin(() => enterScore(m))) return;
-  if (T.closed) return toast('Buổi đã chốt. Mở lại ở mục Chốt buổi rồi mới sửa');
-  const d = PB.dateOf(SID);
-  PB.match.scoreSheet({ match: m, title: 'Nhập tỷ số', intro: `${m.A.map(esc).join(' + ')} <b>gặp</b> ${m.B.map(esc).join(' + ')}<br>Ghi vào buổi ${DOW_LONG[d.getDay()]} ${dm(SID)}`, teams: true, saveText: 'Lưu kết quả',
-    onSave: (sa, sb) => { if (T.done.some((x) => x.id === m.id)) return closeSheet(); saveOne(m, sa, sb); closeSheet(); render(); toast('Đã ghi kết quả'); } });
+const teamsT = (m) => `<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div>${ptsTag(m)}</div>`;
+/* ô nhập tỷ số ngay trên dòng trận gợi ý (giống trang Ghi thử) */
+function bindEnter(list, errSel) {
+  PB.match.bindScoreRows(list, draft, () => $(errSel), (m) => `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, (m, sa, sb) => {
+    if (needAdmin(() => {})) return;
+    if (T.closed) return toast('Buổi đã chốt. Mở lại ở mục Chốt buổi rồi mới sửa');
+    if (T.done.some((x) => x.id === m.id)) return;
+    saveOne(m, sa, sb); render(); toast(`Đã ghi ${sa}–${sb} vào buổi ${dm(SID)}`);
+  });
 }
 function editDone(i) {
   if (needAdmin(() => editDone(i))) return;
@@ -233,8 +238,8 @@ function renderPlan() {
   $('#body').innerHTML = `
     ${dayPicker()}
     ${T.closed ? '' : `<div class="card"><h3>Lịch gợi ý buổi ${dm(SID)}<small>${list.length} trận · ${T.present.length} người</small></h3>
-      ${list.length ? list.map((m, i) => `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span><div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div>${ptsTag(m)}</div>
-        ${adm && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<button class="go" type="button" data-enter="${esc(m.id)}">Nhập tỷ số</button>` : ''}</div>`).join('')
+      ${list.length ? list.map((m, i) => adm && ![...m.A, ...m.B].some((p) => busy.has(p)) ? `<div class="row ${PB.match.rowState(draft, m)}${isMine(m) ? ' mine' : ''}" data-open="${esc(m.id)}" style="gap:6px"><span class="num">${i + 1}</span>${teamsT(m)}${PB.match.scoreCells(draft, m)}</div>`
+        : `<div class="mrow${isMine(m) ? ' mine' : ''}"><span class="num">${i + 1}</span>${teamsT(m)}</div>`).join('') + (adm ? '<div class="err" id="planErr" style="margin:6px 0 0"></div>' : '')
         : `<div class="note">${T.present.length < 4 ? 'Cần ít nhất 4 người có mặt. Điểm danh ở mục Hôm nay.' : 'Mỗi người đã đủ khoảng 4 trận.'}</div>`}
       ${T.present.length ? `<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Số trận mỗi người (đã đánh + gợi ý)</summary>
         ${T.present.map((p) => `<div class="srow" style="min-height:36px"><span class="n">${esc(p)} <small style="display:inline">· ${Math.round(ratingOf(p))} điểm</small></span><span class="d" style="font-size:16px">${per[p]} + ${plan[p] - per[p]}</span></div>`).join('')}</details>` : ''}
@@ -243,7 +248,7 @@ function renderPlan() {
       ${s.matches.filter((m) => m.played).map((m) => { const aw = m.sa > m.sb; return `<div class="mrow${isMine(m) ? ' mine' : ''}"><div class="t"><div class="a" style="${aw ? '' : 'color:var(--sub);font-weight:500'}">${m.A.map(nm).join(' + ')}</div><div class="b" style="${aw ? 'color:var(--sub);font-weight:500' : ''}">${m.B.map(nm).join(' + ')}</div></div><span class="res">${m.sa}–${m.sb}</span></div>`; }).join('')}
       ${adm && s.status !== 'closed' ? `<button class="ghost" type="button" data-day="${s.sid}" style="width:100%;margin-top:8px;height:40px">Mở buổi này để sửa hoặc chốt</button>` : ''}</div>`).join('')}`;
   bindDays();
-  document.querySelectorAll('[data-enter]').forEach((b) => { b.onclick = () => enterScore(list.find((x) => x.id === b.dataset.enter)); });
+  bindEnter(list, '#planErr');
 }
 
 /* ---- tab Chốt buổi ---- */

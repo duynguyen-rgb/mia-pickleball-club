@@ -83,6 +83,17 @@
     dshort: (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`,
     /* số có dấu kiểu Việt: +1,5 / −0,3 */
     signed: (v, dec = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dec).replace('.', ','),
+    /* tấm trượt từ dưới lên, dùng chung mọi trang: đóng bằng nút Đóng, chạm nền tối hoặc phím Esc. Trả về hàm đóng. */
+    sheet(html) {
+      const bg = document.createElement('div'); bg.id = 'pbSheet';
+      bg.innerHTML = `<div class="pbSh" role="dialog" aria-modal="true"><div class="pbShG"></div>${html}<button class="pbShX" type="button">Đóng</button></div>`;
+      document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+      const key = (e) => { if (e.key === 'Escape') close(); };
+      const close = () => { bg.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+      bg.onclick = (e) => { if (e.target === bg) close(); };
+      bg.querySelector('.pbShX').onclick = close; document.addEventListener('keydown', key);
+      return close;
+    },
     dcol: (v) => (v > 0.05 ? 'var(--ok)' : v < -0.05 ? 'var(--bad)' : 'var(--sub)')
   };
   Object.assign(PB, { escH, initials, cropToDataURL, ask, ui });

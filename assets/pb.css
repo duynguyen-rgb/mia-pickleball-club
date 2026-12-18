@@ -2,7 +2,8 @@
    Thông tin của tôi, hộp xác nhận, thanh báo xin vào CLB). Nạp SAU <style> của trang để đè đúng như trước. */
 /* ---- thanh trên cùng, Thông tin của tôi, hộp xác nhận, xin vào CLB ---- */
 .pbTop{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important}
-.pbTop>img{flex:none;height:16px!important;width:auto}
+.pbTop>img,.pbTop>a.home>img{flex:none;height:16px!important;width:auto}
+.pbTop>a.home{flex:none}
 .brand.pbTop{padding:18px 16px 2px!important}
 .pbTop{padding-bottom:14px!important}
 .pbTop .club,.brand.pbTop>span{flex:0 1 auto!important;text-align:left!important;margin:0!important}
@@ -97,3 +98,21 @@
 #pbGate .sg button.on{background:#C6F432;border-color:#C6F432;color:#1B1446}
 #pbGate .ok{width:64px;height:64px;margin:30px auto 0;border-radius:50%;display:grid;place-items:center;background:rgba(198,244,50,.14);color:#C6F432}
 #pbGate .ct{text-align:center}#pbGate .ct .who{margin-top:14px}
+
+/* ---------- tấm trượt dùng chung (PB.ui.sheet) ---------- */
+#pbSheet{position:fixed;inset:0;z-index:95;background:rgba(10,6,32,.72);display:flex;align-items:flex-end;justify-content:center;font-family:'Be Vietnam Pro',system-ui,sans-serif;animation:pbAskF .16s ease-out}
+.pbSh{width:100%;max-width:440px;max-height:86vh;overflow:auto;background:#241A5C;border-top:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));color:#fff}
+.pbShG{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 12px}
+.pbSh h2{margin:0 0 4px;font-size:18px;font-weight:800}
+.pbSh .pbShS{margin:0 0 12px;font-size:13px;color:#C3BDEB}
+.pbShX{width:100%;height:44px;margin-top:14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font:700 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}
+.pbGrp{margin-top:14px}
+.pbGrp h3{display:flex;justify-content:space-between;margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#C3BDEB}
+.pbGrp h3 b{color:#fff}
+.pbGrp.go h3{color:#C6F432}.pbGrp.no h3{color:#FF8A8A}
+.pbChips{display:flex;flex-wrap:wrap;gap:6px}
+.pbChip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 4px;border-radius:17px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600}
+.pbChip .av{width:26px;height:26px;border-radius:50%;background:#1B1446;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;overflow:hidden;box-shadow:none}
+.pbChip .av img{width:100%;height:100%;object-fit:cover}
+.pbChip.me{background:rgba(198,244,50,.18);color:#C6F432}
+.pbEmpty{font-size:13px;color:#C3BDEB}

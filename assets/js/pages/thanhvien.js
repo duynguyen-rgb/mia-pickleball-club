@@ -5,7 +5,7 @@ const TC = { A: '#C6F432', B: '#2BD4A4', C: '#5BB8FF', D: '#FFB347', E: '#D9A6FF
 const avatar = (n) => PB.ui.avatar(M, n);
 const pad = PB.pad;
 const fmt = PB.ui.signed;
-const header = `<header><img src="assets/logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>`;
+const header = `<header><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></header>`;
 let me = PB.me();
 const rankOf = (n) => { const r = M.skill.ranked.find((p) => p.name === n); return r ? r.rank : 0; };
 

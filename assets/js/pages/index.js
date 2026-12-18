@@ -13,7 +13,7 @@ function venueRow(P) {
     <span class="vt"><b>${esc(P.venue)}</b>${P.venueAddr ? `<small>${esc(P.venueAddr)}</small>` : ''}</span><span class="vg">Chỉ đường ›</span></a>`;
 }
 const av = (n) => PB.ui.avatar(M, n);
-const logo = `<header><img src="assets/logo-chu.svg" alt="MIA.vn"><span class="club">PICKLEBALL CLUB</span></header>`;
+const logo = `<header><a class="home" href="index.html" aria-label="Về trang chủ"><img src="assets/logo-chu.svg" alt="MIA.vn"></a><span class="club">PICKLEBALL CLUB</span></header>`;
 
 function week() {
   const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -25,6 +25,20 @@ function goingList(sid) {
   const s = M.sessions[sid], set = new Set(s ? Object.entries(s.attendance).filter(([, v]) => v === 'going' || v === 'present').map(([n]) => n) : []);
   Object.entries(pending[sid] || {}).forEach(([n, v]) => { v ? set.add(n) : set.delete(n); });
   return M.names.filter((n) => set.has(n));
+}
+/* ai đi / ai báo không đi / ai chưa trả lời cho một buổi (tính cả lựa chọn vừa bấm chưa lưu xong) */
+function attendGroups(sid) {
+  const going = goingList(sid), s = M.sessions[sid], att = s ? s.attendance : {}, p = pending[sid] || {};
+  const no = M.names.filter((n) => !going.includes(n) && (p[n] === false || (p[n] === undefined && att[n] === 'absent')));
+  return { going, no, none: M.names.filter((n) => !going.includes(n) && !no.includes(n)) };
+}
+/* bấm "N người đã đăng ký": tấm danh sách 3 nhóm, tên dạng thẻ kèm ảnh */
+function openGoing(sid) {
+  const d = PB.dateOf(sid), g = attendGroups(sid);
+  const chip = (n) => `<span class="pbChip${n === me ? ' me' : ''}"><span class="av">${av(n)}</span>${esc(n)}</span>`;
+  const sec = (cls, title, list, empty) => `<div class="pbGrp ${cls}"><h3><span>${title}</span><b>${list.length}</b></h3>${list.length ? `<div class="pbChips">${list.map(chip).join('')}</div>` : `<div class="pbEmpty">${empty}</div>`}</div>`;
+  PB.ui.sheet(`<h2>Đăng ký buổi ${DOW_LONG[d.getDay()]} ${dshort(d)}</h2><p class="pbShS">${g.going.length} đi · ${g.no.length} không đi · ${g.none.length} chưa trả lời</p>`
+    + sec('go', 'ĐI', g.going, 'Chưa ai đăng ký.') + sec('no', 'BÁO KHÔNG ĐI', g.no, 'Chưa ai báo nghỉ.') + sec('', 'CHƯA TRẢ LỜI', g.none, 'Ai cũng đã trả lời.'));
 }
 async function toggleGoing(sid, going) {
   busy = true; (pending[sid] ||= {})[me] = going; render();
@@ -64,7 +78,7 @@ function renderTrial() {
     <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
       ${venueRow(P)}
-      <div class="stack">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span></div>
+      <button class="stack" type="button" id="goList">${going.slice(0, 4).map((n) => `<span class="av">${av(n)}</span>`).join('')}<span class="t">${going.length ? `${going.length} người đã đăng ký` : 'Chưa ai đăng ký'}</span><span class="t2">Xem ai đi ›</span></button>
       ${goBtn('go2 w', 'off', nx)}</section>
     <section class="box race fade"><div class="bh"><h2>Đường đua ${minM} trận</h2><span class="rk">${done}/${M.names.length} về đích</span></div>
       ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
@@ -98,7 +112,7 @@ function renderOfficial() {
   $('#app').innerHTML = `${logo}
     <section class="hero fade"><div class="k">BUỔI TỚI${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}</div>
-      <div class="l">${hhmm(P.start)}–${hhmm(P.end)} · ${going.length} người đã đăng ký</div>
+      <div class="l">${hhmm(P.start)}–${hhmm(P.end)} · <button class="lk" type="button" id="goList">${going.length} người đã đăng ký ›</button></div>
       ${venueRow(P)}
       ${goBtn('go2', 'off', nx)}</section>
     <section class="box"><div class="bh"><h2>Top 3 trình độ</h2><a href="xephang.html">Cả bảng</a></div>
@@ -115,6 +129,7 @@ function render() {
   if (M.published) renderOfficial(); else renderTrial();
   const gb = $('#goBtn');
   if (gb) { const nx = PB.nextSession(M.P); gb.onclick = () => toggleGoing(nx.sid, !goingList(nx.sid).includes(me)); }
+  const gl = $('#goList'); if (gl) gl.onclick = () => openGoing(PB.nextSession(M.P).sid);
 }
 
 function toast(msg) { PB.ui.toast(msg, 2000); }
