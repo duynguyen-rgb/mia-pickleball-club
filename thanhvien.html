@@ -121,7 +121,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181120';
+window.PB_BUILD = '202612181129';
 (function () {
   var busy = false;
   function check() {
@@ -137,7 +137,7 @@ window.PB_BUILD = '202612181120';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181120"></script>
+<script src="pb.js?v=202612181129"></script>
 <script>
 /* Dữ liệu thật: đọc từ Google Sheet qua pb.js. */
 let M = null, loadErr = '';
@@ -167,7 +167,6 @@ function renderList() {
   const sorts = pub ? [['tier', 'Bậc'], ['rating', 'Điểm'], ['games', 'Số trận'], ['name', 'Tên']] : [['tier', 'Bậc'], ['games', 'Số trận'], ['name', 'Tên']];
   $('#app').innerHTML = `${header}
     <h1>Thành viên</h1>
-    <div id="reqSlot"></div>
     <div class="filters" role="group" aria-label="Lọc và sắp xếp">
       ${[['all', 'Tất cả'], ['A', 'Bậc A'], ['B', 'Bậc B'], ['C', 'Bậc C'], ['D', 'Bậc D'], ['E', 'Bậc E']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${tierF === k}">${l}</button>`).join('')}
       <span class="sep"></span>
@@ -187,7 +186,6 @@ function renderList() {
     <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}</p>
     ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}`;
   bindAdmin();
-  PB.joinCard($('#reqSlot'), { toast, onDone: reloadData });
   document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { tierF = b.dataset.t; renderList(); }; });
   document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { sortF = b.dataset.s; renderList(); }; });
   document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { location.hash = 'tv-' + encodeURIComponent(b.dataset.n); }; });
@@ -320,6 +318,7 @@ function onModel(model) {
   if (!qi) route();
 }
 function onErr(e, hadCache) { loadErr = String(e.message || e); if (!hadCache) route(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); }
+addEventListener('pb:members', reloadData);
 PB.load(onModel, onErr);
 </script>
 </body>

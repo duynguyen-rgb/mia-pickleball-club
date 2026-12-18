@@ -683,47 +683,74 @@
       el.querySelector(o.danger ? '.pbAskN' : '.pbAskY').focus();
     });
   }
-  /* Thẻ "N người xin vào CLB" cho admin: tự điền vào ô của nó, không làm cả trang vẽ lại.
-     PB.joinCard(ô, { toast, onDone }) — gọi lại sau mỗi lần trang vẽ lại; danh sách chỉ tải 1 lần mỗi trang. */
-  let joinReq = null;
+  /* Người xin vào CLB (chỉ admin): 1 dòng cam dưới thanh trên cùng ở mọi trang, bấm vào mở popup để duyệt.
+     Danh sách tải 1 lần mỗi trang; duyệt xong phát sự kiện "pb:members" để trang tải lại dữ liệu. */
+  let joinReq = null, joinList = null;
   const joinTier = {};
   function joinFetch() {
-    if (!joinReq) joinReq = root.PB.post({ action: 'members_private' }).then((r) => r.requests || []).catch((e) => { joinReq = null; throw e; });
+    if (!joinReq) joinReq = root.PB.post({ action: 'members_private' }).then((r) => { joinList = r.requests || []; return joinList; }).catch((e) => { joinReq = null; throw e; });
     return joinReq;
   }
-  function joinCard(slot, opt) {
-    opt = opt || {};
-    if (!slot) return;
-    if (!adminView()) { slot.innerHTML = ''; return; }
-    const say = (t) => (opt.toast ? opt.toast(t) : null);
-    const draw = (list) => {
-      if (!slot.isConnected) return;
-      if (!list.length) { slot.innerHTML = ''; return; }
-      slot.innerHTML = `<section class="pbJ"><div class="pbJh"><b>${list.length} người xin vào CLB</b><span>chọn bậc rồi bấm Thêm</span></div>
-        ${list.map((r) => { const t = joinTier[r.request_id] || 'E', at = String(r.created_at || ''); return `<div class="pbJr"><div class="pbJn">${escH(r.nickname)}</div><div class="pbJs">${escH(r.full_name)} · ${escH(r.gender)}${at ? ' · gửi ' + escH(at.slice(11, 16) + ' ' + at.slice(8, 10) + '/' + at.slice(5, 7)) : ''}</div>
-          <div class="pbJa"><span class="pbJt" role="group" aria-label="Bậc cho ${escH(r.nickname)}">${['A', 'B', 'C', 'D', 'E'].map((x) => `<button type="button" data-jt="${escH(r.request_id)}|${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${x}</button>`).join('')}</span>
-          <button type="button" class="pbJno" data-jn="${escH(r.request_id)}">Bỏ</button><button type="button" class="pbJyes" data-jy="${escH(r.request_id)}">Thêm</button></div></div>`; }).join('')}</section>`;
-      slot.querySelectorAll('[data-jt]').forEach((b) => { b.onclick = () => { const [id, t] = b.dataset.jt.split('|'); joinTier[id] = t; draw(list); }; });
+  function joinBar() {
+    let bar = document.getElementById('pbJbar');
+    if (!adminView()) { if (bar) bar.remove(); return; }
+    if (joinList === null) { if (!joinReq) joinFetch().then(() => decorate()).catch(() => {}); return; }
+    const n = joinList.length, k = String(n);
+    if (!n) { if (bar) bar.remove(); return; }
+    if (bar && bar.dataset.k === k && bar === document.body.firstElementChild) return;
+    if (bar) bar.remove();
+    bar = document.createElement('button'); bar.type = 'button'; bar.id = 'pbJbar'; bar.dataset.k = k;
+    bar.innerHTML = `<span class="pbJbi"><i aria-hidden="true"></i><span>${n} người xin vào CLB đang chờ duyệt</span><b>Duyệt ›</b></span>`;
+    bar.onclick = openJoin;
+    document.body.prepend(bar);
+  }
+  function joinNote(t) {
+    let n = document.getElementById('pbNote');
+    if (!n) { n = document.createElement('div'); n.id = 'pbNote'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+    n.textContent = t; n.classList.add('on'); clearTimeout(joinNote.t); joinNote.t = setTimeout(() => n.classList.remove('on'), 2200);
+  }
+  function openJoin() {
+    if (document.getElementById('pbJpop') || !joinList) return;
+    const prev = document.activeElement, el = document.createElement('div');
+    el.id = 'pbJpop'; el.className = 'pbAsk';
+    el.innerHTML = `<div class="pbAskC pbJc" role="dialog" aria-modal="true" aria-labelledby="pbJt"><div class="pbJct"><b id="pbJt">Người xin vào CLB</b><button type="button" class="pbJx" aria-label="Đóng">✕</button></div><div class="pbJl"></div></div>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    const close = () => { document.removeEventListener('keydown', key); el.remove(); document.body.style.overflow = ''; try { if (prev && prev.focus) prev.focus(); } catch (e) {} };
+    const key = (e) => { if (e.key === 'Escape' && !document.querySelector('.pbAsk:not(#pbJpop)')) close(); };
+    document.addEventListener('keydown', key);
+    el.addEventListener('click', (e) => { if (e.target === el) close(); });
+    el.querySelector('.pbJx').onclick = close;
+    const box = el.querySelector('.pbJl');
+    const draw = () => {
+      const list = joinList || [];
+      if (!list.length) { close(); return; }
+      box.innerHTML = list.map((r) => { const t = joinTier[r.request_id] || 'E', at = String(r.created_at || ''); return `<div class="pbJr"><div class="pbJn">${escH(r.nickname)}</div><div class="pbJs">${escH(r.full_name)} · ${escH(r.gender)}${at ? ' · gửi ' + escH(at.slice(11, 16) + ' ' + at.slice(8, 10) + '/' + at.slice(5, 7)) : ''}</div>
+        <div class="pbJk">Bậc khởi đầu</div><span class="pbJt" role="group" aria-label="Bậc cho ${escH(r.nickname)}">${['A', 'B', 'C', 'D', 'E'].map((x) => `<button type="button" data-jt="${escH(r.request_id)}|${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${x}</button>`).join('')}</span>
+        <div class="pbJa"><button type="button" class="pbJno" data-jn="${escH(r.request_id)}">Bỏ</button><button type="button" class="pbJyes" data-jy="${escH(r.request_id)}">Thêm · bậc ${t}</button></div></div>`; }).join('');
+      box.querySelectorAll('[data-jt]').forEach((b) => { b.onclick = () => { const [id, t] = b.dataset.jt.split('|'); joinTier[id] = t; draw(); }; });
       const decide = async (id, approve) => {
-        const r = list.find((x) => x.request_id === id); if (!r) return;
+        const r = (joinList || []).find((x) => x.request_id === id); if (!r) return;
         const tier = joinTier[id] || 'E';
         if (!approve && !await ask({ t: `Bỏ yêu cầu của ${r.nickname}?`, d: `${r.full_name} sẽ không được thêm vào CLB. Người đó có thể gửi lại.`, ok: 'Bỏ yêu cầu', danger: true, icon: 'userx' })) return;
-        slot.querySelectorAll(`[data-jy="${id}"],[data-jn="${id}"]`).forEach((b) => { b.disabled = true; });
+        box.querySelectorAll(`[data-jy="${id}"],[data-jn="${id}"]`).forEach((b) => { b.disabled = true; });
         try {
           await root.PB.post({ action: 'join_decide', request_id: id, approve, tier });
-          const rest = list.filter((x) => x.request_id !== id); joinReq = Promise.resolve(rest); delete joinTier[id];
-          draw(rest); say(approve ? `Đã thêm ${r.nickname} · bậc ${tier}` : `Đã bỏ yêu cầu của ${r.nickname}`);
-          if (approve && opt.onDone) opt.onDone(r.nickname);
-        } catch (e) { say('Chưa lưu được: ' + (e.message || e)); joinReq = null; joinCard(slot, opt); }
+          joinList = joinList.filter((x) => x.request_id !== id); joinReq = Promise.resolve(joinList); delete joinTier[id];
+          joinNote(approve ? `Đã thêm ${r.nickname} · bậc ${tier}` : `Đã bỏ yêu cầu của ${r.nickname}`);
+          if (approve) { ls.set(CACHE, null); try { root.dispatchEvent(new CustomEvent('pb:members', { detail: r.nickname })); } catch (e) {} }
+          decorate(); draw();
+        } catch (e) { joinNote('Chưa lưu được: ' + (e.message || e)); joinReq = null; joinList = null; close(); decorate(); }
       };
-      slot.querySelectorAll('[data-jy]').forEach((b) => { b.onclick = () => decide(b.dataset.jy, true); });
-      slot.querySelectorAll('[data-jn]').forEach((b) => { b.onclick = () => decide(b.dataset.jn, false); });
+      box.querySelectorAll('[data-jy]').forEach((b) => { b.onclick = () => decide(b.dataset.jy, true); });
+      box.querySelectorAll('[data-jn]').forEach((b) => { b.onclick = () => decide(b.dataset.jn, false); });
     };
-    joinFetch().then(draw).catch(() => {});
+    draw();
+    const f = box.querySelector('button'); if (f) f.focus();
   }
   function myPhoto(nick) { let raw = lastRaw; if (!raw) { try { raw = JSON.parse(ls.get(CACHE)); } catch (e) {} } const m = ((raw && raw.members) || []).find((x) => String(x.nickname).trim() === nick); return m ? photoOf(nick, m.photo_url) : ''; }
   function decorate() {
     const s = session();
+    if (s && document.body) joinBar();
     document.querySelectorAll('header, .brand').forEach((h) => {
       if (!h.querySelector('img[src*="logo"]')) return;
       h.classList.add('pbTop');
@@ -784,13 +811,20 @@
 #pbProf .pp-er{min-height:18px;margin-top:6px;color:#FF7A7A;font-size:13px;font-weight:600;text-align:center}#pbProf .pp-er.pp-ok{color:#7CE3A1}
 #pbProf .pp-out{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1px solid rgba(255,90,90,.5);background:transparent;color:#FF8A8A;font:700 15px 'Be Vietnam Pro',system-ui,sans-serif}
 #pbProf [hidden]{display:none!important}
-.pbJ{margin:12px 12px 0;padding:14px;border-radius:20px;background:rgba(255,179,71,.08);border:1.5px solid rgba(255,179,71,.45);color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif}
-.pbJh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pbJh b{color:#FFB347;font-size:15px;font-weight:800}.pbJh span{color:#C3BDEB;font-size:12px;font-weight:600}
-.pbJr{padding:12px 0 2px;border-top:1px solid rgba(255,255,255,.1);margin-top:10px}.pbJr:first-of-type{border-top:0;margin-top:4px}
-.pbJn{font-size:16px;font-weight:800}.pbJs{font-size:12.5px;color:#C3BDEB;margin-top:2px}
-.pbJa{display:flex;gap:8px;align-items:center;margin-top:10px}
-.pbJt{flex:1;display:flex;border:1.5px solid rgba(255,255,255,.16);border-radius:12px;overflow:hidden}.pbJt button{flex:1;height:40px;border:0;background:transparent;color:#C3BDEB;font:800 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJt button.on{background:#C6F432;color:#1B1446}
-.pbJno,.pbJyes{height:40px;padding:0 14px;border-radius:12px;font:800 14px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJno{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.2)}.pbJyes{background:#C6F432;color:#1B1446;border:0}.pbJno:disabled,.pbJyes:disabled{opacity:.5}
+#pbJbar{display:block;width:100%;min-height:36px;margin:0;padding:8px 12px;border:0;border-radius:0;background:#EF4F24;color:#fff;font:700 13px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;position:relative;z-index:6}
+#pbJbar .pbJbi{display:flex;align-items:center;justify-content:center;gap:8px;max-width:440px;margin:0 auto}
+#pbJbar .pbJbi>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pbJbar b{flex:none;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#pbJbar i{flex:none;width:8px;height:8px;border-radius:50%;background:#FFE27A;box-shadow:0 0 0 0 rgba(255,226,122,.7);animation:pbJp 1.6s infinite}
+@keyframes pbJp{70%{box-shadow:0 0 0 7px rgba(255,226,122,0)}100%{box-shadow:0 0 0 0 rgba(255,226,122,0)}}
+#pbJpop{z-index:190}.pbJc{max-width:360px!important;text-align:left!important;padding:16px 16px 6px!important;max-height:86vh;overflow:auto}
+.pbJct{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.pbJct b{font-size:18px;font-weight:800}
+.pbJx{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:16px;cursor:pointer}
+.pbJr{padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}.pbJr:first-child{border-top:0}
+.pbJn{font-size:17px;font-weight:800}.pbJs{font-size:13px;color:#C3BDEB;margin-top:2px}.pbJk{font-size:12px;font-weight:700;color:#C3BDEB;margin-top:10px}
+.pbJt{display:flex;margin-top:6px;border:1.5px solid rgba(255,255,255,.16);border-radius:12px;overflow:hidden}.pbJt button{flex:1;height:42px;border:0;background:transparent;color:#C3BDEB;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJt button.on{background:#C6F432;color:#1B1446}
+.pbJa{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+.pbJno,.pbJyes{min-height:46px;border-radius:14px;font:800 15px 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer}.pbJno{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.22)}.pbJyes{background:#C6F432;color:#1B1446;border:0}.pbJno:disabled,.pbJyes:disabled{opacity:.5}
+#pbNote{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:#0F172A;color:#fff;padding:10px 16px;border-radius:20px;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}#pbNote.on{opacity:1}
 .pbAsk{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,6,32,.72);animation:pbAskF .16s ease-out;font-family:'Be Vietnam Pro',system-ui,sans-serif}
 .pbAsk.pbAskOut{opacity:0;transition:opacity .14s}
 .pbAskC{width:100%;max-width:320px;background:#241A5C;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 18px 16px;text-align:center;color:#fff;animation:pbAskS .18s ease-out}
@@ -813,6 +847,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  root.PB = { ask, joinCard, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
+  root.PB = { ask, openJoin, memberView, adminView, setMemberView, cropToDataURL, API, ls, navMode, session, logout, setAdmin, gate, decorate, openProfile, fetchPhotos, fetchAll, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, load, post, me, setMe };
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -189,7 +189,7 @@ nav.tabbar{display:flex;justify-content:center;background:#150F3C;border-top:1px
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181120';
+window.PB_BUILD = '202612181129';
 (function () {
   var busy = false;
   function check() {
@@ -205,7 +205,7 @@ window.PB_BUILD = '202612181120';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="pb.js?v=202612181120"></script>
+<script src="pb.js?v=202612181129"></script>
 <script>
 /* Trang chủ: giai đoạn ghi thử dùng bố cục 3C (số liệu CLB), chơi thật dùng 3A (bảng tin). Dữ liệu thật qua pb.js. */
 let M = null, loadErr = '', busy = false;
@@ -273,7 +273,7 @@ function renderTrial() {
   const most = racers[0];
   const king = topWin ? { n: topWin[0], k: 'VUA THẮNG TUẦN', v: `${topWin[1]} thắng` } : most && most.g ? { n: most.n, k: 'CHĂM ĐÁNH NHẤT', v: `${most.g} trận` } : null;
   const trophy = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD25A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
-  $('#app').innerHTML = `${logo}<div id="reqSlot"></div>
+  $('#app').innerHTML = `${logo}
     <section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
       ${venueRow(P)}
@@ -308,7 +308,7 @@ function renderOfficial() {
       <div class="st3"><div><b>${ppl.size}</b><small>có mặt</small></div><div><b>${pl.length}</b><small>trận</small></div><div><b>${cl ? Math.max(cl.sa, cl.sb) + '–' + Math.min(cl.sa, cl.sb) : '–'}</b><small>sát nút nhất</small></div></div></section>`;
   }
   const climb = hot ? prevRank[hot.name] - hot.rank : 0;
-  $('#app').innerHTML = `${logo}<div id="reqSlot"></div>
+  $('#app').innerHTML = `${logo}
     <section class="hero fade"><div class="k">BUỔI TỚI${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}</div>
       <div class="l">${hhmm(P.start)}–${hhmm(P.end)} · ${going.length} người đã đăng ký</div>
@@ -326,7 +326,6 @@ function render() {
   if (!M) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1><p>${loadErr ? 'Chưa tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.' : 'Đang tải…'}</p></div>`; return; }
   if (!M.names.length) { $('#app').innerHTML = `${logo}<div class="hh"><h1>PICKLEBALL CLUB</h1></div><div class="empty">Chưa có thành viên. Admin CLB đang chuẩn bị danh sách.</div>`; return; }
   if (M.published) renderOfficial(); else renderTrial();
-  PB.joinCard($('#reqSlot'), { toast, onDone: () => PB.load((m) => { M = m; if (!busy) render(); }) });
   const gb = $('#goBtn');
   if (gb) { const nx = PB.nextSession(M.P); gb.onclick = () => toggleGoing(nx.sid, !goingList(nx.sid).includes(me)); }
 }
@@ -334,6 +333,7 @@ function render() {
 let tt;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
 render();
+addEventListener('pb:members', () => PB.load((m) => { M = m; if (!busy) render(); }));
 PB.load((model) => { M = model; me = PB.me(); loadErr = ''; try { PB.navMode(model); } catch (e) {} if (!busy) render(); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });
 </script>
