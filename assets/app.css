@@ -7,7 +7,7 @@
   --night:#150F3C; --night2:#261A6E; --violet:#43309A; --lime:#C6F432; --ink:#1B1446; --orange:#EF4F24;
   --mint:#2BD4A4; --sky:#5BB8FF; --toast:#0F172A; --tabText:#D6D1F5;
   --page:radial-gradient(130% 80% at 50% 0%,var(--violet) 0%,var(--night2) 45%,var(--night) 100%);
-  /* Màu theo vai trò (nền tối). Ghi thử và Chơi thật dùng thẻ đậm hơn (ghi đè --card, --line). */
+  /* Màu theo vai trò (nền tối). Định hạng và Chơi thật dùng thẻ đậm hơn (ghi đè --card, --line). */
   --bg:var(--night); --text:#FFFFFF; --sub:#C3BDEB; --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.12);
   --chip:rgba(255,255,255,.12); --div:rgba(255,255,255,.10); --edge:rgba(255,255,255,.20); --avatar:rgba(255,255,255,.14);
   --ok:#3DDC97; --bad:#FF8A9A; --sheet:var(--night2); --stage1:#3A2A8C; --stage2:#1E155A;

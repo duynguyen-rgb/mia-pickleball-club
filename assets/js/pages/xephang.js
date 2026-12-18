@@ -46,13 +46,13 @@ function render() {
   $('#meBar').style.display = '';
   if (me && !M.byName[me]) me = '';
 
-  /* giai đoạn ghi thử: chưa công bố điểm */
+  /* giai đoạn định hạng: chưa công bố điểm */
   if (tab === 'skill' && !M.published) {
     const T = M.trial, pct = Math.min(100, Math.round(T.matches / T.target * 100));
-    $('#podium').innerHTML = notice(T.closedAt ? 'Đã chốt ghi thử' : 'Đang ghi thử',
-      T.closedAt ? `Điểm khởi đầu đã tính xong. Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}.` : `Bảng điểm trình độ mở ${M.P.startKnown ? 'từ ' + dm(M.P.officialStart) : 'sau khi CLB hoàn thành ghi thử (sớm nhất ' + dm(M.P.officialStart) + ')'}. Trong giai đoạn ghi thử, điểm chưa công bố.`,
+    $('#podium').innerHTML = notice(T.closedAt ? 'Đã chốt định hạng' : 'Đang định hạng',
+      T.closedAt ? `Điểm khởi đầu đã tính xong. Bảng điểm trình độ mở từ ${dm(M.P.officialStart)}.` : `Bảng điểm trình độ mở ${M.P.startKnown ? 'từ ' + dm(M.P.officialStart) : 'sau khi CLB hoàn thành định hạng (sớm nhất ' + dm(M.P.officialStart) + ')'}. Trong giai đoạn định hạng, điểm chưa công bố.`,
       `<div class="tprog"><div class="tbar"><span style="width:${pct}%"></span></div><small>${T.matches}/${T.target} trận hợp lệ · ${T.okMembers}/${T.needMembers} người cần đủ ${M.P.trialMinMatches} trận và ${M.P.trialMinPartners} đồng đội</small></div>`);
-    head.style.display = ''; head.textContent = 'Tiến độ ghi thử từng người';
+    head.style.display = ''; head.textContent = 'Tiến độ định hạng từng người';
     $('#list').innerHTML = T.members.map((p, i) => {
       const ok = p.trialGames >= M.P.trialMinMatches && p.trialPartners >= M.P.trialMinPartners;
       return `<li><button class="row${p.name === me ? ' me' : ''}" type="button" data-name="${esc(p.name)}" style="animation-delay:${i * 0.03}s">
@@ -111,7 +111,7 @@ function meBar(mine, meProv, need) {
   const tp = M.trial.members.find((p) => p.name === me);
   $('#meBar').innerHTML = !me ? `<span class="chipme">BẠN</span><span class="who">Bạn là ai? Chạm để chọn tên</span><span class="chg">Chọn</span>`
     : `<span class="chipme">BẠN</span>
-    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'ghi thử' : '–'}</span>
+    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'định hạng' : '–'}</span>
     <span class="pts">${mine ? mine.rating : meProv ? meProv.games + '/' + need : tp && !M.published && tab === 'skill' ? tp.trialGames + ' trận' : '–'}</span>
     <span class="chg">Đổi</span>`;
   $('#meBar').setAttribute('aria-label', me ? `Bạn là ${me}. Bấm để đổi người` : 'Chọn tên của bạn');
@@ -133,13 +133,13 @@ function openPlayer(name) {
   if (tab === 'skill' && !M.published) {
     openSheet(`<div class="shead">
         <span class="av av56">${avatar(name)}</span>
-        <div><h2>${esc(name)}</h2><p class="m0">Bậc ${base.tier} · đang ghi thử</p></div></div>
+        <div><h2>${esc(name)}</h2><p class="m0">Bậc ${base.tier} · đang định hạng</p></div></div>
       <div class="stats">
-        <div class="stat"><small>Trận ghi thử</small><b>${base.trialGames}/${M.P.trialMinMatches}</b></div>
+        <div class="stat"><small>Trận định hạng</small><b>${base.trialGames}/${M.P.trialMinMatches}</b></div>
         <div class="stat"><small>Đồng đội</small><b>${base.trialPartners}/${M.P.trialMinPartners}</b></div>
         <div class="stat"><small>Thắng – Thua</small><b>${base.wins}–${base.games - base.wins}</b></div>
       </div>
-      <p>Điểm trình độ chưa công bố trong giai đoạn ghi thử.</p>${link}
+      <p>Điểm trình độ chưa công bố trong giai đoạn định hạng.</p>${link}
       <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
     return;
   }

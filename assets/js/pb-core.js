@@ -81,7 +81,7 @@
     };
     if (!P.days.length) P.days = [1, 3, 5];
     const today = sidOf(new Date());
-    /* Ghi thử không giới hạn thời gian: chơi thật chỉ bắt đầu sau khi admin hoàn thành ghi thử (và không sớm hơn official_start). */
+    /* Định hạng không giới hạn thời gian: chơi thật chỉ bắt đầu sau khi admin hoàn thành định hạng (và không sớm hơn official_start). */
     {
       const nextDay = (sid) => { const d = dateOf(sid); d.setDate(d.getDate() + 1); return sidOf(d); };
       const closedDay = /^\d{4}-\d{2}-\d{2}/.test(P.trialClosedAt) ? P.trialClosedAt.slice(0, 10) : '';
@@ -180,7 +180,7 @@
       });
     });
 
-    /* ghi thử: đếm mọi trận hợp lệ của buổi ghi thử, kể cả buổi chưa chốt */
+    /* định hạng: đếm mọi trận hợp lệ của buổi định hạng, kể cả buổi chưa chốt */
     matches.filter((m) => m.played && sessions[m.sid].phase === 'trial').forEach((m) => {
       [m.A, m.B].forEach((t) => t.forEach((p, i) => { const s = S(p); s.trialGames++; s.trialPartners.add(t[1 - i]); }));
     });
@@ -253,7 +253,7 @@
       need: P.seasonMin
     };
 
-    /* ghi thử */
+    /* định hạng */
     const trialSids = Object.values(sessions).filter((s) => s.phase === 'trial' && s.matches.some((m) => m.played)).map((s) => s.sid);
     const trialPlayed = matches.filter((m) => m.played && sessions[m.sid].phase === 'trial');
     const trialTarget = Math.max(P.trialTarget, 2 * names.length);
@@ -288,13 +288,13 @@
     };
   }
 
-  /* ---------- menu dưới: đang ghi thử thì hiện "Ghi thử", chốt ghi thử xong mới hiện "Xếp hạng" ---------- */
+  /* ---------- menu dưới: đang định hạng thì hiện "Định hạng", chốt định hạng xong mới hiện "Xếp hạng" ---------- */
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const NAV = {
     rank: { href: 'xephang.html', html: SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>') + '<span>Xếp hạng</span>' },
-    trial: { href: 'ghithu.html', html: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/>') + '<span>Ghi thử</span>' }
+    trial: { href: 'ghithu.html', html: SVG('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/>') + '<span>Định hạng</span>' }
   };
-  /* Chỉ đổi sang "Xếp hạng" khi admin đã chốt ghi thử (config trial_closed_at). Nhớ trạng thái trên máy để lần sau hiện đúng ngay. */
+  /* Chỉ đổi sang "Xếp hạng" khi admin đã chốt định hạng (config trial_closed_at). Nhớ trạng thái trên máy để lần sau hiện đúng ngay. */
   function navMode(model) {
     let trial;
     if (model) { trial = !model.P.trialClosedAt; ls.set('pb_nav_mode', trial ? 'trial' : 'rank'); }

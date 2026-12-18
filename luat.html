@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612181705">
-<link rel="stylesheet" href="assets/css/luat.css?v=202612181705">
+<link rel="stylesheet" href="assets/app.css?v=202612181707">
+<link rel="stylesheet" href="assets/css/luat.css?v=202612181707">
 </head>
 <body>
 <div class="app">
@@ -48,8 +48,8 @@
   </section>
 
   <section id="ghi-thu">
-    <h2><span class="no">3</span>Giai đoạn ghi thử</h2>
-    <p>Trước khi tính điểm thật, CLB đánh <b>giai đoạn ghi thử</b> để máy đo trình độ ban đầu của từng người. Ghi thử <b>không giới hạn thời gian</b>: đủ điều kiện bên dưới thì kết thúc.</p>
+    <h2><span class="no">3</span>Giai đoạn định hạng</h2>
+    <p>Trước khi tính điểm thật, CLB đánh <b>giai đoạn định hạng</b> để máy đo trình độ ban đầu của từng người, giống <b>đấu định hạng</b> trong game: đánh vài trận đầu để được xếp vào đúng mức điểm khởi đầu. Định hạng <b>không giới hạn thời gian</b>: đủ điều kiện bên dưới thì kết thúc.</p>
     <p class="sub">Mỗi người được admin xếp vào một bậc, làm điểm xuất phát:</p>
     <div class="tiers">
       <div style="background:var(--lime)"><b data-v="tA">1050</b><small>Bậc A</small></div>
@@ -59,14 +59,14 @@
       <div style="background:#D9A6FF"><b data-v="tE">700</b><small>Bậc E</small></div>
     </div>
     <ul>
-      <li>Máy <b>ghép sẵn toàn bộ trận ghi thử</b> từ đầu: mỗi người số trận gần bằng nhau, đổi đồng đội liên tục, hai đội cân bậc. Mỗi trận có một số cố định (#1, #2…), xem ở mục <b>Ghi thử</b> trên menu.</li>
+      <li>Máy <b>ghép sẵn toàn bộ trận định hạng</b> từ đầu: mỗi người số trận gần bằng nhau, đổi đồng đội liên tục, hai đội cân bậc. Mỗi trận có một số cố định (#1, #2…), xem ở mục <b>Định hạng</b> trên menu.</li>
       <li>Buổi nào <b>đủ 4 người của trận nào thì đánh trận đó</b>, không cần theo thứ tự. Không trận nào đủ người thì mọi người chơi giao lưu, không ghi điểm.</li>
       <li>Thành viên đăng nhập bằng <b>mã riêng của mình</b> để xem lịch trận và kết quả. <b>Admin CLB</b> là người ghi tỷ số.</li>
       <li>Trước mỗi buổi, bấm <b>Tôi đi</b> ở trang chủ. Admin ghép lại các trận chưa đánh ưu tiên cho người đã đăng ký, để buổi nào cũng có trận đánh.</li>
-      <li>Trong ghi thử <b>chưa công bố điểm</b>. Hết ghi thử, máy tính điểm khởi đầu từ <b>toàn bộ</b> trận cùng lúc, trận trước hay sau đều có giá trị như nhau.</li>
+      <li>Trong định hạng <b>chưa công bố điểm</b>. Hết định hạng, máy tính điểm khởi đầu từ <b>toàn bộ</b> trận cùng lúc, trận trước hay sau đều có giá trị như nhau.</li>
       <li>Người đánh ít trận thì điểm khởi đầu nằm gần bậc của mình. Đánh càng nhiều thì kết quả thật càng quyết định.</li>
     </ul>
-    <h3>Khi nào kết thúc ghi thử</h3>
+    <h3>Khi nào kết thúc định hạng</h3>
     <ol class="steps">
       <li>Tổng số trận hợp lệ của cả CLB đạt <b>số lớn hơn giữa <span data-v="target">50</span> và 2 × số thành viên</b> (ví dụ 12 người cần <span data-v="t12">50</span> trận, 30 người cần <span data-v="t30">60</span> trận).</li>
       <li>Ít nhất <b><span data-v="share">80</span>% thành viên</b> đã đánh <b>từ <span data-v="minM">8</span> trận</b> và với <b>ít nhất <span data-v="minP">4</span> đồng đội khác nhau</b>.</li>
@@ -76,7 +76,7 @@
 
   <section id="trinh-do">
     <h2><span class="no">4</span>Điểm trình độ</h2>
-    <p>Điểm trình độ cộng dồn qua mọi trận, phản ánh <b>bạn đang chơi ở mức nào</b>. Bắt đầu tính thật <b data-v="startTxt">sau khi CLB hoàn thành ghi thử</b>.</p>
+    <p>Điểm trình độ cộng dồn qua mọi trận, phản ánh <b>bạn đang chơi ở mức nào</b>. Bắt đầu tính thật <b data-v="startTxt">sau khi CLB hoàn thành định hạng</b>.</p>
     <h3>Mỗi trận, máy làm 3 việc</h3>
     <ol class="steps">
       <li><b>Đoán trước kết quả.</b> Sức mỗi đội = trung bình điểm của 2 người. Đội mạnh hơn được kỳ vọng thắng, và thắng cách biệt hơn.</li>
@@ -93,9 +93,9 @@
       <div class="exrow"><span class="what">Đội mạnh thắng sát đội yếu 11-9<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,11,9" style="color:var(--ok)">+0,2</span></div>
       <div class="exrow"><span class="what">Đội mạnh thua đội yếu 9-11<small>1100 gặp 925</small></span><span class="pts" data-ex="1100,925,9,11" style="color:var(--bad)">−7,0</span></div>
     </div>
-    <p class="sub" id="exNote">Các con số trên là ví dụ trong bản đặc tả để minh họa. Số thật phụ thuộc vào một hệ số được đo sau giai đoạn ghi thử.</p>
+    <p class="sub" id="exNote">Các con số trên là ví dụ trong bản đặc tả để minh họa. Số thật phụ thuộc vào một hệ số được đo sau giai đoạn định hạng.</p>
     <h3><span data-v="nNew">10</span> trận đầu biến động <span data-v="kRatio">gấp đôi</span></h3>
-    <p>Người có dưới <span data-v="nNew">10</span> trận (tính cả trận ghi thử) được cộng/trừ <b data-v="kRatio">gấp đôi</b>, để nhanh chóng về đúng trình. Từ trận thứ <span data-v="nNew">10</span> trở đi biến động về mức thường.</p>
+    <p>Người có dưới <span data-v="nNew">10</span> trận (tính cả trận định hạng) được cộng/trừ <b data-v="kRatio">gấp đôi</b>, để nhanh chóng về đúng trình. Từ trận thứ <span data-v="nNew">10</span> trở đi biến động về mức thường.</p>
     <h3>Trên bảng xếp hạng</h3>
     <ul>
       <li><b>Tạm tính:</b> dưới <span data-v="nNew">10</span> trận thì nằm ở mục "Tạm tính", chưa vào bảng chính.</li>
@@ -180,19 +180,19 @@
         Biến động mỗi người = K × Lõi<br>
         K = <span data-v="kNew">24</span> khi dưới <span data-v="nNew">10</span> trận, K = <span data-v="kStd">12</span> khi đủ <span data-v="nNew">10</span> trận
       </div>
-      <p class="sub">"Thắng" = 1 nếu thắng, 0 nếu thua. C là hệ số đo từ dữ liệu ghi thử. Đội thắng có Lõi âm thì tính bằng 0, đội thua có Lõi dương thì tính bằng 0.</p>
+      <p class="sub">"Thắng" = 1 nếu thắng, 0 nếu thua. C là hệ số đo từ dữ liệu định hạng. Đội thắng có Lõi âm thì tính bằng 0, đội thua có Lõi dương thì tính bằng 0.</p>
     </details>
   </section>
 
-  <p class="ver">Luật MIA Rating v1.0 (bản nháp) · chốt chính thức sau giai đoạn ghi thử</p>
+  <p class="ver">Luật MIA Rating v1.0 (bản nháp) · chốt chính thức sau giai đoạn định hạng</p>
 </div>
 
-<nav class="tabbar" aria-label="Điều hướng" style="position:fixed;left:0;right:0;bottom:0;z-index:5"><div class="in"><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Trang chủ</span></a><a class="ti" href="ghithu.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/></svg><span>Ghi thử</span></a><a data-off="1" style="display:none" class="ti" href="buoi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti on" href="luat.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
+<nav class="tabbar" aria-label="Điều hướng" style="position:fixed;left:0;right:0;bottom:0;z-index:5"><div class="in"><a class="ti" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Trang chủ</span></a><a class="ti" href="ghithu.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4.5"/></svg><span>Định hạng</span></a><a data-off="1" style="display:none" class="ti" href="buoi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Buổi chơi</span></a><a class="ti" href="thanhvien.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Thành viên</span></a><a class="ti on" href="luat.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg><span>Luật</span></a></div></nav>
 
 <script>
 /* Tự cập nhật: GitHub cho trình duyệt giữ trang 10 phút. Mỗi lần mở (hoặc mở lại màn hình), hỏi số phiên bản mới nhất;
    đang chạy bản cũ thì tự tải lại đúng 1 lần cho mỗi phiên bản. */
-window.PB_BUILD = '202612181705';
+window.PB_BUILD = '202612181707';
 (function () {
   var busy = false;
   function check() {
@@ -208,9 +208,9 @@ window.PB_BUILD = '202612181705';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 120000);
 })();
 </script>
-<script src="assets/js/pb-core.js?v=202612181705"></script>
-<script src="assets/js/pb-ui.js?v=202612181705"></script>
-<script src="assets/js/pb-auth.js?v=202612181705"></script>
-<script src="assets/js/pages/luat.js?v=202612181705"></script>
+<script src="assets/js/pb-core.js?v=202612181707"></script>
+<script src="assets/js/pb-ui.js?v=202612181707"></script>
+<script src="assets/js/pb-auth.js?v=202612181707"></script>
+<script src="assets/js/pages/luat.js?v=202612181707"></script>
 </body>
 </html>

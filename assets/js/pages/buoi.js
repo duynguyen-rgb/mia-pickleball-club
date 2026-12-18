@@ -24,7 +24,7 @@ function summary(s) {
   return { played, sum, scored, closed, players };
 }
 function pill(s) {
-  if (s.phase === 'trial') return '<span class="pill done">Ghi thử</span>';
+  if (s.phase === 'trial') return '<span class="pill done">Định hạng</span>';
   if (s.status !== 'closed') return '<span class="pill wait">Chờ chốt</span>';
   return '<span class="pill done">Đã chốt</span>';
 }
@@ -61,7 +61,7 @@ function renderList() {
     <h1>Buổi chơi</h1>
     <p class="sched">Lịch cố định: <b>${days}</b>, <b>${hhmm(P.start)}–${hhmm(P.end)}</b></p>
     <section class="next fade" aria-label="Buổi kế tiếp">
-      <div class="kicker">Buổi kế tiếp${M.phaseNow === 'trial' && P.phaseOf(nx.sid) === 'trial' ? ' · ghi thử' : ''}</div>
+      <div class="kicker">Buổi kế tiếp${M.phaseNow === 'trial' && P.phaseOf(nx.sid) === 'trial' ? ' · định hạng' : ''}</div>
       <div class="nday">${label}, ${dshort(next)}${nx.live ? '<span class="live">Đang đánh</span>' : ''}</div>
       <div class="ntime">${DOW_LONG[next.getDay()]} · ${hhmm(P.start)} – ${hhmm(P.end)}</div>
       <div class="stats3">
@@ -78,12 +78,12 @@ function renderList() {
       return `<button class="scard fade" type="button" data-key="${s.sid}" style="animation-delay:${i * 0.04}s">
         <span class="dbox"><small>${DOW[s.date.getDay()]}</small><b>${dshort(s.date)}</b></span>
         <span class="smid"><span class="t">${players.length} người · ${played.length} trận</span>
-          <span class="m">${!me ? (s.phase === 'trial' ? 'Buổi ghi thử' : 'Chơi thật') : mine ? `Bạn: ${mine.w}T–${mine.l}B` + (scored && mine.d !== null ? ` · <span style="color:${dcol(mine.d)};font-weight:700">${fmt(mine.d)} điểm</span>` : '') : 'Bạn không đánh buổi này'}</span></span>
+          <span class="m">${!me ? (s.phase === 'trial' ? 'Buổi định hạng' : 'Chơi thật') : mine ? `Bạn: ${mine.w}T–${mine.l}B` + (scored && mine.d !== null ? ` · <span style="color:${dcol(mine.d)};font-weight:700">${fmt(mine.d)} điểm</span>` : '') : 'Bạn không đánh buổi này'}</span></span>
         ${pill(s)}
         <span class="chev" aria-hidden="true">›</span>
       </button>`;
     }).join('') : '<div class="hint" style="margin:4px 4px 0;text-align:left">Chưa có buổi nào được ghi kết quả.</div>'}</div>
-    ${M.phaseNow === 'trial' && !M.trial.closedAt ? '<a class="adminlink" href="ghithu.html">Dành cho admin CLB · nhập trận ghi thử ›</a>' : '<a class="adminlink" href="admin.html">Trận hôm nay · nhập tỷ số, chốt buổi ›</a>'}`;
+    ${M.phaseNow === 'trial' && !M.trial.closedAt ? '<a class="adminlink" href="ghithu.html">Dành cho admin CLB · nhập trận định hạng ›</a>' : '<a class="adminlink" href="admin.html">Trận hôm nay · nhập tỷ số, chốt buổi ›</a>'}`;
 
   PB.attend.bind((going) => toggleGoing(nx.sid, going));
   document.querySelectorAll('[data-me]').forEach((b) => { b.onclick = () => { me = b.dataset.me; PB.setMe(me); picking = false; renderList(); }; });
@@ -130,9 +130,9 @@ function renderDetail(key) {
       <span class="d" style="color:${scored ? dcol(v.d || 0) : 'var(--sub)'}">${scored && v.d !== null ? fmt(v.d) : closed ? '–' : '…'}</span></div>`).join('')}</div>`
     : '<div class="waitnote">Chưa có trận hợp lệ.</div>';
   const top = ranked[0];
-  const note = s.phase === 'trial' ? `<div class="waitnote"><b>Buổi ghi thử.</b> Kết quả tính ngay khi nhập. Điểm chưa công bố, chỉ đếm trận cho tới khi hoàn thành giai đoạn ghi thử.</div>`
+  const note = s.phase === 'trial' ? `<div class="waitnote"><b>Buổi định hạng.</b> Kết quả tính ngay khi nhập. Điểm chưa công bố, chỉ đếm trận cho tới khi hoàn thành giai đoạn định hạng.</div>`
     : !closed ? `<div class="waitnote"><b>Chờ admin chốt buổi.</b> Điểm sẽ cập nhật sau khi chốt.</div>`
-    : !scored ? `<div class="waitnote"><b>Buổi ghi thử.</b> Điểm chưa công bố trong giai đoạn ghi thử, chỉ đếm trận.</div>`
+    : !scored ? `<div class="waitnote"><b>Buổi định hạng.</b> Điểm chưa công bố trong giai đoạn định hạng, chỉ đếm trận.</div>`
     : top ? `<div class="star fade"><span class="av">${av(top[0])}</span>
           <div><div class="k">NGÔI SAO BUỔI</div><div class="n">${esc(top[0])}</div><div class="s">${top[1].w}T–${top[1].l}B trong buổi</div></div>
           <div class="p">${fmt(top[1].d || 0)}</div></div>` : '';
@@ -140,7 +140,7 @@ function renderDetail(key) {
   $('#app').innerHTML = `
     <button class="back" type="button" id="backBtn">‹ Các buổi</button>
     <div class="dhead"><h2>${DOW_LONG[s.date.getDay()]}, ${dshort(s.date)}</h2>
-      <p>${hhmm(M.P.start)} – ${hhmm(M.P.end)} · ${players.length} người · ${s.matches.filter((m) => m.played).length} trận${s.phase === 'trial' ? ' · ghi thử' : ''}</p></div>
+      <p>${hhmm(M.P.start)} – ${hhmm(M.P.end)} · ${players.length} người · ${s.matches.filter((m) => m.played).length} trận${s.phase === 'trial' ? ' · định hạng' : ''}</p></div>
     ${note}
     <div class="seg" role="tablist">
       <button type="button" role="tab" aria-selected="${view === 'rounds'}" data-v="rounds">Theo lượt</button>

@@ -1,8 +1,8 @@
-/* Trang Chơi thật (từ khi admin hoàn thành ghi thử): cùng bố cục với trang Ghi thử.
+/* Trang Chơi thật (từ khi admin hoàn thành định hạng): cùng bố cục với trang Định hạng.
  * Thành viên xem trận hôm nay, kết quả, điểm sau khi chốt; chỉ admin nhập tỷ số, thêm trận, chốt / mở lại buổi.
  * Tab: Hôm nay (điểm danh, trận gợi ý tiếp theo, trận đã đánh) · Lịch trận (toàn bộ trận gợi ý + các buổi trước) · Chốt buổi.
  * Trận gợi ý không lưu: mọi máy tự tính giống nhau từ người có mặt, trận đã đánh và điểm hiện tại.
- * Đọc/ghi Google Sheet qua PB (assets/js); phần dùng chung với trang Ghi thử ở assets/js/pb-match.js. */
+ * Đọc/ghi Google Sheet qua PB (assets/js); phần dùng chung với trang Định hạng ở assets/js/pb-match.js. */
 let M = null, loadErr = '';
 const BRAND = PB.ui.TOPBAR;
 const isAdm = () => PB.adminView();
@@ -67,7 +67,7 @@ function render() {
     <div class="meta syncm" id="sync"></div>
     <div class="sec" id="body"></div>`;
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; PB.ls.set('pb_off_tab', tab); render(); }; });
-  if (!M.P.trialClosedAt) { $('#body').innerHTML = '<div class="empty">Đang ở giai đoạn ghi thử. Chơi thật bắt đầu sau khi admin hoàn thành ghi thử.</div><a class="addm btnlink" href="ghithu.html">Mở trang Ghi thử ›</a>'; return; }
+  if (!M.P.trialClosedAt) { $('#body').innerHTML = '<div class="empty">Đang ở giai đoạn định hạng. Chơi thật bắt đầu sau khi admin hoàn thành định hạng.</div><a class="addm btnlink" href="ghithu.html">Mở trang Định hạng ›</a>'; return; }
   if (!SID) { $('#body').innerHTML = `<div class="empty">Chưa có buổi chơi thật nào. Buổi đầu tiên: ${PB.dateOf(M.P.officialStart).toLocaleDateString('vi-VN')}.</div>`; return; }
   ({ today: renderToday, plan: renderPlan, close: renderClose }[tab] || renderToday)();
   showSync();
@@ -139,7 +139,7 @@ function saveOne(m, sa, sb) {
   saveResults();
 }
 const teamsT = (m) => `<div class="t"><div class="a">${m.A.map(nm).join(' + ')}</div><div class="b">${m.B.map(nm).join(' + ')}</div>${ptsTag(m)}</div>`;
-/* ô nhập tỷ số ngay trên dòng trận gợi ý (giống trang Ghi thử) */
+/* ô nhập tỷ số ngay trên dòng trận gợi ý (giống trang Định hạng) */
 function bindEnter(list, errSel) {
   PB.match.bindScoreRows(list, draft, () => $(errSel), (m) => `${m.A.join(' + ')} gặp ${m.B.join(' + ')}`, (m, sa, sb) => {
     if (T.closed) return toast('Buổi đã chốt. Mở lại ở mục Chốt buổi rồi mới sửa');

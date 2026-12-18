@@ -1,4 +1,4 @@
-/* MIA Pickleball Club — giao diện 2 trang nhập trận: Ghi thử (ghithu.html) và Chơi thật (admin.html).
+/* MIA Pickleball Club — giao diện 2 trang nhập trận: Định hạng (ghithu.html) và Chơi thật (admin.html).
    Nạp SAU app.css (phần dùng chung). */
 :root{--card:rgba(10,6,30,.38);--line:rgba(255,255,255,.14)}
 body{background:var(--page) fixed var(--night)}

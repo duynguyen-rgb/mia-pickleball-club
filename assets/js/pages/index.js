@@ -1,4 +1,4 @@
-/* Trang chủ: giai đoạn ghi thử (buổi tối nay, đường đua 8 trận, vua thắng) và chơi thật (buổi tới, bục top 3, vua thắng).
+/* Trang chủ: giai đoạn định hạng (buổi tối nay, đường đua 8 trận, vua thắng) và chơi thật (buổi tới, bục top 3, vua thắng).
  * Dữ liệu thật qua PB (assets/js). Đăng ký đi / nghỉ dùng chung PB.attend với trang Buổi chơi. */
 let M = null, loadErr = '', busy = false, me = PB.me();
 const pending = {};   // lựa chọn đi / nghỉ vừa bấm, chờ máy chủ xác nhận
@@ -59,7 +59,7 @@ function goStack(going) {
 
 /* ---------- đang đánh: trận tiếp theo của mình ----------
  * Hàng chờ tính trên máy, cùng cách với trang nhập trận nên mọi máy ra cùng thứ tự:
- * ghi thử = trận ghép sẵn chưa đánh, đủ 4 người có mặt, ưu tiên người còn thiếu trận / đồng đội;
+ * định hạng = trận ghép sẵn chưa đánh, đủ 4 người có mặt, ưu tiên người còn thiếu trận / đồng đội;
  * chơi thật = trận gợi ý (PB.match.suggest) theo người có mặt và các trận đã đánh trong buổi. */
 const inMatch = (m, p) => m.A.includes(p) || m.B.includes(p);
 function liveInfo(nx) {
@@ -116,7 +116,7 @@ function hero() {
       ${goBtn(nx)}</section>`;
 }
 
-/* ---------- giai đoạn ghi thử: buổi tối nay + đường đua 8 trận + vua thắng 5 buổi gần nhất ---------- */
+/* ---------- giai đoạn định hạng: buổi tối nay + đường đua 8 trận + vua thắng 5 buổi gần nhất ---------- */
 function renderTrial() {
   const P = M.P, T = M.trial;
   const minM = P.trialMinMatches, minP = P.trialMinPartners;
@@ -126,12 +126,12 @@ function renderTrial() {
   const show = racers.slice(0, 5);
   if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
   const most = racers[0], mosts = most && most.g ? racers.filter((r) => r.g === most.g && r.pt === most.pt) : [];
-  const king = winKing() || (mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận ghi thử` })) } : null);
+  const king = winKing() || (mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận định hạng` })) } : null);
   $('#app').innerHTML = `${logo}
     ${hero()}
     <section class="box race fade"><div class="bh"><h2>Đường đua ${minM} trận</h2><span class="rk">${done}/${M.names.length} về đích</span></div>
       ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
-      <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận ghi thử ›</a></section>
+      <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận định hạng ›</a></section>
     ${kingCard(king)}`;
 }
 

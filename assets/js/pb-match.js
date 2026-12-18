@@ -1,4 +1,4 @@
-/* MIA Pickleball Club — pb-match: phần dùng chung của 2 trang nhập trận (Ghi thử: ghithu.html, Chơi thật: admin.html).
+/* MIA Pickleball Club — pb-match: phần dùng chung của 2 trang nhập trận (Định hạng: ghithu.html, Chơi thật: admin.html).
  * Kiểm tỷ số, trạng thái buổi đang nhập (lưu nháp trên máy), tự lưu lên hệ thống, điểm danh, hộp nhập / sửa tỷ số,
  * tấm trượt, xin quyền admin. Sửa ở đây là cả 2 trang ăn theo.
  * Nạp sau pb-core.js, pb-ui.js, pb-auth.js; trước script của trang. Trang cần có #app, #shade > #sheet, #toast. */

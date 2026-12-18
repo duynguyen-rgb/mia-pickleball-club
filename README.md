@@ -6,13 +6,13 @@ Web tĩnh trên GitHub Pages, dữ liệu ở Google Sheet "MIA Pickleball Club 
 ## Cấu trúc
 
 ```
-index.html        Trang chủ: buổi tới, báo đi / nghỉ, đường đua ghi thử hoặc bục top 3, vua thắng 5 buổi gần nhất
-ghithu.html       Ghi thử: Hôm nay · Lịch trận (ghép sẵn) · Tiến độ hoàn thành
+index.html        Trang chủ: buổi tới, báo đi / nghỉ, đường đua định hạng hoặc bục top 3, vua thắng 5 buổi gần nhất
+ghithu.html       Định hạng: Hôm nay · Lịch trận (ghép sẵn) · Tiến độ hoàn thành
 xephang.html      Xếp hạng: bục top 3 + các hạng tiếp theo, bảng Trình độ / Mùa
 buoi.html         Buổi chơi: buổi kế tiếp (báo đi / nghỉ), lịch sử từng buổi
 thanhvien.html    Thành viên: danh sách, hồ sơ; admin thêm / sửa / cho nghỉ / cho quay lại
 luat.html         Luật chơi và cách tính điểm
-admin.html        Chơi thật: trận gợi ý, nhập tỷ số, thêm trận tự chọn, chốt / mở lại buổi (cùng bố cục với Ghi thử)
+admin.html        Chơi thật: trận gợi ý, nhập tỷ số, thêm trận tự chọn, chốt / mở lại buổi (cùng bố cục với Định hạng)
 
 assets/app.css         Giao diện dùng chung mọi trang: bộ màu (đổi màu ở đây), thanh trên cùng, menu dưới, thông báo,
                        bố cục máy tính, phần do assets/js dựng (chọn tên, hồ sơ, hộp xác nhận, tấm trượt), bục top 3, tiện ích nhỏ
@@ -79,6 +79,6 @@ Tab của Sheet: `members`, `sessions`, `attendance`, `matches`, `ratings`, `poo
 ## Bài thử
 
 Chạy tất cả: `bash tests/run.sh` (dữ liệu giả, không cần mạng).
-- `tests/server/`: Apps Script chạy trong Node với Sheet giả. `05-tinh-diem` kiểm thuật toán theo **bộ đáp số mục 7 của đặc tả MIA Rating v1.0** (tỷ số, biến động, chốt ghi thử, chơi thật, sửa trận, điểm mùa) và đối chiếu công thức giữa máy chủ và trang. Sửa luật tính điểm mà bài này lỗi thì dừng lại hỏi CEO.
+- `tests/server/`: Apps Script chạy trong Node với Sheet giả. `05-tinh-diem` kiểm thuật toán theo **bộ đáp số mục 7 của đặc tả MIA Rating v1.0** (tỷ số, biến động, chốt định hạng, chơi thật, sửa trận, điểm mùa) và đối chiếu công thức giữa máy chủ và trang. Sửa luật tính điểm mà bài này lỗi thì dừng lại hỏi CEO.
 - `tests/web/`: code dùng chung của trang (hạn chờ mạng, thử lại khi đọc, không tự gửi lại khi ghi).
 - Giao diện: chạy bằng trình duyệt tự động trên bản demo có dữ liệu giả gồm họ tên thật nên **để ngoài kho** (kho này công khai).

@@ -10,7 +10,7 @@
     const r = P.kNew / P.kStd; set('kRatio', Math.abs(r - 2) < 1e-9 ? 'gấp đôi' : `gấp ${vn(r, r % 1 ? 1 : 0)} lần`);
     set('seasonMin', P.seasonMin);
     const dmy = (sid) => sid.slice(8, 10) + '/' + sid.slice(5, 7) + '/' + sid.slice(0, 4);
-    set('s1', P.startKnown ? `${dmy(P.officialStart)} – ${dmy(P.season1End)}` : `từ khi xong ghi thử (sớm nhất ${dmy(P.officialStart)}) – ${dmy(P.season1End)}`); if (P.startKnown) set('startTxt', 'từ ' + dmy(P.officialStart));
+    set('s1', P.startKnown ? `${dmy(P.officialStart)} – ${dmy(P.season1End)}` : `từ khi xong định hạng (sớm nhất ${dmy(P.officialStart)}) – ${dmy(P.season1End)}`); if (P.startKnown) set('startTxt', 'từ ' + dmy(P.officialStart));
     const perSeason = 13 * (P.days.length || 3) * 5;
     set('seasonNote', `Với ${P.days.length || 3} buổi mỗi tuần, ước tính mỗi buổi khoảng 5 trận mỗi người, mức này tương đương đi khoảng ${Math.round(P.seasonMin / perSeason * 100)}% số buổi.`);
     const measured = isFinite(P.C) && P.C > 0, C = measured ? P.C : 0.72;
@@ -22,8 +22,8 @@
     });
     const note = document.getElementById('exNote');
     if (note) note.textContent = measured
-      ? `Tính theo hệ số C = ${vn(C, 2)} đo được sau ghi thử, cho người đã đủ ${P.nNew} trận (K = ${P.kStd}).`
-      : `Tính tạm với hệ số C = ${vn(C, 2)} cho người đã đủ ${P.nNew} trận (K = ${P.kStd}). Hệ số C thật được đo khi hoàn thành giai đoạn ghi thử.`;
+      ? `Tính theo hệ số C = ${vn(C, 2)} đo được sau định hạng, cho người đã đủ ${P.nNew} trận (K = ${P.kStd}).`
+      : `Tính tạm với hệ số C = ${vn(C, 2)} cho người đã đủ ${P.nNew} trận (K = ${P.kStd}). Hệ số C thật được đo khi hoàn thành giai đoạn định hạng.`;
   }
   if (PB.session()) PB.load((m) => fill(m.P), () => {});
 })();

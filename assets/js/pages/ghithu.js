@@ -1,4 +1,4 @@
-/* Trang Ghi thử (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn ghi thử.
+/* Trang Định hạng (thành viên đăng nhập để xem; admin mới được ghi): ngân hàng trận ghép sẵn, nhập kết quả không theo thứ tự, thành viên + bậc, hoàn thành giai đoạn định hạng.
  * Đọc/ghi Google Sheet qua PB (assets/js). Kết quả nhập xong tự lưu lên hệ thống sau 1,5 giây. */
 let M = null, loadErr = '';
 const BRAND = PB.ui.TOPBAR;
@@ -18,7 +18,7 @@ let SID = '', choices = [], T = null;          // T: trạng thái buổi đang 
 let preview = null;
 
 const W_PT = 40, W_OT = 6, W_BAL = 0.4, W_CNT = 25;
-/* Ghi thử cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
+/* Định hạng cần cả trận ngang tài lẫn trận lệch để đo hệ số C: khoảng 30% trận cố ý lệch 1 bậc mỗi đội (tổng 2 đội chênh ~200 điểm) */
 const UNEVEN_SHARE = 0.3, UNEVEN_GAP = 200, UNEVEN_MIN = 150, W_UNEV = 0.6;
 const TIERP = { A: 1050, B: 1000, C: 900, D: 800, E: 700 };
 const { $, esc, toast } = PB.ui;
@@ -40,7 +40,7 @@ const persist = () => PB.match.persist(T);
 const saver = PB.match.saver({ state: () => T, sid: () => SID, phase: 'trial', saved: () => softRefresh(true), lostAdmin: () => { PB.setAdmin(false); render(); } });
 const saveResults = saver.queue, pushNow = saver.push, showSync = saver.show;
 
-/* ================= số liệu ghi thử (gồm cả kết quả vừa nhập chưa tải lại) ================= */
+/* ================= số liệu định hạng (gồm cả kết quả vừa nhập chưa tải lại) ================= */
 function trialStats() {
   const games = {}, partners = {}, opp = {}, pc = {};
   M.names.forEach((n) => { games[n] = 0; partners[n] = new Set(); });
@@ -157,7 +157,7 @@ function render() {
   if (!M.names.length) tab = 'members';
   $('#app').innerHTML = `
     ${BRAND}
-    <header><div><h1>Ghi thử</h1></div></header>
+    <header><div><h1>Định hạng</h1></div></header>
     ${tab === 'today' ? myCard(st) : ''}
     <div class="tabs4" role="group" aria-label="Mục">
       ${[['today', 'Hôm nay'], ['pool', 'Lịch trận'], ['close', 'Tiến độ']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}
@@ -175,8 +175,8 @@ function render() {
 /* ---- tab Hôm nay ---- */
 function renderToday() {
   const dock = $('#dock');
-  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn ghi thử đã hoàn thành. Từ giờ trận và tỷ số ở trang Chơi thật.</div><a class="addm btnlink" href="admin.html">Mở trang Chơi thật ›</a>'; dock.style.display = 'none'; return; }
-  if (!SID) { $('#body').innerHTML = '<div class="empty">Không có buổi ghi thử nào để nhập.</div>'; dock.style.display = 'none'; return; }
+  if (M.trial.closedAt) { $('#body').innerHTML = '<div class="empty">Giai đoạn định hạng đã hoàn thành. Từ giờ trận và tỷ số ở trang Chơi thật.</div><a class="addm btnlink" href="admin.html">Mở trang Chơi thật ›</a>'; dock.style.display = 'none'; return; }
+  if (!SID) { $('#body').innerHTML = '<div class="empty">Không có buổi định hạng nào để nhập.</div>'; dock.style.display = 'none'; return; }
   const st = trialStats(), busy = new Set(T.live.flatMap((m) => [...m.A, ...m.B]));
   const present = new Set(T.present);
   const all = openPool().filter((x) => !T.live.some((l) => l.id === x.id));
@@ -206,7 +206,7 @@ function renderToday() {
         : canEnter ? `<div class="row ${PB.match.rowState(draft, x.m)}${isMine(x.m) ? ' mine' : ''} g6" data-open="${esc(x.m.id)}">${rowT(x.m)}${PB.match.scoreCells(draft, x.m)}</div>`
         : `<div class="mrow${isMine(x.m) ? ' mine' : ''}">${rowT(x.m)}<span class="res c-sub fs12">chờ đánh</span></div>`).join('')
         + (canEnter ? '<div class="err mt6" id="todayErr"></div>' : '')
-        : `<div class="note">${T.closed ? 'Ghi thử đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
+        : `<div class="note">${T.closed ? 'Định hạng đã hoàn thành.' : !M.trial.pool.length ? 'Chưa có trận ghép sẵn. Vào mục <b>Lịch trận</b> để tạo.' : T.present.length < 4 ? 'Chưa đủ 4 người có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.' : 'Lịch trận không còn trận nào đủ cả 4 người đang có mặt. Mọi người chơi giao lưu tự do, không ghi điểm.'}</div>`}
 </div>`;
 
   document.querySelectorAll('[data-day]').forEach((b) => {
@@ -309,7 +309,7 @@ function renderPool() {
         ${canEnter ? PB.match.scoreCells(draft, m) : ''}
         ${closedAt || !adm ? '' : `<button class="del" type="button" data-rm="${i}" aria-label="Xoá trận ghép sẵn" style="width:26px">✕</button>`}</div>`; }).join('')
         + (canEnter ? '<div class="err mt6" id="openErr"></div>' : '')
-        : `<div class="note">${closedAt ? 'Ghi thử đã hoàn thành.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
+        : `<div class="note">${closedAt ? 'Định hạng đã hoàn thành.' : 'Chưa có. Bấm nút ở trên để máy ghép.'}</div>`}</div>
 
     ${sids.length ? sids.map((sid) => {
       const s = M.sessions[sid], closed = sid === SID ? T.closed : !!s && s.status === 'closed', dd = PB.dateOf(sid), list = by[sid];
@@ -357,14 +357,14 @@ function renderPool() {
 }
 
 /* ---- tab Thành viên ---- */
-/* Quản lý thành viên đã chuyển sang trang Thành viên (thanhvien.html). Ghi thử chỉ còn chỉ đường khi CLB chưa có ai. */
+/* Quản lý thành viên đã chuyển sang trang Thành viên (thanhvien.html). Định hạng chỉ còn chỉ đường khi CLB chưa có ai. */
 function renderMembers() {
   $('#dock').style.display = 'none';
   $('#body').innerHTML = `<div class="card"><h3>Chưa có thành viên</h3><div class="note">Admin thêm thành viên ở trang Thành viên. Người mới tự bấm "Xin vào CLB" ở trang chọn tên.</div>
     <a class="addm" href="thanhvien.html" style="display:grid;place-items:center;text-decoration:none">Mở trang Thành viên ›</a></div>`;
 }
 
-/* ---- tab Tiến độ: điều kiện + hoàn thành giai đoạn ghi thử ---- */
+/* ---- tab Tiến độ: điều kiện + hoàn thành giai đoạn định hạng ---- */
 function trialReady(st) { return st.total >= st.target && st.ok >= st.need; }
 function renderClose() {
   $('#dock').style.display = 'none';
@@ -376,13 +376,13 @@ function renderClose() {
       <div class="big3 m0"><div><b style="color:${st.total >= st.target ? 'var(--ok)' : 'inherit'}">${st.total}/${st.target}</b><small>trận hợp lệ</small></div>
         <div><b style="color:${st.ok >= st.need ? 'var(--ok)' : 'inherit'}">${st.ok}/${st.need}</b><small>người đủ điều kiện</small></div>
         <div><b>${M.trial.sessions}</b><small>buổi đã ghi</small></div></div>
-      ${!closedAt && trialReady(st) && isAdm() ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn ghi thử</button><div id="pv"></div>` : ''}</div>
+      ${!closedAt && trialReady(st) && isAdm() ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn định hạng</button><div id="pv"></div>` : ''}</div>
     <div class="card"><h3>Từng người<small>thiếu nhiều nhất lên đầu</small></h3>
       ${rows.map((r) => { const ok = r.g >= P.trialMinMatches && r.pt >= P.trialMinPartners; return `<div class="srow" style="min-height:40px"><span class="n">${ok ? '<span class="okk">✓</span> ' : ''}${esc(r.p)}</span>
         <span class="prog" style="width:68%;white-space:nowrap"><span class="bar"><span style="width:${Math.min(100, r.g / P.trialMinMatches * 100)}%"></span></span>${r.g}/${P.trialMinMatches} trận · ${r.pt}/${P.trialMinPartners} đồng đội</span></div>`; }).join('')}</div>
-    ${closedAt ? `<div class="card"><h3>Đã hoàn thành ghi thử<small>${esc(closedAt)}</small></h3>
+    ${closedAt ? `<div class="card"><h3>Đã hoàn thành định hạng<small>${esc(closedAt)}</small></h3>
         <div class="note">Hệ số C = <b>${isFinite(P.C) ? P.C.toFixed(2).replace('.', ',') : '–'}</b>. Điểm khởi đầu bên dưới dùng cho chơi thật từ ${PB.dateOf(P.officialStart).toLocaleDateString('vi-VN')}.</div>
-        <div class="sum">${trialRows.map((r) => `<div class="srow"><span class="n">${esc(r.name)}<small>bậc ${M.byName[r.name] ? M.byName[r.name].tier : '–'} · ${r.gamesTotal} trận ghi thử</small></span><span class="d">${Math.round(r.after)}</span></div>`).join('')}</div></div>`
+        <div class="sum">${trialRows.map((r) => `<div class="srow"><span class="n">${esc(r.name)}<small>bậc ${M.byName[r.name] ? M.byName[r.name].tier : '–'} · ${r.gamesTotal} trận định hạng</small></span><span class="d">${Math.round(r.after)}</span></div>`).join('')}</div></div>`
     : ''}`;
   const pv = $('#pvBtn');
   if (pv) pv.onclick = async () => {
@@ -407,12 +407,12 @@ function showPreview() {
     <button class="${ready ? 'primary' : 'danger'}" type="button" id="ctBtn">${ready ? 'Xác nhận hoàn thành' : 'Hoàn thành dù chưa đủ điều kiện'}</button>`;
   $('#ctBtn').onclick = async () => {
     if (!isAdm()) return askPin(() => $('#ctBtn') && $('#ctBtn').click());
-    const ok1 = ready ? await PB.ask({ t: 'Hoàn thành giai đoạn ghi thử?', d: 'Điểm khởi đầu sẽ được chốt, không sửa trận ghi thử được nữa, menu chuyển sang Xếp hạng.', ok: 'Hoàn thành', icon: 'check' })
+    const ok1 = ready ? await PB.ask({ t: 'Hoàn thành giai đoạn định hạng?', d: 'Điểm khởi đầu sẽ được chốt, không sửa trận định hạng được nữa, menu chuyển sang Xếp hạng.', ok: 'Hoàn thành', icon: 'check' })
       : await PB.ask({ t: 'Chưa đủ điều kiện theo luật', d: 'Hoàn thành bây giờ thì điểm khởi đầu kém chính xác. Vẫn hoàn thành?', ok: 'Vẫn hoàn thành', danger: true });
     if (!ok1) return;
-    if (!ready && !await PB.ask({ t: 'Xác nhận lần 2', d: 'Hoàn thành ghi thử khi chưa đủ điều kiện? Không quay lại được.', ok: 'Hoàn thành', danger: true })) return;
+    if (!ready && !await PB.ask({ t: 'Xác nhận lần 2', d: 'Hoàn thành định hạng khi chưa đủ điều kiện? Không quay lại được.', ok: 'Hoàn thành', danger: true })) return;
     const b = $('#ctBtn'); b.disabled = true; b.textContent = 'Đang hoàn thành…';
-    try { await PB.post({ action: 'close_trial', force: !ready }); preview = null; toast('Đã hoàn thành giai đoạn ghi thử'); refresh(); }
+    try { await PB.post({ action: 'close_trial', force: !ready }); preview = null; toast('Đã hoàn thành giai đoạn định hạng'); refresh(); }
     catch (e) { toast('Chưa hoàn thành được: ' + (e.message || e)); b.disabled = false; b.textContent = 'Xác nhận hoàn thành'; }
   };
 }
@@ -424,7 +424,7 @@ function askPin(after) {
     render(); toast('Tài khoản ' + me + ' đã có quyền admin'); loadPrivate();
     if (T && T.dirty) pushNow();
     if (typeof after === 'function') after();
-  }, 'Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành ghi thử');
+  }, 'Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành định hạng');
 }
 
 function apply(model) {

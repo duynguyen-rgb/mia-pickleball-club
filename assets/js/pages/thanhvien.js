@@ -29,7 +29,7 @@ function renderList() {
     </div>
     <div class="list">${list.length ? list.map((n, i) => {
       const p = PL[n], prov = p.games < P.nNew, rk = rankOf(n);
-      const right = pub ? `<b>${p.rating}</b><small>${prov ? `${p.games}/${P.nNew} trận` : 'Hạng ' + rk}</small>` : `<b>${p.trialGames}</b><small>trận ghi thử</small>`;
+      const right = pub ? `<b>${p.rating}</b><small>${prov ? `${p.games}/${P.nNew} trận` : 'Hạng ' + rk}</small>` : `<b>${p.trialGames}</b><small>trận định hạng</small>`;
       return `<button class="mrow${n === me ? ' me' : ''}" type="button" data-n="${esc(n)}" style="--tc:${TC[p.tier]};animation-delay:${i * 0.025}s">
         <span class="av">${avatar(n)}</span>
         <span class="mid"><span class="nm">${esc(n)}<span class="tier">${p.tier}</span>${pub && prov ? '<span class="tag">Tạm tính</span>' : ''}${p.away ? '<span class="tag">Lâu không chơi</span>' : ''}${n === me ? '<span class="tag" style="background:var(--lime);color:var(--ink)">Bạn</span>' : ''}</span>
@@ -38,7 +38,7 @@ function renderList() {
         <span class="rt">${right}</span>
       </button>`;
     }).join('') : '<div class="none">Không có ai ở bậc này.</div>'}</div>
-    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang ghi thử'}<span id="nopinCnt"></span></p>
+    <p class="sub" style="text-align:center;margin:16px 16px 8px">${M.names.length} thành viên · ${['A', 'B', 'C', 'D', 'E'].filter((t) => counts[t]).map((t) => 'Bậc ' + t + ' ' + counts[t]).join(' · ')}${pub ? '' : ' · đang định hạng'}<span id="nopinCnt"></span></p>
     ${PB.adminView() ? '<button class="addm" type="button" id="addBtn">+ Thêm thành viên</button>' : ''}
     ${PB.adminView() && M.inactive && M.inactive.length ? `<div class="card off"><h3>Đã nghỉ<small>${M.inactive.length} người · lịch sử trận vẫn giữ</small></h3>
       ${M.inactive.map((x) => `<div class="pp"><span class="av" style="--tc:${TC[x.tier] || TC.C}">${esc(ini(x.name))}</span><span class="n">${esc(x.name)}<small>${x.fullName ? esc(x.fullName) + ' · ' : ''}bậc ${x.tier}</small></span><button class="bt" type="button" data-back="${esc(x.name)}">Cho quay lại</button></div>`).join('')}</div>` : ''}`;
@@ -121,10 +121,10 @@ async function editMember(name) {
   const draw = () => {
     bg.innerHTML = `<div class="sh" role="dialog" aria-modal="true" aria-labelledby="emT" style="--tc:${TC[t]}"><div class="gr"></div>
       <div class="hd"><button type="button" class="av" id="emPh" aria-label="Đổi ảnh của ${esc(name)}" style="cursor:pointer;padding:0">${avatar(name)}<i aria-hidden="true">✎</i></button><input type="file" id="emPhF" accept="image/*" hidden>
-        <div><h2 class="m0" id="emT">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận ghi thử'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
+        <div><h2 class="m0" id="emT">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận định hạng'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
       <label for="emF">Họ tên đầy đủ<input id="emF" maxlength="60" autocomplete="off" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A"></label>
       <label id="emGl">Giới tính</label>${seg('eg', ['Nam', 'Nữ'], g)}
-      <label id="emTl">Bậc${M.trial && M.trial.closedAt ? ' (đã khoá sau ghi thử)' : ''}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
+      <label id="emTl">Bậc${M.trial && M.trial.closedAt ? ' (đã khoá sau định hạng)' : ''}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
       <div class="er" id="emE"></div>
       <button class="go" type="button" id="emSave">Lưu thay đổi</button>
       <div class="box">
@@ -199,7 +199,7 @@ function chartSvg(points) {
     <circle cx="${X(last.x)}" cy="${Y(last.y)}" r="4.5" fill="#C6F432"/>
   </svg>`;
 }
-/* nhật ký trận ghi thử của 1 người, cùng dạng với p.log của chơi thật (không có biến động điểm) */
+/* nhật ký trận định hạng của 1 người, cùng dạng với p.log của chơi thật (không có biến động điểm) */
 function trialLog(name) {
   const out = [];
   M.matches.filter((m) => m.played && M.sessions[m.sid] && M.sessions[m.sid].phase === 'trial').forEach((m) => {
@@ -216,7 +216,7 @@ function renderProfile(name) {
   const p = M.players[name];
   if (!p) { location.hash = ''; return; }
   const P = M.P, pub = M.published, rk = rankOf(name);
-  /* chơi thật: trận của buổi đã chốt (p.log). Ghi thử: mọi trận hợp lệ đã nhập của giai đoạn ghi thử, kể cả buổi chưa chốt */
+  /* chơi thật: trận của buổi đã chốt (p.log). Định hạng: mọi trận hợp lệ đã nhập của giai đoạn định hạng, kể cả buổi chưa chốt */
   const matches = pub ? p.log : trialLog(name), games = matches.length, prov = games < P.nNew;
   const wins = matches.filter((m) => m.win).length, partners = new Set(matches.map((m) => m.partner)).size;
   let streak = 0; for (let i = matches.length - 1; i >= 0 && matches[i].win === matches[matches.length - 1].win; i--) streak++;
@@ -262,8 +262,8 @@ function renderProfile(name) {
     </div>
     <div class="card"><h3>Trận gần đây<small>${Math.min(8, matches.length)} trận</small></h3>
       ${matches.length ? matches.slice(-8).reverse().map((m) => `<div class="gm"><span class="wl ${m.win ? 'w' : 'l'}">${m.win ? 'T' : 'B'}</span>
-        <span class="t">cùng <b>${esc(m.partner)}</b> gặp ${m.opp.map(esc).join(' + ')}<small>${dd(m.sid)}${m.phase === 'trial' ? ' · ghi thử' : ''}</small></span>
-        <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : `<div class="mini"><small>${pub ? 'Chưa có trận nào được chốt.' : 'Chưa có trận ghi thử nào.'}</small></div>`}
+        <span class="t">cùng <b>${esc(m.partner)}</b> gặp ${m.opp.map(esc).join(' + ')}<small>${dd(m.sid)}${m.phase === 'trial' ? ' · định hạng' : ''}</small></span>
+        <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : `<div class="mini"><small>${pub ? 'Chưa có trận nào được chốt.' : 'Chưa có trận định hạng nào.'}</small></div>`}
     </div>`;
   $('#backBtn').onclick = () => { location.hash = ''; };
   const ib = $('#iamBtn'); if (ib) ib.onclick = () => PB.openProfile();
