@@ -27,7 +27,8 @@ function bindWho() {
 }
 const nmT = (p) => PB.match.nameHtml(p, me);   // tên trơn (dùng trong nút đổi người)
 /* tên bấm được: mở trang chi tiết thành viên, giống trang Thành viên */
-const nm = (p) => `<a class="pl" href="thanhvien.html#tv-${encodeURIComponent(p)}">${nmT(p)}</a>`;
+const plink = (p, inner) => `<a class="pl" href="thanhvien.html#tv-${encodeURIComponent(p)}">${inner || esc(p)}</a>`;
+const nm = (p) => plink(p, nmT(p));
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
 let preview = null;
 
@@ -392,11 +393,11 @@ function renderClose() {
         <div><b>${M.trial.sessions}</b><small>buổi đã ghi</small></div></div>
       ${!closedAt && trialReady(st) && isAdm() ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn định hạng</button><div id="pv"></div>` : ''}</div>
     <div class="card"><h3>Từng người<small>thiếu nhiều nhất lên đầu</small></h3>
-      ${rows.map((r) => { const ok = r.g >= P.trialMinMatches && r.pt >= P.trialMinPartners; return `<div class="srow" style="min-height:40px"><span class="n">${ok ? '<span class="okk">✓</span> ' : ''}${esc(r.p)}</span>
+      ${rows.map((r) => { const ok = r.g >= P.trialMinMatches && r.pt >= P.trialMinPartners; return `<div class="srow" style="min-height:40px"><span class="n">${ok ? '<span class="okk">✓</span> ' : ''}${plink(r.p)}</span>
         <span class="prog" style="width:68%;white-space:nowrap"><span class="bar"><span style="width:${Math.min(100, r.g / P.trialMinMatches * 100)}%"></span></span>${r.g}/${P.trialMinMatches} trận · ${r.pt}/${P.trialMinPartners} đồng đội</span></div>`; }).join('')}</div>
     ${closedAt ? `<div class="card"><h3>Đã hoàn thành định hạng<small>${esc(closedAt)}</small></h3>
         <div class="note">Hệ số C = <b>${isFinite(P.C) ? P.C.toFixed(2).replace('.', ',') : '–'}</b>. Điểm khởi đầu bên dưới dùng cho chơi thật từ ${PB.dateOf(P.officialStart).toLocaleDateString('vi-VN')}.</div>
-        <div class="sum">${trialRows.map((r) => `<div class="srow"><span class="n">${esc(r.name)}<small>bậc ${M.byName[r.name] ? M.byName[r.name].tier : '–'} · ${r.gamesTotal} trận định hạng</small></span><span class="d">${Math.round(r.after)}</span></div>`).join('')}</div></div>`
+        <div class="sum">${trialRows.map((r) => `<div class="srow"><span class="n">${plink(r.name)}<small>bậc ${M.byName[r.name] ? M.byName[r.name].tier : '–'} · ${r.gamesTotal} trận định hạng</small></span><span class="d">${Math.round(r.after)}</span></div>`).join('')}</div></div>`
     : ''}`;
   const pv = $('#pvBtn');
   if (pv) pv.onclick = async () => {
