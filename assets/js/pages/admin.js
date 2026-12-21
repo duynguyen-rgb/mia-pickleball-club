@@ -253,13 +253,18 @@ function renderClose() {
 }
 
 /* ================= tải dữ liệu ================= */
+/* dấu của phần đang hiện (dữ liệu máy chủ + trạng thái buổi + lựa chọn trang), để bỏ qua lần vẽ lại không đổi gì */
+const sigNow = () => PB.match.viewSig(M, SID, T, [tab, me, isAdm()]);
 function apply(model) {
+  const oldT = T, oldSig = M && T ? sigNow() : '';
   M = model; me = PB.me(); loadErr = '';
   choices = M.P.trialClosedAt ? sessionChoices() : [];
   if (!T || !T.dirty) {
     const want = SID && (choices.some((d) => PB.sidOf(d) === SID) || M.sessions[SID]) ? SID : (choices[0] ? PB.sidOf(choices[0]) : '');
     if (want) loadSession(want); else { SID = ''; T = null; }
   } else if (sessClosed(SID)) T.closed = true;
+  /* dữ liệu mới về mà phần đang hiện y như cũ (thường gặp ngay sau khi admin điểm danh): giữ nguyên, khỏi vẽ lại */
+  if (oldSig && sigNow() === oldSig) { T = oldT; return; }
   const focus = document.activeElement && document.activeElement.tagName === 'INPUT';
   if (!focus) render();
 }

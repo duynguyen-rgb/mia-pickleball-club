@@ -105,6 +105,22 @@
     return `<button class="lbl prestog" type="button" id="presTog" aria-expanded="${presOpen}"><span>Có mặt (<b>${T.present.length}</b>) · ${presOpen ? 'chạm tên để bật/tắt' : 'chạm để xem danh sách'}</span><span class="chev">${presOpen ? '▴' : '▾'}</span></button>
     ${presOpen ? `<div class="people p0">${M.names.map((n) => `<button class="pchip${present.has(n) ? '' : ' off'}" type="button" data-p="${esc(n)}" aria-pressed="${present.has(n)}" ${T.closed ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>` : ''}`;
   }
+  /* ---------- tránh vẽ lại thừa ----------
+   * Admin vừa điểm danh thì hoãn tự cập nhật 15 giây (hold). Dữ liệu mới về mà phần đang hiện không đổi thì khỏi vẽ lại:
+   * viewSig gom dữ liệu máy chủ (bỏ giờ tạo và dòng điểm danh của buổi đang xem, vì phần đó đã nằm trong T) + trạng thái buổi T + vài lựa chọn của trang. */
+  let holdUntil = 0;
+  const hold = (ms) => { holdUntil = Math.max(holdUntil, Date.now() + (ms || 15000)); };
+  /* JSON với khoá xếp theo thứ tự chữ cái: hai trạng thái giống nhau luôn ra cùng một chuỗi dù khoá được thêm theo thứ tự khác */
+  const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+    : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter((k) => v[k] !== undefined && typeof v[k] !== 'function').map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+    : JSON.stringify(v === undefined ? null : v));
+  function viewSig(M, sid, T, extra) {
+    const r = Object.assign({}, (M && M.raw) || {});
+    delete r.generated_at;
+    if (Array.isArray(r.attendance)) r.attendance = r.attendance.filter((a) => String(a.session_id) !== String(sid));
+    return stable([r, sid, T, extra || []]);
+  }
+
   function bindPresence(M, T, sid, isAdm, after, toast) {
     const tg = $('#presTog'); if (tg) tg.onclick = () => { presOpen = !presOpen; after(); };
     document.querySelectorAll('[data-p]').forEach((b) => {
@@ -113,7 +129,7 @@
         if (T.live.some((m) => [...m.A, ...m.B].includes(n))) return toast(`${n} đang ở trên sân`);
         T.present = T.present.includes(n) ? T.present.filter((x) => x !== n) : M.names.filter((x) => x === n || T.present.includes(x));
         T.removed = T.present.includes(n) ? T.removed.filter((x) => x !== n) : Array.from(new Set([...T.removed, n]));
-        persist(T); after();
+        hold(); persist(T); after();
         if (isAdm && !T.closed) PB.post({ action: 'going', session_id: sid, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
       };
     });
@@ -262,13 +278,13 @@
   /* ai được nhập tỷ số trận chưa có kết quả: admin, hoặc thành viên đã đăng nhập và có mặt buổi đó.
      Sửa / xoá trận đã có tỷ số, thêm trận tự chọn, điểm danh, chốt buổi: chỉ admin. */
   const canEnter = (T) => !!T && !T.closed && (PB.adminView() || (!!PB.session() && !!PB.me() && T.present.includes(PB.me())));
-  /* tự tải lại dữ liệu: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở hoặc đang mở tấm trượt.
+  /* tự tải lại dữ liệu: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở, đang mở tấm trượt hoặc vừa điểm danh.
      o: { apply(model), model(), state() }. Trả về { refresh() (báo lỗi), soft(force) (im lặng) } */
   function autoRefresh(o) {
     const refresh = () => PB.load(o.apply, (e) => PB.ui.toast('Chưa tải lại được: ' + (e.message || e)));
     const soft = (force) => {
       const T = o.state();
-      if (document.hidden || !o.model() || (T && T.dirty) || (!force && $('#shade').classList.contains('open'))) return;
+      if (document.hidden || !o.model() || (T && T.dirty) || Date.now() < holdUntil || (!force && $('#shade').classList.contains('open'))) return;
       PB.load(o.apply, () => {});
     };
     document.addEventListener('visibilitychange', () => soft());
@@ -276,5 +292,5 @@
     return { refresh, soft };
   }
 
-  PB.match = { suggest, nameHtml, isMine, canEnter, autoRefresh, check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
+  PB.match = { hold, viewSig, suggest, nameHtml, isMine, canEnter, autoRefresh, check, sigOf, scoreCells, rowState, bindScoreRows, pk, dm, DOW, DOW_LONG, goingOf, loadState, persist, saver, presenceHtml, bindPresence, openSheet, closeSheet, scoreSheet, askAdmin, whoLog, rand, combos, hash };
 })(typeof window !== 'undefined' ? window : globalThis);

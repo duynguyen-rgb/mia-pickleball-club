@@ -379,7 +379,7 @@
     if (!root.PB.session()) { ls.set(CACHE, null); root.PB.gate(() => load(onData, onError)); return Promise.resolve(); }
     let cached = null;
     try { cached = JSON.parse(ls.get(CACHE)); } catch (e) {}
-    if (cached && cached.ok) { try { const m = build(cached); try { navMode(m); } catch (e) {} onData(m, { stale: true }); } catch (e) { console.error(e); } }
+    if (cached && cached.ok) { try { const m = build(cached); m.raw = cached; try { navMode(m); } catch (e) {} onData(m, { stale: true }); } catch (e) { console.error(e); } }
     inflight = inflight || Promise.resolve().then(() => root.PB.fetchAll()).then(async (j) => { await syncPhotos(j); ls.set(CACHE, JSON.stringify(j)); lastRaw = j; return j; }).finally(() => { inflight = null; });
     return inflight.then((j) => {
       /* bản mới giống hệt bản đã hiện thì thôi, khỏi vẽ lại (tránh danh sách nháy lại lần 2) */
@@ -387,7 +387,7 @@
       if (cached && cached.ok && same(cached) === same(j)) return;
       /* có thay đổi thì vẽ lại tại chỗ, không chạy lại hiệu ứng xuất hiện */
       if (cached && cached.ok) document.documentElement.classList.add('pbNoAnim');
-      const m = build(j); try { navMode(m); } catch (e) {} onData(m, { stale: false });
+      const m = build(j); m.raw = j; try { navMode(m); } catch (e) {} onData(m, { stale: false });
     })
       .catch((e) => {
         if (e && e.auth) { root.PB.clearSession(); ls.set(CACHE, null); root.PB.gate(() => load(onData, onError)); return; }

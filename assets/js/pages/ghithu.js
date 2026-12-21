@@ -439,7 +439,10 @@ function askPin(after) {
   }, 'Ghi tỷ số, ghép trận, sửa thành viên và hoàn thành định hạng');
 }
 
+/* dấu của phần đang hiện (dữ liệu máy chủ + trạng thái buổi + lựa chọn trang), để bỏ qua lần vẽ lại không đổi gì */
+const sigNow = () => PB.match.viewSig(M, SID, T, [tab, me, isAdm(), who, picking]);
 function apply(model) {
+  const oldT = T, oldSig = M && T ? sigNow() : '';
   M = model; me = PB.me(); loadErr = '';
   if (isAdm() && !PRIV) loadPrivate();
   choices = sessionChoices();
@@ -447,6 +450,8 @@ function apply(model) {
     const want = SID && choices.some((d) => PB.sidOf(d) === SID) ? SID : (choices[0] ? PB.sidOf(choices[0]) : '');
     if (want) loadSession(want); else { SID = ''; T = null; }
   }
+  /* dữ liệu mới về mà phần đang hiện y như cũ (thường gặp ngay sau khi admin điểm danh): giữ nguyên, khỏi vẽ lại */
+  if (oldSig && sigNow() === oldSig) { T = oldT; return; }
   const focus = document.activeElement && document.activeElement.tagName === 'INPUT';
   if (!focus) render();
 }
