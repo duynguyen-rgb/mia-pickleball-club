@@ -25,7 +25,9 @@ function bindWho() {
     document.querySelectorAll('[data-who]').forEach((x) => { x.onclick = () => { who = x.dataset.who; PB.ls.set('pb_thu_who', who); closeSheet(); render(); }; });
   };
 }
-const nm = (p) => PB.match.nameHtml(p, me);
+const nmT = (p) => PB.match.nameHtml(p, me);   // tên trơn (dùng trong nút đổi người)
+/* tên bấm được: mở trang chi tiết thành viên, giống trang Thành viên */
+const nm = (p) => `<a class="pl" href="thanhvien.html#tv-${encodeURIComponent(p)}">${nmT(p)}</a>`;
 let SID = '', choices = [], T = null;          // T: trạng thái buổi đang nhập
 let preview = null;
 
@@ -306,8 +308,8 @@ function renderPool() {
   if (T && T.done.length) by[SID] = T.done.slice();
   const sids = Object.keys(by).sort().reverse();
   const teams = (m, i, swap) => `<div class="t">
-      <div class="a">${liveTag(m.id)}${m.A.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|A|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div>
-      <div class="b">${m.B.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|B|${j}">${nm(p)}</button>` : nm(p)).join(' + ')}</div></div>`;
+      <div class="a">${liveTag(m.id)}${m.A.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|A|${j}">${nmT(p)}</button>` : nm(p)).join(' + ')}</div>
+      <div class="b">${m.B.map((p, j) => swap ? `<button class="pn" type="button" data-sw="${i}|B|${j}">${nmT(p)}</button>` : nm(p)).join(' + ')}</div></div>`;
   $('#body').innerHTML = `
     <div class="card"><h3>Tổng quan<small>${M.names.length} thành viên</small></h3>
       <div class="big3 m0"><div><b>${st.total}</b><small>đã đánh</small></div><div><b>${open.length}</b><small>chưa đánh</small></div><div><b>${st.target}</b><small>mục tiêu</small></div></div>
