@@ -96,3 +96,4 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .sh .go{width:100%;min-height:50px;margin-top:6px;border-radius:16px;border:0;background:var(--lime);color:var(--ink);font-weight:800;font-size:16px}.sh .go:disabled{opacity:.5}
 .sh .cx{width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--sub);font-weight:700;font-size:14px}
 
+.gmore{display:block;width:100%;height:44px;margin-top:6px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;font-weight:700;font-size:14px;cursor:pointer}

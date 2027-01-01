@@ -6,14 +6,6 @@ const { $, esc, dshort, hhmm, toast, DOW_LONG } = PB.ui;
 const av = (n) => PB.ui.avatar(M, n);
 const logo = PB.ui.TOPBAR + (PB.ui.greet() ? `<div class="greet">${PB.ui.greet()}</div>` : '');
 
-/* sân đấu: lấy từ config (venue_name, venue_address, venue_map_url); trống thì không hiện */
-function venueRow(P) {
-  if (!P.venue) return '';
-  const url = /^https:\/\//.test(P.venueMap) ? P.venueMap : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([P.venue, P.venueAddr].filter(Boolean).join(', '));
-  return `<a class="venue" href="${esc(url)}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-    <span class="vt"><b>${esc(P.venue)}</b>${P.venueAddr ? `<small>${esc(P.venueAddr)}</small>` : ''}</span><span class="vg">Chỉ đường ›</span></a>`;
-}
-
 /* ---------- đăng ký đi / nghỉ ---------- */
 const goingList = (sid) => PB.attend.going(M, sid, pending);
 const toggleGoing = (sid, going) => PB.attend.save({ sid, me, going, pend: pending, setBusy: (b) => { busy = b; }, redraw: render, loaded: (m) => { M = m; } });
@@ -24,8 +16,7 @@ function goBtn(nx) {
   if (s && s.status === 'closed') return '';
   if (!me) return `<a class="${cls}" href="buoi.html">Chọn tên để đăng ký</a>`;
   if (busy) return `<button class="${cls}" type="button" disabled>Đang lưu…</button>`;
-  const forDay = nx.sid === PB.sidOf(new Date()) ? '' : `<div class="forday">Đang báo cho buổi ${DOW_LONG[nx.date.getDay()]} ${dshort(nx.date)}</div>`;
-  return PB.attend.buttons(PB.attend.groups(M, nx.sid, pending), me, cls, 'off') + forDay;
+  return PB.attend.buttons(PB.attend.groups(M, nx.sid, pending), me, cls, 'off');
 }
 
 /* ---------- phần dùng chung cho 2 giai đoạn ---------- */
@@ -105,33 +96,24 @@ function nextS() {
   return nx;
 }
 
-/* khung cam buổi tới: ngày giờ, sân, ai đi, nút báo đi (chung 2 giai đoạn) */
+/* khung cam buổi tới: ngày giờ, ai đi, nút báo đi (chung 2 giai đoạn) */
 function hero() {
   const P = M.P, nx = nextS(), isToday = nx.sid === PB.sidOf(new Date());
   if (nx.live) return liveHero(nx);
   return `<section class="hero fade"><div class="k">${isToday ? 'TỐI NAY' : 'BUỔI TỚI'} · ${DOW_LONG[nx.date.getDay()].toUpperCase()} ${dshort(nx.date)}${nx.live ? ' · ĐANG ĐÁNH' : ''}</div>
       <div class="d">${hhmm(P.start)} – ${hhmm(P.end)}</div>
-      ${venueRow(P)}
       ${goStack(goingList(nx.sid))}
       ${goBtn(nx)}</section>`;
 }
 
-/* ---------- giai đoạn định hạng: buổi tối nay + đường đua 8 trận + vua thắng 5 buổi gần nhất ---------- */
+/* ---------- giai đoạn định hạng: buổi tối nay + vua thắng 5 buổi gần nhất ---------- */
 function renderTrial() {
-  const P = M.P, T = M.trial;
-  const minM = P.trialMinMatches, minP = P.trialMinPartners;
-  const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0, ok: (p.trialGames || 0) >= minM && (p.trialPartners || 0) >= minP }))
+  const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0 }))
     .sort((a, b) => b.g - a.g || b.pt - a.pt || a.n.localeCompare(b.n, 'vi'));
-  const done = racers.filter((r) => r.ok).length;
-  const show = racers.slice(0, 5);
-  if (me && !show.some((r) => r.n === me)) { const mine = racers.find((r) => r.n === me); if (mine) show.push(mine); }
   const most = racers[0], mosts = most && most.g ? racers.filter((r) => r.g === most.g && r.pt === most.pt) : [];
   const king = winKing() || (mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận định hạng` })) } : null);
   $('#app').innerHTML = `${logo}
     ${hero()}
-    <section class="box race fade"><div class="bh"><h2>Đường đua ${minM} trận</h2><span class="rk">${done}/${M.names.length} về đích</span></div>
-      ${show.map((r) => `<a class="rrow${r.n === me ? ' me' : ''}${r.ok ? ' ok' : ''}" href="thanhvien.html#tv-${encodeURIComponent(r.n)}"><span class="rn">${esc(r.n)}</span><span class="rb"><i style="width:${Math.min(100, Math.round(r.g / minM * 100))}%"></i></span><span class="rv">${r.ok ? '✓' : r.g}</span></a>`).join('')}
-      <a class="more" href="ghithu.html">Cả CLB · ${T.matches}/${T.target} trận định hạng ›</a></section>
     ${kingCard(king)}`;
 }
 

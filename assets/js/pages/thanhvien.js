@@ -230,6 +230,7 @@ function renderProfile(name) {
   const nemesis = Object.entries(byO).filter(([, v]) => v.n >= 2).sort((a, b) => a[1].w / a[1].n - b[1].w / b[1].n || b[1].n - a[1].n)[0];
   const prey = Object.entries(byO).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].w / b[1].n - a[1].w / a[1].n || b[1].n - a[1].n)[0];
   const dd = (sid) => `${sid.slice(8, 10)}/${sid.slice(5, 7)}`;
+  const showAll = allFor === name;   // đã bấm "Xem cả N trận" cho người này
   const sessions = new Set(matches.map((m) => m.sid)).size;
   const pts = M.history(name);
   $('#app').innerHTML = `
@@ -260,16 +261,21 @@ function renderProfile(name) {
       <div class="card"><div class="mini"><small>Hay thắng nhất</small>${prey ? `<b>${esc(prey[0])}</b><small>${prey[1].w}/${prey[1].n} trận thắng</small>` : '<small>Chưa đủ dữ liệu</small>'}</div></div>
       <div class="card"><div class="mini"><small>Khắc tinh</small>${nemesis ? `<b>${esc(nemesis[0])}</b><small>thua ${nemesis[1].n - nemesis[1].w}/${nemesis[1].n} trận</small>` : '<small>Chưa đủ dữ liệu</small>'}</div></div>
     </div>
-    <div class="card"><h3>Trận gần đây<small>${Math.min(8, matches.length)} trận</small></h3>
-      ${matches.length ? matches.slice(-8).reverse().map((m) => `<div class="gm"><span class="wl ${m.win ? 'w' : 'l'}">${m.win ? 'T' : 'B'}</span>
+    <div class="card"><h3>Trận gần đây<small>${matches.length > RECENT && !showAll ? `${RECENT} / ${matches.length}` : matches.length} trận</small></h3>
+      ${matches.length ? (showAll ? matches : matches.slice(-RECENT)).slice().reverse().map((m) => `<div class="gm"><span class="wl ${m.win ? 'w' : 'l'}">${m.win ? 'T' : 'B'}</span>
         <span class="t">cùng <b>${esc(m.partner)}</b> gặp ${m.opp.map(esc).join(' + ')}<small>${dd(m.sid)}${m.phase === 'trial' ? ' · định hạng' : ''}</small></span>
         <span class="s"><b>${m.my}–${m.their}</b>${m.d !== null && m.d !== undefined ? `<small style="color:${dcol(m.d)}">${fmt(m.d)}</small>` : ''}</span></div>`).join('') : `<div class="mini"><small>${pub ? 'Chưa có trận nào được chốt.' : 'Chưa có trận định hạng nào.'}</small></div>`}
+      ${matches.length > RECENT ? `<button type="button" class="gmore" id="gmMore">${showAll ? 'Thu gọn' : `Xem cả ${matches.length} trận`}</button>` : ''}
     </div>`;
   $('#backBtn').onclick = () => { location.hash = ''; };
   const ib = $('#iamBtn'); if (ib) ib.onclick = () => PB.openProfile();
   const ae = $('#admEdit'); if (ae) ae.onclick = () => editMember(name);
+  const gm = $('#gmMore'); if (gm) gm.onclick = () => { allFor = showAll ? '' : name; renderProfile(name); };
 }
 
+/* "Trận gần đây": hiện 8 trận mới nhất, bấm để mở hết (nhớ theo người đang xem, đổi người thì thu lại) */
+const RECENT = 8;
+let allFor = '';
 let lastRoute = '';
 function route() {
   const m = location.hash.match(/^#tv-(.+)$/);
