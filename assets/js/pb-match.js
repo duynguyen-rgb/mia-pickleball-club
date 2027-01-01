@@ -98,8 +98,8 @@
   }
 
   /* ---------- điểm danh: chạm tên bật / tắt; admin chạm = đăng ký hộ, lưu lên để mọi máy cùng thấy ---------- */
-  /* danh sách có mặt: mặc định thu gọn thành 1 dòng, chạm dòng đó mới hiện tên để bật / tắt */
-  let presOpen = false;
+  /* danh sách có mặt: mặc định hiện hết tên để chạm bật / tắt; chạm dòng tiêu đề để thu gọn */
+  let presOpen = true;
   function presenceHtml(M, T) {
     const present = new Set(T.present);
     return `<button class="lbl prestog" type="button" id="presTog" aria-expanded="${presOpen}"><span>Có mặt (<b>${T.present.length}</b>) · ${presOpen ? 'chạm tên để bật/tắt' : 'chạm để xem danh sách'}</span><span class="chev">${presOpen ? '▴' : '▾'}</span></button>
@@ -130,7 +130,8 @@
         T.present = T.present.includes(n) ? T.present.filter((x) => x !== n) : M.names.filter((x) => x === n || T.present.includes(x));
         T.removed = T.present.includes(n) ? T.removed.filter((x) => x !== n) : Array.from(new Set([...T.removed, n]));
         hold(); persist(T); after();
-        if (isAdm && !T.closed) PB.post({ action: 'going', session_id: sid, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
+        /* admin điểm danh hộ mọi người; thành viên chạm tên mình = báo đi / nghỉ. Đều lưu lên để mọi máy cùng thấy. Chạm tên người khác: chỉ đổi trên máy này */
+        if (!T.closed && (isAdm || (PB.session() && n === PB.me()))) PB.post({ action: 'going', session_id: sid, nickname: n, going: T.present.includes(n) }).catch((e) => toast('Chưa lưu được điểm danh: ' + (e.message || e)));
       };
     });
   }
@@ -138,7 +139,7 @@
   /* ---------- tấm trượt ---------- */
   let locked = false;
   function openSheet(html, lock) { locked = !!lock; $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#shade').classList.add('open'); }
-  function closeSheet(force) { if (locked && force !== true) return; locked = false; $('#shade').classList.remove('open'); }
+  function closeSheet(force) { if (locked && force !== true) return; locked = false; const sh = $('#shade'); if (sh) sh.classList.remove('open'); }   // trang không có tấm trượt (Trang chủ) bấm Esc thì bỏ qua
   const shade = $('#shade');
   if (shade) shade.onclick = (e) => { if (e.target.id === 'shade') closeSheet(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
@@ -281,11 +282,14 @@
   /* tự tải lại dữ liệu: khi mở lại màn hình và mỗi 45 giây, trừ lúc đang nhập dở, đang mở tấm trượt hoặc vừa điểm danh.
      o: { apply(model), model(), state() }. Trả về { refresh() (báo lỗi), soft(force) (im lặng) } */
   function autoRefresh(o) {
-    const refresh = () => PB.load(o.apply, (e) => PB.ui.toast('Chưa tải lại được: ' + (e.message || e)));
+    /* PB.load trả bản lưu trên máy trước (cũ), rồi mới tới bản mới từ máy chủ. Trang đã có dữ liệu thì bỏ bản cũ:
+       vừa lưu xong mà vẽ theo bản cũ thì danh sách trận nháy mất rồi mới hiện lại */
+    const fresh = (m, info) => { if (info && info.stale && o.model()) return; o.apply(m); };
+    const refresh = () => PB.load(fresh, (e) => PB.ui.toast('Chưa tải lại được: ' + (e.message || e)));
     const soft = (force) => {
       const T = o.state();
       if (document.hidden || !o.model() || (T && T.dirty) || Date.now() < holdUntil || (!force && $('#shade').classList.contains('open'))) return;
-      PB.load(o.apply, () => {});
+      PB.load(fresh, () => {});
     };
     document.addEventListener('visibilitychange', () => soft());
     setInterval(soft, 45000);

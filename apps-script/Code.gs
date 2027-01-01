@@ -356,6 +356,43 @@ function writeRatings_(sid, matches) {
   if (all.length) sh.getRange(2, 1, all.length, COLS.ratings.length).setValues(all);
 }
 
+/* ---------- 6b. Tự chốt buổi cuối ngày (hẹn giờ khoảng 23:00–24:00 mỗi tối) ----------
+ * Chốt theo thứ tự ngày mọi buổi chơi thật chưa chốt, tới hết hôm nay, có ít nhất 1 trận có tỷ số.
+ * Buổi còn trận sai luật thì dừng (không chốt buổi đó và các buổi sau), để admin sửa rồi chốt tay.
+ * Trận đã ghép mà chưa có tỷ số bị bỏ trước khi chốt.
+ * Cài hẹn giờ bằng tay trong trình soạn Apps Script: Trình kích hoạt › Thêm trình kích hoạt › hàm autoCloseSessions,
+ * nguồn Theo thời gian, Bộ hẹn giờ theo ngày, 11 giờ tối đến nửa đêm. Không tạo hẹn giờ bằng code để khỏi phải xin thêm quyền. */
+function dropPlanned_(sid) {
+  const sh = sheet_('matches'), last = sh.getLastRow();
+  if (last < 2) return 0;
+  const iSid = COLS.matches.indexOf('session_id'), iSt = COLS.matches.indexOf('status');
+  const vals = sh.getRange(2, 1, last - 1, COLS.matches.length).getValues();
+  let n = 0;
+  for (let r = vals.length - 1; r >= 0; r--) {
+    if (String(vals[r][iSid]) === sid && String(vals[r][iSt]) !== 'played') { sh.deleteRow(r + 2); n++; }
+  }
+  return n;
+}
+function autoCloseSessions() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) { console.log('Tự chốt: hệ thống đang bận, bỏ qua lần này'); return []; }
+  const log = [];
+  try {
+    const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    const open = rows_('sessions').filter((x) => x.phase === 'official' && x.status !== 'closed' && x.session_id <= today).map((x) => x.session_id).sort();
+    for (const sid of open) {
+      const played = rows_('matches', ['check', 'winner']).filter((m) => m.session_id === sid && m.status === 'played');
+      if (!played.length) continue;   // buổi không có trận có tỷ số: không chốt, không chặn buổi sau
+      if (played.some((m) => m.check !== 'OK')) { log.push(sid + ': còn trận sai luật, chưa chốt'); break; }
+      const dropped = dropPlanned_(sid);
+      closeSession_(sid);
+      log.push(sid + ': đã tự chốt ' + played.length + ' trận' + (dropped ? ', bỏ ' + dropped + ' trận chưa đánh' : ''));
+    }
+  } catch (e) { log.push('Lỗi: ' + (e.message || e)); }
+  finally { lock.releaseLock(); }
+  console.log(log.join('\n') || 'Tự chốt: không có buổi nào cần chốt');
+  return log;
+}
 function reopenSession_(sid) {
   sid = String(sid || '');
   const sessions = rows_('sessions');

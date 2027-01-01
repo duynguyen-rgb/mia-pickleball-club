@@ -30,6 +30,11 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .go2row .going{margin-top:0;flex:1}
 .go2row .going.off{flex:0 0 38%}
 .gonote{flex:1;font-size:13px;font-weight:700;opacity:.9}
+.sline{margin:12px 0;font-size:14px;color:var(--sub)}
+.sline b{color:var(--text);font-weight:800}
+.mt8{margin-top:8px}
+a.lvgo{text-decoration:none}
+.more{display:block;width:calc(100% - 24px);margin:8px 12px 0;min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:none;font-weight:700;font-size:14px;color:var(--text)}
 .hint{margin-top:8px;font-size:12px;color:var(--sub);text-align:center}
 .listhead{margin:22px 18px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--sub);text-transform:uppercase}
 .sess{display:flex;flex-direction:column;gap:8px;margin:0 12px}
@@ -38,8 +43,8 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .dbox b{display:block;font-size:20px;line-height:1.1}
 .dbox small{font-size:11px;font-weight:700;color:var(--sub)}
 .smid{flex:1;min-width:0}
-.smid .t{font-weight:800;font-size:15px}
-.smid .m{font-size:12px;color:var(--sub);margin-top:2px}
+.smid .t{display:block;font-weight:800;font-size:15px}
+.smid .m{display:block;font-size:13px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:10px;white-space:nowrap}
 .pill.done{background:rgba(61,220,151,.16);color:var(--ok)}
 .pill.wait{background:rgba(239,79,36,.22);color:#FFB39B}
@@ -76,6 +81,11 @@ h1{margin:18px 16px 0;font-size:34px;font-weight:800;line-height:1.1;text-transf
 .sc .l{color:var(--sub)}
 .sc i{font-style:normal;font-size:14px;color:var(--sub)}
 .sit{font-size:12px;color:var(--sub);margin:0 4px}
+.sit summary{cursor:pointer;list-style:none;font-weight:700}
+.sit summary::-webkit-details-marker{display:none}
+.sit summary::after{content:" ▾"}
+.sit[open] summary{margin-bottom:4px}
+.rtitle.allr{margin:18px 16px 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
 .tbl{margin:12px 12px 0;display:flex;flex-direction:column;gap:6px}
 .prow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
 .prow.me{border-color:var(--lime);background:rgba(198,244,50,.10)}

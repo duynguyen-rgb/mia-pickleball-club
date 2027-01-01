@@ -51,13 +51,14 @@ function goStack(going) {
 /* ---------- đang đánh: trận tiếp theo của mình ----------
  * Hàng chờ tính trên máy, cùng cách với trang nhập trận nên mọi máy ra cùng thứ tự:
  * định hạng = trận ghép sẵn chưa đánh, đủ 4 người có mặt, ưu tiên người còn thiếu trận / đồng đội;
- * chơi thật = trận gợi ý (PB.match.suggest) theo người có mặt và các trận đã đánh trong buổi. */
+ * chơi thật = các trận đã bấm Ghép trận (lưu trên Sheet) mà chưa có tỷ số. */
 const inMatch = (m, p) => m.A.includes(p) || m.B.includes(p);
 function liveInfo(nx) {
   const s = M.sessions[nx.sid], present = goingList(nx.sid), here = new Set(present);
   const done = s ? s.matches.filter((m) => m.played) : [];
   let queue;
-  if (M.published) queue = PB.match.suggest(M, nx.sid, present, done, Math.max(8, present.length));
+  /* chơi thật: trận đã ghép (lưu trên Sheet, chưa có tỷ số), theo thứ tự ghép */
+  if (M.published) queue = (s ? s.matches.filter((m) => !m.played && m.sa === null) : []).slice().sort((a, b) => (a.round || 0) - (b.round || 0));
   else {
     const used = new Set([...M.trial.played.map((m) => m.id), ...done.map((m) => m.id)]), P = M.P;
     const lack = (p) => { const x = M.players[p] || {}; return Math.max(0, P.trialMinMatches - (x.trialGames || 0)) * 3 + Math.max(0, P.trialMinPartners - (x.trialPartners || 0)); };

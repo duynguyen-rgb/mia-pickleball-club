@@ -151,3 +151,22 @@ nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify
 .whopick .minebtn{height:38px;margin:0;color:var(--text)}
 /* tên người chơi bấm được → trang chi tiết thành viên */
 .pl{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.35)}.pl:active{opacity:.6}
+
+/* chơi thật: trận đã khoá, nút bỏ trận chờ, link về danh sách buổi */
+.lk{width:36px;flex:none;text-align:center;font-size:13px;opacity:.55}
+.row .del{width:26px;flex:none}
+.dtitle{font-size:22px;font-weight:800;margin-top:6px}
+.mrow .t small.prov{white-space:normal;font-size:11px;color:var(--sub);margin-top:2px}
+.mrow .t small.prov b{font-weight:700}
+.kick{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--lime);margin-top:6px}
+.sessl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sessr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--edge);color:inherit;text-decoration:none}
+.sessr .db{width:52px;flex:none;text-align:center;border-radius:12px;padding:5px 0;background:rgba(255,255,255,.08)}
+.sessr .db b{display:block;font:700 19px 'Barlow Condensed',sans-serif;line-height:1.1}
+.sessr .db small{font-size:11px;font-weight:700;color:var(--sub)}
+.sessr .sm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sessr .sm>b{font-size:14px}
+.sessr .sm small{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sessr .pl{font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--sub);white-space:nowrap}
+.sessr .pl.wait{background:rgba(239,79,36,.22);color:#FFB39B}
+.sessr .cv{color:var(--sub);font-size:20px}
