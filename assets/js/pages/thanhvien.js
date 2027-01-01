@@ -113,7 +113,7 @@ async function editMember(name) {
   const m = M.byName[name], pl = M.players[name] || {};
   if (!m) return;
   let pv = { full_name: m.fullName || '', gender: m.gender || '', has_pin: false, is_admin: false, loaded: false };
-  let g = pv.gender, t = m.tier;
+  let g = pv.gender, t = m.tierSelf || m.tier;   // bậc tự khai trên Sheet (bậc hiển thị có thể đã tự đổi theo điểm)
   const nGames = M.published ? (pl.games || 0) : (pl.trialGames || 0);
   const canDel = !M.published && !(pl.trialGames || pl.games);
   const bg = document.createElement('div'); bg.className = 'shbg';
@@ -124,7 +124,7 @@ async function editMember(name) {
         <div><h2 class="m0" id="emT">${esc(name)}</h2><div style="font-size:12px;color:var(--sub)">${nGames} ${M.published ? 'trận' : 'trận định hạng'}${pv.is_admin ? ' · Admin' : ''}</div></div></div>
       <label for="emF">Họ tên đầy đủ<input id="emF" maxlength="60" autocomplete="off" value="${esc(pv.full_name)}" placeholder="Nguyễn Văn A"></label>
       <label id="emGl">Giới tính</label>${seg('eg', ['Nam', 'Nữ'], g)}
-      <label id="emTl">Bậc${M.trial && M.trial.closedAt ? ' (đã khoá sau định hạng)' : ''}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
+      <label id="emTl">${M.trial && M.trial.closedAt ? `Bậc tự khai (đã khoá sau định hạng; bậc hiển thị tự tính theo điểm, hiện là ${m.tier})` : 'Bậc'}</label>${seg('et', ['A', 'B', 'C', 'D', 'E'], t, !!(M.trial && M.trial.closedAt))}
       <div class="er" id="emE"></div>
       <button class="go" type="button" id="emSave">Lưu thay đổi</button>
       <div class="box">

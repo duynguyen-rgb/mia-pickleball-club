@@ -190,6 +190,10 @@
     rows.forEach((r) => { lastRow[r.name] = r; });
     const lastOfficial = officialClosed[officialClosed.length - 1] || '';
     const ratingOf = (p) => (lastRow[p] ? lastRow[p].after : P.tier[(byName[p] || {}).tier] || 1000);
+    /* bậc hiển thị: sau khi có điểm (đã chốt định hạng) thì tự gắn theo điểm hiện tại, mốc là điểm giữa 2 bậc liền nhau
+     * (mặc định A ≥ 1025, B ≥ 950, C ≥ 850, D ≥ 750, còn lại E). Bậc tự khai trên Sheet giữ ở tierSelf, chỉ dùng làm điểm xuất phát. */
+    const tierFor = (r) => TIERS.find((t, i) => i === TIERS.length - 1 || r >= (P.tier[t] + P.tier[TIERS[i + 1]]) / 2);
+    members.forEach((m) => { m.tierSelf = m.tier; if (lastRow[m.name]) m.tier = tierFor(lastRow[m.name].after); });
     const player = (p) => {
       const s = st[p] || S(p), lr = lastRow[p];
       const offRows = rows.filter((r) => r.name === p && r.phase === 'official');
