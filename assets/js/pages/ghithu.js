@@ -391,7 +391,10 @@ function renderClose() {
       <div class="big3 m0"><div><b style="color:${st.total >= st.target ? 'var(--ok)' : 'inherit'}">${st.total}/${st.target}</b><small>trận hợp lệ</small></div>
         <div><b style="color:${st.ok >= st.need ? 'var(--ok)' : 'inherit'}">${st.ok}/${st.need}</b><small>người đủ điều kiện</small></div>
         <div><b>${M.trial.sessions}</b><small>buổi đã ghi</small></div></div>
-      ${!closedAt && trialReady(st) && isAdm() ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn định hạng</button><div id="pv"></div>` : ''}</div>
+      ${!closedAt && isAdm() ? (trialReady(st)
+        ? `<button class="primary" type="button" id="pvBtn" style="width:100%;margin-top:12px">Hoàn thành giai đoạn định hạng</button>`
+        : `<div class="note" style="margin-top:12px">Chưa đủ điều kiện theo luật. Admin vẫn xem trước được điểm khởi đầu và hoàn thành sớm nếu CLB đồng ý (phải xác nhận 2 lần).</div>
+           <button class="danger" type="button" id="pvBtn" style="width:100%;margin-top:10px">Xem trước để hoàn thành sớm</button>`) + '<div id="pv"></div>' : ''}</div>
     <div class="card"><h3>Từng người<small>thiếu nhiều nhất lên đầu</small></h3>
       ${rows.map((r) => { const ok = r.g >= P.trialMinMatches && r.pt >= P.trialMinPartners; return `<div class="srow" style="min-height:40px"><span class="n">${ok ? '<span class="okk">✓</span> ' : ''}${plink(r.p)}</span>
         <span class="prog" style="width:68%;white-space:nowrap"><span class="bar"><span style="width:${Math.min(100, r.g / P.trialMinMatches * 100)}%"></span></span>${r.g}/${P.trialMinMatches} trận · ${r.pt}/${P.trialMinPartners} đồng đội</span></div>`; }).join('')}</div>
