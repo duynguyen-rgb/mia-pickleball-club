@@ -417,6 +417,7 @@
   const setMe = () => {};
 
   root.PB = Object.assign(root.PB || {}, { API, CACHE, NET, ls, TIERS, E, core, validScore, seasonX, pad, sidOf, dateOf, seasonOf, nextSession, build, navMode,
-    photoOf, fetchPhotos, fetchAll, load, post, me, setMe, lastRaw: () => lastRaw });
+    photoOf, fetchPhotos, fetchAll, load, post, me, setMe, lastRaw: () => lastRaw,
+    getJSON: (action) => getJSON(action, root.PB.session()) });
   if (typeof module !== 'undefined') module.exports = root.PB;
 })(typeof window !== 'undefined' ? window : globalThis);

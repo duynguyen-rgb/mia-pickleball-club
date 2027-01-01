@@ -34,6 +34,7 @@ function doGet(e) {
   try {
     if (action === 'all') { verifyToken_(e.parameter.token); return json_(readAll_()); }
     if (action === 'photos') { verifyToken_(e.parameter.token); return json_(photos_()); }
+    if (action === 'feed') { verifyToken_(e.parameter.token); return json_(feed_()); }
     return json_({ ok: false, error: 'Không có thao tác ' + action });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -70,6 +71,12 @@ function doPost(e) {
       case 'members_private': requirePin_(body); out = membersPrivate_(); break;
       case 'save_pool': requirePin_(body); out = savePool_(body); break;
       case 'close_trial': requirePin_(body); out = closeTrial_(body); break;
+      case 'media_ticket': out = mediaTicket_(body, verifyToken_(body.token)); break;
+      case 'post_create': out = postCreate_(body, verifyToken_(body.token)); break;
+      case 'post_like': out = postLike_(body, verifyToken_(body.token)); break;
+      case 'post_delete': out = postDelete_(body, verifyToken_(body.token)); break;
+      case 'comment_add': out = commentAdd_(body, verifyToken_(body.token)); break;
+      case 'comment_delete': out = commentDelete_(body, verifyToken_(body.token)); break;
       default: out = { ok: false, error: 'Không có thao tác ' + body.action };
     }
     CacheService.getScriptCache().removeAll(['all', 'all_n', 'act']);
@@ -821,6 +828,9 @@ function renameMe_(b, u) {
   });
   renameCol_(authSheet_(), 1, u.nick, to);
   renameCol_(photoSheet_(), 1, u.nick, to);
+  [['posts', POST_COLS, 'nickname'], ['likes', LIKE_COLS, 'nickname'], ['comments', CMT_COLS, 'nickname']].forEach(([n, cols, c]) => {   // bài, tim, bình luận Bảng tin đi theo biệt danh mới
+    const sh = ss.getSheetByName(n); if (sh) renameCol_(sh, cols.indexOf(c) + 1, u.nick, to);
+  });
   CacheService.getScriptCache().remove('auth');
   const a = authMap_()[to], t = makeToken_(to, a.ver);
   return { ok: true, nickname: to, is_admin: a.admin, token: t.token, exp: t.exp };
@@ -836,4 +846,114 @@ function changePin_(b, u) {
   authWrite_(u.nick, { pin_hash: hashPin_(String(b.new_pin), salt), salt, pin_set_at: ver });
   const t = makeToken_(u.nick, ver);
   return { ok: true, nickname: u.nick, is_admin: a.admin, token: t.token, exp: t.exp };
+}
+
+/* ---------- Bảng tin: ảnh / video thành viên đăng ----------
+ * Tệp nằm ở máy chủ riêng (mã ở server/media). Ở đây chỉ giữ danh sách bài (tab posts) lượt tim (tab likes), bình luận (tab comments),
+ * và cấp vé có chữ ký để máy khách tải tệp thẳng lên máy chủ đó.
+ * Bật tính năng: ghi config media_host = https://media.pick.mia.vn và Script property PICK_MEDIA_SECRET = đúng PICK_SECRET của máy chủ.
+ * Chưa có media_host thì feed_ trả host rỗng, máy khách tự ẩn và không tab nào được tạo. */
+const POST_COLS = ['post_id', 'session_id', 'nickname', 'created_at', 'caption', 'items'];
+const LIKE_COLS = ['post_id', 'nickname'];
+const CMT_COLS = ['comment_id', 'post_id', 'nickname', 'created_at', 'text'];
+const MEDIA_PATH = /^(\d{4}-\d{2}-\d{2})\/([0-9a-f]{24})\.(jpg|mp4)$/;
+function mediaHost_() { return String(config_().media_host || '').trim().replace(/\/+$/, ''); }
+function feedSheet_(name, cols, make) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh && make) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, cols.length).setValues([cols]); sh.setFrozenRows(1); }
+  return sh;
+}
+function feedRows_(name, cols) {
+  const sh = feedSheet_(name, cols, false), last = sh ? sh.getLastRow() : 0;
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, cols.length).getValues();
+}
+function signTicket_(payload) {
+  const key = PropertiesService.getScriptProperties().getProperty('PICK_MEDIA_SECRET');
+  if (!key) throw new Error('Bảng tin chưa được bật');
+  const json = JSON.stringify(payload);
+  const mac = Utilities.computeHmacSha256Signature(Utilities.newBlob(json).getBytes(), Utilities.newBlob(key).getBytes());
+  return Utilities.base64EncodeWebSafe(json, Utilities.Charset.UTF_8).replace(/=+$/, '') + '.' + mac.map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+function feedItem_(host, it) {
+  const url = host + '/media/' + it.path;
+  return { kind: it.kind, path: it.path, url, thumb: url.replace(/\.(jpg|mp4)$/, '_t.jpg'), dur: it.dur || 0 };
+}
+function feedPost_(host, r, likes, comments) {
+  let items = []; try { items = JSON.parse(r[5] || '[]'); } catch (e) {}
+  return { id: String(r[0]), sid: String(r[1]), by: String(r[2]), at: +r[3] || 0, caption: String(r[4] || ''), items: items.map((it) => feedItem_(host, it)), likes: likes || [], comments: comments || [] };
+}
+function feed_() {
+  const host = mediaHost_();
+  if (!host) return { ok: true, host: '', posts: [] };
+  const likes = {};
+  feedRows_('likes', LIKE_COLS).forEach((r) => { const id = String(r[0]); (likes[id] = likes[id] || []).push(String(r[1])); });
+  const cmts = {};
+  feedRows_('comments', CMT_COLS).forEach((r) => { if (!r[0]) return; const id = String(r[1]); (cmts[id] = cmts[id] || []).push({ id: String(r[0]), by: String(r[2]), at: +r[3] || 0, text: String(r[4] || '') }); });
+  Object.keys(cmts).forEach((k) => cmts[k].sort((a, b) => a.at - b.at));
+  const posts = feedRows_('posts', POST_COLS).filter((r) => r[0]).map((r) => feedPost_(host, r, likes[String(r[0])], cmts[String(r[0])])).sort((a, b) => b.at - a.at).slice(0, 100);
+  return { ok: true, host, posts };
+}
+/* buổi gắn bài phải có trong tab sessions */
+function feedSid_(sid) {
+  sid = String(sid || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sid) || !rows_('sessions').some((x) => fmt_(x.session_id, 'date') === sid)) throw new Error('Không có buổi ' + sid + ' để gắn bài');
+  return sid;
+}
+function mediaTicket_(b, u) {
+  if (!mediaHost_()) throw new Error('Bảng tin chưa được bật');
+  const sid = feedSid_(b.session_id);
+  return { ok: true, ticket: signTicket_({ act: 'up', nick: u.nick, sid, exp: Date.now() + 30 * 60000 }) };
+}
+function postCreate_(b, u) {
+  const host = mediaHost_(); if (!host) throw new Error('Bảng tin chưa được bật');
+  const sid = feedSid_(b.session_id), caption = String(b.caption || '').trim().slice(0, 200), raw = Array.isArray(b.items) ? b.items : [];
+  if (!raw.length || raw.length > 10) throw new Error('Mỗi bài từ 1 đến 10 tệp');
+  const items = raw.map((it) => {
+    const path = String(it && it.path || ''), m = MEDIA_PATH.exec(path);
+    if (!m || m[1] !== sid) throw new Error('Tệp không hợp lệ');
+    return { kind: m[3] === 'mp4' ? 'video' : 'image', path, dur: m[3] === 'mp4' ? Math.max(0, Math.round(+it.dur || 0)) : 0 };
+  });
+  const at = Date.now(), id = 'P' + at.toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  const row = [id, sid, u.nick, at, caption, JSON.stringify(items)];
+  feedSheet_('posts', POST_COLS, true).appendRow(row);
+  return { ok: true, post: feedPost_(host, row, [], []) };
+}
+function postLike_(b, u) {
+  const id = String(b.post_id || '');
+  if (!feedRows_('posts', POST_COLS).some((r) => String(r[0]) === id)) throw new Error('Bài này không còn');
+  const sh = feedSheet_('likes', LIKE_COLS, true), i = feedRows_('likes', LIKE_COLS).findIndex((r) => String(r[0]) === id && String(r[1]) === u.nick);
+  if (b.on && i < 0) sh.appendRow([id, u.nick]);
+  if (!b.on && i >= 0) sh.deleteRow(i + 2);
+  return { ok: true };
+}
+/* người đăng hoặc admin xoá bài; trả vé xoá từng tệp để máy khách báo máy chủ ảnh dọn tệp */
+function postDelete_(b, u) {
+  const id = String(b.post_id || ''), rows = feedRows_('posts', POST_COLS), i = rows.findIndex((r) => String(r[0]) === id);
+  if (i < 0) return { ok: true, tickets: [] };
+  if (String(rows[i][2]) !== u.nick && !u.admin) throw new Error('Chỉ người đăng hoặc admin xoá được bài này');
+  let items = []; try { items = JSON.parse(rows[i][5] || '[]'); } catch (e) {}
+  feedSheet_('posts', POST_COLS, false).deleteRow(i + 2);
+  const lk = feedSheet_('likes', LIKE_COLS, false);
+  if (lk) feedRows_('likes', LIKE_COLS).map((r, k) => (String(r[0]) === id ? k + 2 : 0)).filter(Boolean).reverse().forEach((r) => lk.deleteRow(r));
+  const cm = feedSheet_('comments', CMT_COLS, false);
+  if (cm) feedRows_('comments', CMT_COLS).map((r, k) => (String(r[1]) === id ? k + 2 : 0)).filter(Boolean).reverse().forEach((r) => cm.deleteRow(r));
+  return { ok: true, tickets: items.map((it) => signTicket_({ act: 'del', path: it.path, exp: Date.now() + 10 * 60000 })) };
+}
+/* bình luận: thành viên đã đăng nhập viết (tối đa 300 ký tự); người viết hoặc admin xoá */
+function commentAdd_(b, u) {
+  const id = String(b.post_id || ''), text = String(b.text || '').trim().slice(0, 300);
+  if (!text) throw new Error('Bình luận trống');
+  if (!feedRows_('posts', POST_COLS).some((r) => String(r[0]) === id)) throw new Error('Bài này không còn');
+  const at = Date.now(), cid = 'C' + at.toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  feedSheet_('comments', CMT_COLS, true).appendRow([cid, id, u.nick, at, text]);
+  return { ok: true, comment: { id: cid, by: u.nick, at, text } };
+}
+function commentDelete_(b, u) {
+  const sh = feedSheet_('comments', CMT_COLS, false); if (!sh) return { ok: true };
+  const rows = feedRows_('comments', CMT_COLS), i = rows.findIndex((r) => String(r[0]) === String(b.comment_id || ''));
+  if (i < 0) return { ok: true };
+  if (String(rows[i][2]) !== u.nick && !u.admin) throw new Error('Chỉ người viết hoặc admin xoá được bình luận này');
+  sh.deleteRow(i + 2);
+  return { ok: true };
 }

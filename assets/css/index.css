@@ -86,3 +86,61 @@ button.stack{width:100%;border:0;background:none;padding:0;color:inherit;font:in
 .lv-me b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1}
 .lv-me small{font-size:12px;font-weight:700;opacity:.9}
 .lv-line{margin-top:10px;font-size:15px;font-weight:600;line-height:1.35}
+/* Bảng tin cuối trang chủ */
+.feed{margin:18px 12px 0}
+.feed .fh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.feed .fh h2{margin:0;font-size:15px;font-weight:800;letter-spacing:.06em}
+.newpost{height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--lime);color:var(--ink);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.fempty{padding:26px 16px;border-radius:20px;border:1px dashed var(--line);text-align:center;font-size:14px;color:var(--sub)}
+.fmore{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.post{margin:0 0 12px;padding:12px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ph>div{flex:1;min-width:0}.ph b{display:block;font-size:14px}.ph small{font-size:12px;color:var(--sub)}
+.ph .av{width:38px;height:38px;flex:none;border-radius:50%;background:var(--avatar);display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;text-decoration:none;overflow:hidden}
+.ph .av img{width:100%;height:100%;object-fit:cover}
+.pdel{height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:none;color:var(--sub);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.cap{margin:0 0 10px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.col{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:4px;height:240px;border-radius:14px;overflow:hidden}
+.col.one{grid-template-columns:1fr;grid-template-rows:1fr;height:auto;max-height:420px}.col.one .mt{aspect-ratio:4/3}
+.col.two{grid-template-columns:1fr 1fr;grid-template-rows:1fr;height:200px}
+.mt{position:relative;padding:0;border:0;background:rgba(0,0,0,.25);overflow:hidden;cursor:pointer}
+.mt.big{grid-row:span 2}
+.mt img{display:block;width:100%;height:100%;object-fit:cover}
+.mt.vid::after{content:attr(data-dur);position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700}
+.mt.more::before{content:attr(data-more);position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-size:22px;font-weight:800}
+.pf{display:flex;align-items:center;margin-top:10px}
+.heart{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.heart.on{background:rgba(255,90,120,.2);border-color:#FF5A78;color:#FF8AA0}
+/* xem ảnh lớn / phát video */
+.viewer{position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;background:rgba(5,3,20,.97);color:#fff}
+.vx{align-self:flex-end;margin:14px 14px 0;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
+.vm{flex:1;min-height:0;display:grid;place-items:center;padding:10px}
+.vm img,.vm video{max-width:100%;max-height:100%;border-radius:12px}
+.vb{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;margin:0 auto;padding:10px 16px 26px}
+.vb div{flex:1;text-align:center}.vb b{display:block;font-size:14px}.vb small{font-size:12px;color:var(--sub)}
+.vn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+/* tấm đăng bài */
+.cnote{margin:0 0 12px;font-size:13px;color:var(--sub)}
+.pickf span{display:grid;place-items:center;height:48px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.4);color:var(--lime);font-weight:700;font-size:14px;cursor:pointer}
+.cprev{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cp{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.cp img{width:100%;height:100%;object-fit:cover}.cp i{font-style:normal;font-size:20px}
+.cp button{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:10px;line-height:1;cursor:pointer}
+#cCap{width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.2);color:#fff;font:inherit;font-size:14px;resize:none}
+.cprog{min-height:18px;margin-top:8px;font-size:13px;color:var(--sub)}
+.csend{width:100%;height:48px;margin-top:6px;border:0;border-radius:14px;background:var(--lime);color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.csend:disabled{opacity:.45;cursor:default}
+/* bình luận */
+.pf{gap:8px}
+.cmts{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cmore{border:0;background:none;padding:0 0 8px;color:var(--sub);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cmt{display:flex;gap:8px;margin-bottom:8px}
+.cmt .av{width:30px;height:30px;flex:none;border-radius:50%;background:var(--avatar);display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;overflow:hidden}.cmt .av img{width:100%;height:100%;object-fit:cover}
+.cb{min-width:0}
+.cbub{display:inline-block;max-width:100%;padding:7px 11px;border-radius:14px;background:rgba(255,255,255,.08);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.cbub b{display:block;font-size:12px;font-weight:800}
+.cb small{display:block;margin:2px 0 0 8px;font-size:11px;color:var(--sub)}
+.cdel{border:0;background:none;padding:0;color:var(--sub);font:inherit;font-weight:700;cursor:pointer}
+.cin{display:flex;gap:6px;margin-top:4px}
+.cin input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--text);font:inherit;font-size:16px}
+.cin button{flex:none;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--lime);color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:pointer}

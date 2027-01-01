@@ -76,7 +76,7 @@ const matchPage = () => (M.published ? 'admin.html' : 'ghithu.html');
 function liveNote(L) {
   if (!me) return 'Chọn tên để xem trận của bạn';
   if (!L.here) return 'Bạn chưa báo có mặt. Báo đi để admin xếp trận cho bạn';
-  return 'Chưa có trận gợi ý cho bạn, chờ admin ghép thêm';
+  return 'Chưa có trận cho bạn. Vào Buổi chơi bấm Ghép trận';
 }
 /* khung cam lúc đang đánh: số trận / thắng hôm nay, còn mấy trận tới lượt, trận tới, trận vừa xong */
 function liveHero(nx) {
@@ -107,7 +107,7 @@ function hero() {
       ${goBtn(nx)}</section>`;
 }
 
-/* ---------- giai đoạn định hạng: buổi tối nay + vua thắng 5 buổi gần nhất ---------- */
+/* ---------- giai đoạn định hạng: buổi tối nay + vua thắng 5 buổi gần nhất + Bảng tin ---------- */
 function renderTrial() {
   const racers = M.names.map((n) => M.players[n]).map((p) => ({ n: p.name, g: p.trialGames || 0, pt: p.trialPartners || 0 }))
     .sort((a, b) => b.g - a.g || b.pt - a.pt || a.n.localeCompare(b.n, 'vi'));
@@ -115,7 +115,7 @@ function renderTrial() {
   const king = winKing() || (mosts.length ? { k: 'CHĂM ĐÁNH NHẤT', rows: mosts.map((r) => ({ n: r.n, v: `${r.g} trận định hạng` })) } : null);
   $('#app').innerHTML = `${logo}
     ${hero()}
-    ${kingCard(king)}`;
+    ${kingCard(king)}${feedCard()}`;
 }
 
 /* ---------- giai đoạn chơi thật: buổi tới + bục top 3 + vua thắng ---------- */
@@ -126,7 +126,19 @@ function renderOfficial() {
     ${hero()}
     <section class="stage fade" id="stage"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="bh"><h2>TOP 3 TRÌNH ĐỘ</h2><a href="xephang.html">Cả bảng ›</a></div>
       ${ranked.length ? `<div class="podium">${podium}</div>` : `<p class="sched" style="margin:0 0 16px">Chưa ai đủ ${P.nNew} trận để vào bảng.</p>`}</section>
-    ${kingCard(winKing())}`;
+    ${kingCard(winKing())}${feedCard()}`;
+}
+
+/* ---------- Bảng tin nằm ngay cuối trang chủ (PB.media) ---------- */
+let FEED = null;
+/* bảng tin vẽ trong khung riêng: tải xong / tim / bình luận chỉ vẽ lại khung này, không vẽ lại cả trang (ảnh, pháo hoa không bị nháy) */
+const feedCtx = () => ({ M, feed: FEED, me, redraw: redrawFeed });
+const feedCard = () => `<div id="feedBox">${PB.media.html(feedCtx())}</div>`;
+function redrawFeed() {
+  const box = $('#feedBox');
+  if (!box || !M) return render();
+  box.innerHTML = PB.media.html(feedCtx());
+  PB.media.bind(feedCtx());
 }
 
 let fx = null;
@@ -140,9 +152,11 @@ function render() {
   const sid = nextS().sid;
   PB.attend.bind((going) => toggleGoing(sid, going));
   const gl = $('#goList'); if (gl) gl.onclick = () => PB.attend.sheet(M, sid, pending, me);
+  PB.media.bind(feedCtx());
 }
 
 render();
 addEventListener('pb:members', () => PB.load((m) => { M = m; if (!busy) render(); }));
+PB.media.load((f) => { FEED = f; if (M && !busy) redrawFeed(); });
 PB.load((model) => { M = model; me = PB.me(); loadErr = ''; try { PB.navMode(model); } catch (e) {} if (!busy) render(); },
   (e, hadCache) => { loadErr = String(e.message || e); if (!hadCache) render(); else toast('Chưa tải được bản mới, đang hiện bản lưu trên máy'); });
