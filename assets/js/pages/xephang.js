@@ -22,6 +22,9 @@ function deltaText(p) {
   return { t: arrow + pts, c };
 }
 const formDots = (f) => f.split('').map((c) => `<span class="dot" style="background:${c === 'T' ? 'var(--win)' : 'var(--loss)'}"></span>`).join('');
+/* điểm khởi đầu (dòng định hạng trong tab ratings), cao nhất lên đầu */
+const startRows = () => Object.values(M.rowsBySid).flatMap((o) => Object.values(o)).filter((r) => r.phase === 'trial' && M.byName[r.name])
+  .map((r) => ({ ...r, tier: M.byName[r.name].tier })).sort((a, b) => b.after - a.after || a.name.localeCompare(b.name, 'vi'));
 const notice = (title, body, extra) => `<div class="notice"><b>${title}</b><span>${body}</span>${extra || ''}</div>`;
 
 function render() {
@@ -45,6 +48,28 @@ function render() {
   }
   $('#meBar').style.display = '';
   if (me && !M.byName[me]) me = '';
+
+  /* đã chốt định hạng, chưa chốt buổi chơi thật nào: hiện điểm khởi đầu */
+  if (tab === 'skill' && !M.published && M.trial.closedAt) {
+    const rows = startRows();
+    $('#podium').innerHTML = notice('Điểm khởi đầu', `Định hạng đã chốt. Điểm thay đổi từ buổi chơi thật đầu tiên ${dm(M.P.officialStart)}.`);
+    head.style.display = ''; head.textContent = `Điểm khởi đầu · ${rows.length} người`;
+    $('#list').innerHTML = rows.map((r, i) => {
+      const dv = Math.round(r.after - r.before), dc = dv > 0 ? 'var(--ok)' : dv < 0 ? 'var(--bad)' : 'var(--sub)';
+      return `<li><button class="row${r.name === me ? ' me' : ''}" type="button" data-name="${esc(r.name)}" style="animation-delay:${i * 0.03}s">
+        <span class="rank">${i + 1}</span>
+        <span class="av">${avatar(r.name)}</span>
+        <span class="mid"><span class="nm">${esc(r.name)}<span class="tier">${r.tier}</span></span>
+          <span class="meta"><small>${r.gamesTotal} trận định hạng${r.gamesTotal < M.P.nNew ? ' · tạm tính' : ''}</small></span></span>
+        <span class="right"><b>${Math.round(r.after)}</b><i style="color:${dc}">${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)}</i></span>
+      </button></li>`;
+    }).join('');
+    $('#provWrap').innerHTML = '';
+    const mi = rows.findIndex((r) => r.name === me);
+    meBar(mi >= 0 ? { rank: mi + 1, rating: Math.round(rows[mi].after) } : null, null);
+    bindNames();
+    return;
+  }
 
   /* giai đoạn định hạng: chưa công bố điểm */
   if (tab === 'skill' && !M.published) {
@@ -111,7 +136,7 @@ function meBar(mine, meProv, need) {
   const tp = M.trial.members.find((p) => p.name === me);
   $('#meBar').innerHTML = !me ? `<span class="chipme">BẠN</span><span class="who">Bạn là ai? Chạm để chọn tên</span><span class="chg">Chọn</span>`
     : `<span class="chipme">BẠN</span>
-    <span class="who">${esc(me)} · ${mine ? 'hạng ' + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'định hạng' : '–'}</span>
+    <span class="who">${esc(me)} · ${mine ? (tab === 'skill' && !M.published ? 'hạng khởi đầu ' : 'hạng ') + mine.rank : meProv ? 'tạm tính' : tp && !M.published && tab === 'skill' ? 'định hạng' : '–'}</span>
     <span class="pts">${mine ? mine.rating : meProv ? meProv.games + '/' + need : tp && !M.published && tab === 'skill' ? tp.trialGames + ' trận' : '–'}</span>
     <span class="chg">Đổi</span>`;
   $('#meBar').setAttribute('aria-label', me ? `Bạn là ${me}. Bấm để đổi người` : 'Chọn tên của bạn');
@@ -130,6 +155,22 @@ function openPlayer(name) {
   const base = M.players[name];
   if (!base) return;
   const link = `<a class="closebtn btnlink" href="thanhvien.html#tv-${encodeURIComponent(name)}">Xem hồ sơ đầy đủ</a>`;
+  const sr = tab === 'skill' && !M.published && M.trial.closedAt ? startRows() : null, si = sr ? sr.findIndex((r) => r.name === name) : -1;
+  if (sr && si >= 0) {
+    const r = sr[si], dv = Math.round(r.after - r.before);
+    openSheet(`<div class="shead">
+        <span class="av av56">${avatar(name)}</span>
+        <div><h2>${esc(name)}</h2><p class="m0">Bậc ${base.tier} · hạng khởi đầu ${si + 1}/${sr.length}</p></div></div>
+      <div class="stats">
+        <div class="stat"><small>Điểm khởi đầu</small><b>${Math.round(r.after)}</b></div>
+        <div class="stat"><small>So với điểm bậc</small><b style="color:${dv > 0 ? 'var(--ok)' : dv < 0 ? 'var(--bad)' : 'var(--sub)'}">${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)}</b></div>
+        <div class="stat"><small>Trận định hạng</small><b>${r.gamesTotal}</b></div>
+        <div class="stat"><small>Thắng – Thua</small><b>${base.wins}–${base.games - base.wins}</b></div>
+      </div>
+      <p>${r.gamesTotal < M.P.nNew ? `Tạm tính: cần đủ ${M.P.nNew} trận (tính cả định hạng) để có tên trên bảng trình độ. ` : ''}Điểm bắt đầu thay đổi từ buổi chơi thật ${dm(M.P.officialStart)}.</p>${link}
+      <button class="closebtn" type="button" onclick="closeSheet()">Đóng</button>`);
+    return;
+  }
   if (tab === 'skill' && !M.published) {
     openSheet(`<div class="shead">
         <span class="av av56">${avatar(name)}</span>
